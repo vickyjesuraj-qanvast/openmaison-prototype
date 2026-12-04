@@ -10,7 +10,8 @@ import { amountMinor, type WizardData } from '@/lib/leads/stage-data'
 import { titleCaseName } from '@/lib/format'
 import { logProjectEvent } from './events'
 import { addStarterFolders } from '@/lib/leads/starter-folders'   // (gaps build E, item 4)
-import { draftInvoicesFor } from './invoices'
+import { joinVariationsToProject } from '@/lib/projects/draft-variation'
+import { draftInvoicesFor, onVariationApproved } from './invoices'
 import { fetchProjectNumbering, fetchProjectNumbers } from './queries'
 import { PROJECT_NUMBERS_GIVEN_KEY, signedQuoteFileName, defaultProjectName, formatProjectNumber, nextProjectSeq, parseNumbersGiven, type ProjectSplit } from './model'
 import type { PickedPdf } from '@/lib/contracts/pdf'
@@ -145,6 +146,10 @@ export async function carryLeadLayouts(w: typeof db | Tx, leadId: string, p: { i
 /** What follows a project's row once it is on record: its Drafts (idempotent — the Money tab makes them on first read too) and the team's bell. */
 export async function afterProjectRow(i: NewProjectRow, id: string, number: string): Promise<void> {
   await draftInvoicesFor(id, { at: i.at, ...(i.by ? { actorId: i.by } : {}) })   // (Projects round 5, F-04) one Draft per payment stage, made with the project
+  /* (Round 19, ASK-E — REG-8075) the variation orders made on the signed quote before this project existed join it; the approved ones move the
+     contract and the payments rebalance exactly as the Money tab does on an approval (`onVariationApproved`); Activity says each one joined */
+  const joined = await joinVariationsToProject({ id, leadId: i.leadId, name: i.name, number }, { actorId: i.by ?? null })
+  for (const vo of joined) if (vo.approved) await onVariationApproved(vo.id, { by: vo.by ?? i.client, via: vo.via ?? 'link', actorId: i.by ?? null, at: new Date(i.at.getTime() + 2000) })
   if (i.notify) await notify('project_created', await leadMemberIds(i.leadId), { title: `New project: ${i.name}`, body: `${number} · ${i.client}`, href: `/projects/${id}`, leadId: i.leadId, ...(i.actorId !== undefined ? { actorId: i.actorId } : {}) })
   await (await import('@/lib/compliance/starter')).addComplianceTasks(id, i.leadId, { at: i.at, notify: i.notify, ...(i.by ? { by: i.by } : {}) })   // (gaps build I, I-Q11) Settings › Projects › Compliance
 }

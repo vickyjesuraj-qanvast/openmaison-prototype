@@ -1,0 +1,1 @@
+ALTER TABLE `quotes` ADD `from_quote_id` text;

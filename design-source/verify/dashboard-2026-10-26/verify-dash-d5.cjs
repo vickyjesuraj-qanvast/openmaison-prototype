@@ -189,11 +189,13 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
       if (inv) {
         const { c, p } = await desk('dane'); watch(p, 'dane-3')
         await go(p, '/quotes')
-        ok((await bellRows(p)).some((r) => r.title.startsWith(`Overdue: ${inv.number}`)), `before: "Overdue: ${inv.number}" rings (the consistency round 2026-11-25, a deliberate change — R2, REG-6441)`)   // (Overdue again 2026-11-25, a deliberate change)
+        /* (r19 2026-12-03, a deliberate change — REG-8192, SH-05) "overdue" is said once per bell row — its red meta ("Due … · overdue"); the title is the invoice and its money */
+        const rings = (rows) => rows.some((r) => r.title.startsWith(inv.number) && r.late && /overdue/.test(r.meta))
+        ok(rings(await bellRows(p)), `before: "${inv.number}" rings overdue (r19 2026-12-03, a deliberate change) (the consistency round 2026-11-25, a deliberate change — R2, REG-6441)`)   // (Overdue again 2026-11-25, a deliberate change)
         sql(`insert into credit_notes (id, project_id, invoice_id, number, reason, amount_minor, gst_minor, status, issued_by, issued_at, created_at, kind) values ('d5-cn', '${inv.project_id}', '${inv.id}', 'CN-D5-PROBE', 'D5 probe', ${inv.owed}, 0, 'issued', 'dane', ${Math.floor(Date.now() / 1000)}, ${Math.floor(Date.now() / 1000)}, 'credit')`)
         try {
           await go(p, '/quotes')
-          ok(!(await bellRows(p)).some((r) => r.title.startsWith(`Overdue: ${inv.number}`)), `credited in full, ${inv.number} no longer rings "Overdue" (the Money tab's own overdueOf) (the consistency round 2026-11-25, a deliberate change — R2, REG-6441)`)   // (Overdue again 2026-11-25, a deliberate change)
+          ok(!rings(await bellRows(p)), `credited in full, ${inv.number} no longer rings "Overdue" (the Money tab's own overdueOf) (the consistency round 2026-11-25, a deliberate change — R2, REG-6441)`)   // (Overdue again 2026-11-25, a deliberate change)
         } finally { sql(`delete from credit_notes where id = 'd5-cn'`); await c.close() }
       }
     }
@@ -391,7 +393,9 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
       await go(p, `/leads/${KEVIN}`, 2200)
       /* (the calm UI build 2026-10-27, a deliberate change — 2-28 · W-269) the card reads "Open tasks" (was "MY TASKS"): read by its own mark */
       const card = await p.locator('[data-card="my-work"]').first().innerText().catch(() => '')
-      ok(/\b1 to-do overdue\b|\b\d+ to-dos overdue\b/.test(card) /* (the consistency round 2026-11-25, a deliberate change) R2 */ /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && !/needs? attention/.test(card), 'MY TASKS’ head names what it counts: “1 to-do overdue”', card.slice(0, 200))   // (Overdue again 2026-11-25, a deliberate change)
+      /* (r19 2026-12-03, a deliberate change — REG-8132) the head is the house "Open to-dos · n" (no date, no right-hand overdue count): the Overdue group's own head says it */
+      const cardAll = ((await p.locator('[data-card="my-work"]').evaluateAll((es) => es.map((e) => e.innerText))).sort((a, b) => b.length - a.length)[0] ?? card).replace(/\s+/g, ' ')
+      ok(/Open to-dos · \d+/.test(cardAll) && /\bOverdue · \d+\b/.test(cardAll) && !/needs? attention/.test(cardAll), 'MY TASKS’ head names what it counts: “Open to-dos · 1”, the Overdue group “Overdue · 1” (r19 2026-12-03, a deliberate change)', cardAll.slice(0, 200))   // (Overdue again 2026-11-25, a deliberate change)
       /* (Vicky’s pending calls 2026-11-25, a deliberate change: OD-8) inside its Overdue group the row says its day alone, in red — “overdue” is the
          group's head and stays in the line's name for a screen reader */
       const lateName = await p.locator('[data-card="my-work"] [data-testid="todo-line-due"][data-tone="late"]').first().getAttribute('aria-label').catch(() => '')

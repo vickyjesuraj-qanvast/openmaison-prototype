@@ -57,6 +57,13 @@ export function WorkloadView({ rows, people, viewer, studioDefault, sets, onOpen
         {lines.length === 0 ? <div className={styles.empty}>No one to show — the people who run projects appear here.</div> : null}
         {lines.map((l) => <Line key={l.person?.id ?? 'nobody'} line={l} onOpen={onOpen} />)}
       </div>
+      {/* (Round 19, PRJ-21 · M6) the one-line key the Timeline has: what a block, its dot and its wash mean — they were in a tooltip only */}
+      <p className={styles.key} data-testid="workload-key">
+        <span className={styles.keyItem}><span className={styles.keyBlock} aria-hidden />Running</span>
+        <span className={styles.keyItem}><span className={styles.keyBlock} data-hold="" aria-hidden />On hold</span>
+        <span className={styles.keyItem}><span className={styles.keyBlock} data-over="" aria-hidden />Past capacity</span>
+        <span className={styles.keyItem}><span className={styles.dot} aria-hidden />Needs attention</span>
+      </p>
     </div>
   )
 }

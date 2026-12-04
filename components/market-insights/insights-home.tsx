@@ -35,7 +35,7 @@ import styles from './market-insights.module.css'
  * (the restore 2026-10-31, R-332 · R-333 · R-334) Back as before the calm UI build: the categories as chips with their counts on a rail, "· Sample"
  * on each sample's card, and where the articles come from as a line under the list (the calm build's Category pill and header info glyph went).
  */
-export function InsightsHome({ data }: { data: InsightsData }) {
+export function InsightsHome({ data, now }: { data: InsightsData; now: number }) {
   const params = useSearchParams()
   const all = data.articles
   const has = (c: string): c is InsightCategory => isCategory(c) && all.some((a) => a.category === c)
@@ -83,7 +83,7 @@ export function InsightsHome({ data }: { data: InsightsData }) {
   useRememberShape('market-insights', empty)
 
   /* (S10's rule) Maison AI answers from the records here, each row opening what it names */
-  const rows = (list: typeof all) => list.map((a) => ({ id: a.id, label: a.title, meta: `${eyebrowOf(a)} · ${whenOf(a)}`, href: withFrom(`/market-insights/${a.id}`, here) }))
+  const rows = (list: typeof all) => list.map((a) => ({ id: a.id, label: a.title, meta: `${eyebrowOf(a)} · ${whenOf(a, now)}`, href: withFrom(`/market-insights/${a.id}`, here) }))
   const top = featuredOf(all)
   const busiest = CATEGORIES.map((c) => ({ c, n: all.filter((a) => a.category === c.key).length })).filter((x) => x.n > 0).sort((x, y) => y.n - x.n)[0] ?? null
   const suggestions: MaisonSuggestion[] = empty ? [] : [
@@ -118,12 +118,12 @@ export function InsightsHome({ data }: { data: InsightsData }) {
                 </div>
               </div>
               {samples ? <p className={styles.note} data-testid="insights-sample-note"><Icon name="info" size={20} weight={300} />{SAMPLES_NOTE}</p> : null}
-              {featured ? <FeaturedArticle a={featured} here={here} /> : null}
+              {featured ? <FeaturedArticle a={featured} here={here} now={now} /> : null}
               {visible.length === 0 && !featured ? (
                 <TabSearchEmpty noun="articles" searching={query.trim() !== ''} onClearAll={clearAll} />
               ) : visible.length ? (
                 <div className={styles.grid} role="list" aria-label="Articles" data-kb-list="article" data-testid="insights-list">
-                  {visible.map((a) => <ArticleCardView key={a.id} a={a} here={here} />)}
+                  {visible.map((a) => <ArticleCardView key={a.id} a={a} here={here} now={now} />)}
                 </div>
               ) : null}
               {rest.length > visible.length ? (

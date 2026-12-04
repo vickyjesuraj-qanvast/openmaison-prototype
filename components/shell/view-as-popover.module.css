@@ -12,3 +12,6 @@
 /* (the calm UI build 2026-10-27 — a fix at landing) a row's second line: the Company panel's `.help` it borrowed went with that panel's help lines
    (now tooltips), so View as keeps the same rule here — the role line, a studio's line, the Demo row's line */
 .helpLine { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* (Round 19 — SH-M2 · SH-M5, REG-8195) the studio menu's body inside the rail panel: the Company panel's 12 of room, rows as before */
+.panelBody.panelBody { padding: var(--om-spacing-3) var(--om-spacing-3) 0; }

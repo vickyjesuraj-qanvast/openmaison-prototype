@@ -2,6 +2,7 @@
 
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { setColumnWidth, useColumnWidths, type ColumnWidths } from '@/lib/table-widths'
+import { Tooltip } from './tooltip'
 import styles from './column-resize.module.css'
 
 /**
@@ -20,7 +21,9 @@ export function ColumnResizer({ table, column, label, min = 56, max = 1600 }: {
   const drag = useRef<{ startX: number; startW: number; last: number; raf: number } | null>(null)
   const el = useRef<HTMLDivElement>(null)
   const clamp = (px: number) => Math.max(min, Math.min(max, px))
-  const cellWidth = () => el.current?.parentElement?.getBoundingClientRect().width ?? min
+  /* (round 19 regression) the head cell, past the house Tooltip's `display: contents` anchor — that box measures 0, so a drag started from the min width */
+  const cellOf = () => { let p = el.current?.parentElement ?? null; while (p && getComputedStyle(p).display === 'contents') p = p.parentElement; return p }
+  const cellWidth = () => cellOf()?.getBoundingClientRect().width ?? min
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return
@@ -52,11 +55,13 @@ export function ColumnResizer({ table, column, label, min = 56, max = 1600 }: {
     else if (e.key === 'Home') { e.preventDefault(); setColumnWidth(table, column, null) }
   }
   return (
-    <div ref={el} className={styles.handle} role="separator" aria-orientation="vertical" aria-label={`Resize ${label} column`} tabIndex={0}
-         title="Drag to resize · double-click to fit"
-         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={end} onPointerCancel={end}
-         onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); setColumnWidth(table, column, null) }}
-         onClick={(e) => e.stopPropagation()} onKeyDown={onKeyDown} />
+    /* (round 19, F-3 — CODE-26's house list) the hint is the house Tooltip, not a native title */
+    <Tooltip label="Drag to resize · double-click to fit" side="top">
+      <div ref={el} className={styles.handle} role="separator" aria-orientation="vertical" aria-label={`Resize ${label} column`} tabIndex={0}
+           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={end} onPointerCancel={end}
+           onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); setColumnWidth(table, column, null) }}
+           onClick={(e) => e.stopPropagation()} onKeyDown={onKeyDown} />
+    </Tooltip>
   )
 }
 

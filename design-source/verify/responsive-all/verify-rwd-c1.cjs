@@ -225,7 +225,7 @@ const SIZE = {
         await go(p, '/leads')
         /* (the calm UI build 2026-10-27, a deliberate change) B2 2-16: the queue is the scope pill's "To review · n" row — (Vicky 2026-10-29: brought
            back) the row stays as the second way in, and the docked review bar (`leads-review-bar`) is back: the row read first, then the bar pressed */
-        await tap(p, p.locator('button[class*="scope-pill"]').first()); await p.waitForTimeout(500)
+        await tap(p, p.locator('button[class*="scope-pill"][aria-haspopup="menu"]').first()); await p.waitForTimeout(500) /* (r19 2026-12-03, a deliberate change) the needs strip's pills are scope pills without a menu — the pill is the one that opens one */
         ok(/To review/.test(await p.getByTestId('leads-review-open').first().innerText().catch(() => '')), 'the scope pill keeps its "To review · n" row')
         await p.keyboard.press('Escape'); await p.waitForTimeout(500)
         const bar = p.getByTestId('leads-review-bar').first()

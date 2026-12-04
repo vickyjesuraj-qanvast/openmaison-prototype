@@ -169,7 +169,7 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
       await go(p, `/projects/${ben}/receipts/${use.id}`)
       ok(new RegExp(`Taken from your credit — credit note ${esc(CNN)}`).test(await text(p.getByTestId('receipt-paper'))), 'the use’s receipt: “Taken from your credit — credit note CN-…”')
       await go(p, `/projects/${ben}/activity`)
-      ok(new RegExp(`took S\\$115\\.06 of Benjamin Han’s credit ${esc(CNN)} off “INV-2026-090”`).test(await text(p.locator('[data-testid="activity-popup"]'))) && new RegExp(`the extra S\\$115\\.06 is their credit, ${esc(CNN)}`).test(await text(p.locator('[data-testid="activity-popup"]'))), 'Activity: the overpayment and the use, in words')   // (the project page 2026-11-24, a deliberate change) the Activity popup
+      ok(new RegExp(`took S\\$ 115 of Benjamin Han’s credit ${esc(CNN)} off “INV-2026-090”`).test(await text(p.locator('[data-testid="activity-popup"]'))) && new RegExp(`the extra S\\$ 115 is their credit, ${esc(CNN)}`).test(await text(p.locator('[data-testid="activity-popup"]'))), 'Activity: the overpayment and the use, in words')   // (r19 2026-12-03, a deliberate change — REG-8433: Activity says a stored sum as a card does, "S$ 115")   // (the project page 2026-11-24, a deliberate change) the Activity popup
 
       console.log('1c · the original payment is not reversed while its credit is used; reversing the use gives it back; the refund')
       await go(p, `/projects/${ben}/money`); await billingView(p, 'Collected')   // (the calm UI build 2026-10-27, a deliberate change) T-01: Client payments' view of the money in reads "Collected"

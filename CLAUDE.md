@@ -197,6 +197,27 @@ entry — or a section above — says otherwise, this list wins (the superseded 
   - A gallery's Back is `useHere(path)`, and every Company page honours `?from=`.
   - Every in-app navigation asks the unsaved-edits guard. Badges cap at 99+; menu items show dots. [REG-685…; REG-2671…; S16; REG-5475]
 - The house Tooltip answers a tap when its trigger isn't a control (a DS Button opts in with `tap`), and shows no key hint on touch. A bubble is as wide as its words up to 320, then wraps, under a pointer and a finger alike. Tab in a contenteditable only indents a list. [REG-3444…; REG-2603…; REG-656…; REG-7196]
+- An approval shows through `ApprovalMark` (`components/om/approval-mark.tsx`), in the house waiting tone (yellow): filled
+  "Waiting for you" (with the Approve verb) when the reader can approve, outlined "Waiting for {name}" otherwise.
+  - Never purple, never red. Never copy its colours; `approvalTone.disc · .bar · .ink` dress the pieces around it.
+  - "Approvals · n" leads every Needs card and never folds.
+  - One order: what holds up a client, then money going out, then the studio's house; oldest first. [REG-8000 · round 19]
+- Scroll edges come from `useScrollEdges` (`data-at-start` / `data-at-end`, `-x` sideways).
+  - A foot shadows only while more is below, a head only while scrolled; the 1 px rules stay.
+  - End room: `--om-end-gap` (24) in overlay bodies, `--om-end-gap-list` (8) in menus, and `--om-page-end` set once by the shell column.
+    A page never adds its own end clearance. A page's last piece that ends it keeps no end room under it: a full-height board
+    (`<html data-om-fills>`), or on a phone a docked foot marked `data-page-foot-ends` (To-dos' quick add). [REG-8010… · REG-8460 · REG-8469 · round 19]
+- Every overlay is the house `Dialog` / `Drawer` / `Sheet` (Dialog has `rail` and `steps`); never a hand-rolled shell.
+  - A sheet drags down to close and locks the page behind it.
+  - The system Back closes the top layer (`useCloseOnBack`).
+  - The snackbar swipes away. [REG-8013… · REG-8370… · round 19]
+- Under a finger a board card lifts only on a 500 ms hold (`useLiftDrag`), and a pan scrolls.
+  - Every `:hover` paint sits in `@media (hover: hover)`.
+  - Layers use the `--om-z-*` tokens.
+  - Heights use dvh.
+  - Lint: `hover-guard` · `z-literal` · `vh-unit`, ratchet only. [REG-8018… · round 19]
+- One bottom inset (`--om-inset-bottom`) carries the dock, a page foot, a sheet foot and the iOS keyboard (`--om-keyboard`). Floating
+  pieces rest on it. [round 19]
 
 ### CSS and tables
 - Make an override order-proof with a doubled class (`.x.x`), never `!important`.
@@ -254,6 +275,16 @@ entry — or a section above — says otherwise, this list wins (the superseded 
   - A sideways rail fades the edge that has more and brings the picked item in with the one before it peeking: `useEdgeFade` · `bringIntoRail` (`components/om/edge-fade.ts`). `Tabs` and `ChipRail` do it already.
   - A pinned composer, foot or action bar is marked `data-page-foot` (or `="tuck"`); the Maison AI button and the snackbar rest above it (`components/om/page-foot.ts`).
   - Every desk control has a home on a phone (in place, in a ⋮, in a sheet; a list's sort is "Sort by" in its ⋮). Check a page with `design-source/verify/phone-2026-11-29/audit/page-parity.cjs`. [REG-7200…7440]
+- `useSheetLayout()` answers true for a phone held sideways too. A surface that needs the width opts out with `{ sideways: false }`, and
+  says why. [REG-8033 · round 19]
+- The bell is a full-height panel beside the rail:
+  - its head's rule sits on the page header's y 75
+  - chips: All (Waiting on you pinned on top) · Waiting on you · Due · Mentions & messages · Leads · Projects · Money
+  - every approval answers in its row
+
+  [REG-8190… · round 19]
+- The Settings list's head is the main header's twin: 68 high, the search as an icon at its right, one rule at y 75 across both heads. On a
+  phone the field stays the page's first row. [REG-8310… · round 19]
 
 ### Leads, to-dos and stages
 - Order stages by the journey (`journeyOf` / `useJourney`), never by `STAGES`.
@@ -309,6 +340,11 @@ entry — or a section above — says otherwise, this list wins (the superseded 
   - A portrait tablet takes the phone model. Never print on a phone; Save a copy instead.
   - A photo is the signed copy. [REG-2603…]
 - Kit colours are the brand kit's named ones (`own1…own6`), never a free hex. Sub-category suggestions use only names the trade already has, and never run at import. [REG-4730… QP; REG-5060…]
+- A variation order can start from a Signed or Confirmed quote, project or not.
+  - Before a project it hangs off the lead (`quotes.from_quote_id`), and joins the project made later.
+  - `VO-n` is counted per lead.
+  - It lists under its quote, never as a quote.
+  - Revise stays for "the whole quote changes". [REG-8070… · round 19]
 
 ### Probes, regression and lanes
 - Run probes and the regression on a fresh scratch base (migrate, then restore to now), never on `local.db`. `prepare.cjs` copies the live `local.db`, so point it at a curated base copy; an aged copy fails day-based probes. [S44; calm build; Leads on the move landing]
@@ -453,6 +489,7 @@ Where the code lives is below. **What each round built and decided lives in `des
 - 85 · The sales demo — the demo-readiness audit's ten stoppers fixed as recommended: no real names, believable costs, a first screen on top of its work, the client's cards that add up, a sales build flag (REG-7468…7472, 2026-11-30, uncommitted) → `85-the-sales-demo.md`
 - 86 · The sales demo, round 2 — the audit's remaining rows in five lanes: a studio that isn't a Qanvast partner (`qanvastPartner`), one to-collect, the Going quiet scope, Esc never leaves a record, R209's demo data and the presenter's files and the pending items after it (REG-7480…7920, 2026-12-01) → `86-the-sales-demo-round-2.md`
 - 87 · The sales demo's leftovers — the Leads table held upright, the last real brands, the Visualizer's wall note, the presenter's kit walked and its faults fixed (a non-partner studio reads no "Qanvast", project numbers no longer skip) (REG-7951…7987, 2026-12-03) → `87-the-sales-demo-leftovers.md`
+- 88 · Round 19 — the whole-app audit built as recommended: one approval mark, scroll edges and end room, sheets that follow the finger, the full-height bell with chips, the Settings head, Dyel's VO from a signed quote, 20 overlays on Dialog (REG-8000…8470, 2026-12-03 → 04) → `88-the-whole-app-audit-built.md`
 
 ## Icons (self-hosted subset)
 

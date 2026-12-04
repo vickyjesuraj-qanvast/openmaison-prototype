@@ -7,7 +7,7 @@
  */
 
 /* the page under the header: 24 in, 24 between its parts (the Marketplace's page, components/marketplace/marketplace.module.css .content) */
-.content { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); padding-bottom: var(--fab-clearance); min-width: 0; }
+.content { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); min-width: 0; }
 .bar { composes: bar from '../om/tab-toolbar.module.css'; }
 .views { flex: 1; min-width: 0; display: flex; align-items: center; }
 .rail { min-width: 0; max-width: 100%; }
@@ -22,7 +22,7 @@
 .cardTop { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--om-spacing-4); min-width: 0; }
 .name { margin: 0; font: var(--om-type-heading-h4); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
 .nameLink { color: inherit; text-decoration: none; border-radius: var(--om-radius-1); }
-.nameLink:hover { color: var(--om-color-primary-default); text-decoration: underline; text-underline-offset: 2px; }
+@media (hover: hover) { .nameLink:hover { color: var(--om-color-primary-default); text-decoration: underline; text-underline-offset: 2px; } }
 .nameLink:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .nameRow { display: flex; align-items: center; flex-wrap: wrap; gap: var(--om-spacing-2); min-width: 0; }
 .about { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
@@ -88,7 +88,7 @@
   .bar[data-one-row] > .tools.tools { flex: none; flex-wrap: nowrap; gap: var(--om-spacing-2); }
   .bar[data-one-row]:has([data-om-search-open]) > .views { display: none; }
   .bar[data-one-row]:has([data-om-search-open]) > .tools.tools { flex: 1 1 auto; }
-  .content { padding: var(--om-spacing-4); padding-bottom: var(--fab-clearance); }
+  .content { padding: var(--om-spacing-4); }
   .cardTop { flex-direction: column; align-items: stretch; }
   .press { align-self: flex-start; flex-wrap: wrap; }
   .person { grid-template-columns: minmax(0, 1fr); padding: var(--om-spacing-4) 0; }
@@ -111,3 +111,5 @@
   a.nameLink, a.factLink { position: relative; }
   a.nameLink::after, a.factLink::after { content: ''; position: absolute; inset: -12px 0; }
 }
+/* (round 19, lane M — ST-21) a phone held sideways: the page header scrolls away (page-header.module.css), the strip pins at the top */
+@media screen and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) { .tabs.tabs { top: 0; } }

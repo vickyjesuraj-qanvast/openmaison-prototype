@@ -178,7 +178,7 @@ const addBox = async (page, text) => { const a = page.getByRole('combobox', { na
     await page.goto(`${BASE}/leads/${LEAD}/quotes`); await ready(page)
     await page.getByRole('button', { name: 'New quote' }).first().click(); await page.waitForTimeout(800)   // (the calm UI build 2026-10-27, a deliberate change) W-011
     const expect = Number(live) - 1
-    ok(`the New quote window counts the live book (${expect})`, new RegExp(`your ${expect}-item Price book`).test(await page.getByRole('dialog').innerText()))   // (the restore 2026-10-31, a deliberate change) R-202: the count again (the book's name is "Price book", REG-662)
+    ok(`the New quote window counts the live book (${expect})`, new RegExp(`\\(${expect} approved items\\)`).test(await page.getByRole('dialog').innerText()))   // (r19 2026-12-03, a deliberate change) DOC-15: "(106 approved items)" — the count says what it counts; the row's rest is the same live count   // (the restore 2026-10-31, a deliberate change) R-202: the count again (the book's name is "Price book", REG-662)
     sql(`update price_book_items set deleted_at = null where id='${ELEC}'`)
     await page.keyboard.press('Escape')
   })

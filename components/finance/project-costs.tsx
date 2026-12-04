@@ -12,7 +12,7 @@ const moneyCard = (minor: number) => moneyCardSpaced(minor).replace(' ', '\u00a0
 import type { BillView, ExpenseView, PoView } from '@/lib/finance/costs'
 import { BILL_STATE_LABEL, BILL_STATE_TONE, EXPENSE_STATE_LABEL, EXPENSE_STATE_TONE, PO_STATE_LABEL, PO_STATE_TONE } from '@/lib/finance/model'
 import type { ProjectCostsData } from '@/lib/finance/queries'
-import { RowMenu, poStatusWords, recordLink, tagOf, verbFirst, type Next, type RowAction } from './cost-tables'
+import { RowMenu, poStatusWords, recordLink, tagOf, verbFirst, waitsOf, type Next, type RowAction } from './cost-tables'
 import { FinanceCards, cardLine, type FinanceCard } from './finance-cards'
 import { fitNext, tabletSet, useMoneyForm } from './money-form'
 import fin from './finance.module.css'
@@ -109,7 +109,7 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
         case 'kind': return <span className={money.text}>PO</span>
         case 'amount': return <span className={money.stack}><span className={money.num}>{moneyCard(p.totalMinor)}</span>{p.advanceMinor ? <span className={wrap}>{moneyCard(p.advanceMinor)} advance</span> : p.gstMinor ? <span className={wrap}>incl. {moneyCard(p.gstMinor)} GST</span> : null}</span>
         case 'paid': return paidCell(p.paidMinor, p.overdueMinor, p.balanceMinor)
-        case 'status': { const sub = poStatus(p); return <span className={money.tagStack}>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state])}{sub ? <span className={wrap} data-tone={p.state === 'declined' ? 'alert' : undefined}>{sub}</span> : null}</span> }
+        case 'status': { const sub = poStatus(p); return <span className={money.tagStack}>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state], waitsOf(p.state === 'awaiting', c.poNext(p)))}{sub ? <span className={wrap} data-tone={p.state === 'declined' ? 'alert' : undefined}>{sub}</span> : null}</span> }
         case 'next': return nextCell(c.poNext(p), c.poMenu(p), `More actions for ${p.number}`, p.number, poListed(p))
         default: return null
       }
@@ -122,7 +122,7 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
         case 'amount': return <span className={money.stack}><span className={money.num}>{moneyCard(b.totalMinor)}</span><span className={wrap}>Due {day(b.dueOn)}</span></span>
         case 'paid': return paidCell(b.paidMinor, b.overdueMinor, b.balanceMinor)
         case 'status': { const w = c.checkWords(b)   // (UAT round 4, row 561) on whom its check waits
-          return w ? <span className={money.tagStack}>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}<span className={wrap} data-testid="bill-check-words">{w}</span></span> : tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state]) }
+          return w ? <span className={money.tagStack}>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state], waitsOf(b.state === 'awaiting', c.billNext(b)))}<span className={wrap} data-testid="bill-check-words">{w}</span></span> : tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state], waitsOf(b.state === 'awaiting', c.billNext(b))) }
         case 'next': return nextCell(c.billNext(b), c.billMenu(b), `More actions for bill ${b.reference}`, `Bill ${b.reference}`, listed.has(b.id))
         default: return null
       }
@@ -134,7 +134,7 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
       case 'amount': return <span className={money.stack}><span className={money.num}>{moneyCard(e.amountMinor)}</span><span className={wrap}>{day(e.spentOn)}{e.gstMinor ? ` · incl. ${moneyCard(e.gstMinor)} GST` : ''}</span></span>
       case 'paid': return e.paidBy === 'member' ? paidCell(e.paidBackMinor, 0, e.owedMinor) : <span className={money.stack}><span className={money.text}>The studio</span><span className={money.sub}>Logged by {c.personName(e.createdBy)}</span></span>
       case 'status': { const sub = e.state === 'sent_back' && e.reviewNote ? `“${e.reviewNote}”` : e.state === 'pending' ? 'An Owner or an Admin approves it' : null
-        return <span className={money.tagStack}>{tagOf(EXPENSE_STATE_LABEL[e.state], EXPENSE_STATE_TONE[e.state])}{sub ? <span className={wrap}>{sub}</span> : null}</span> }
+        return <span className={money.tagStack}>{tagOf(EXPENSE_STATE_LABEL[e.state], EXPENSE_STATE_TONE[e.state], waitsOf(e.state === 'pending', c.expenseNext(e)))}{sub ? <span className={wrap}>{sub}</span> : null}</span> }
       case 'next': return nextCell(c.expenseNext(e), c.expenseMenu(e), `More actions for ${e.description}`, e.description, listed.has(e.id))
       default: return null
     }
@@ -151,14 +151,14 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
       return { title: p.number, open: () => c.openPo(p), openTestId: 'po-open', sub: poSub(p) || undefined, amount: moneyCard(p.totalMinor),
         line: cardLine(vendor(p.vendorId), p.advanceMinor ? `${moneyCard(p.advanceMinor)} advance` : p.gstMinor ? `incl. ${moneyCard(p.gstMinor)} GST` : null, p.paidMinor ? `${moneyCard(p.paidMinor)} paid` : null,
           p.paidMinor || p.overdueMinor ? <span key="o" className={p.overdueMinor && !p.billIds.length ? fin.late : undefined}>{owed}</span> : null),
-        status: <>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state])}{st ? <span className={p.state === 'declined' ? fin.late : undefined}>{st}</span> : null}</>,
+        status: <>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state], waitsOf(p.state === 'awaiting', c.poNext(p)))}{st ? <span className={p.state === 'declined' ? fin.late : undefined}>{st}</span> : null}</>,
         next: poListed(p) ? null : c.poNext(p), menu: <RowMenu label={`More actions for ${p.number}`} title={p.number} items={poListed(p) ? withVerb(p.id, c.poNext(p), c.poMenu(p), true) : c.poMenu(p)} /> }
     }
     if (r.kind === 'bill') {
       const b = r.b
       return { title: vendor(b.vendorId), open: () => c.openBill(b), openTestId: 'bill-open', sub: `Bill ${b.reference}${b.poId ? ` · on ${s.pos.find((p) => p.id === b.poId)?.number ?? 'its PO'}` : ''}${b.docId ? ' · with its file' : ''}`, amount: moneyCard(b.totalMinor),
         line: cardLine(`due ${day(b.dueOn)}`, b.paidMinor ? `${moneyCard(b.paidMinor)} paid` : null, b.overdueMinor ? <span key="o" className={fin.late}>{`${moneyCard(b.overdueMinor)} overdue`}</span> : b.paidMinor && b.balanceMinor ? `${moneyCard(b.balanceMinor)} to pay` : null),
-        status: <>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}{c.checkWords(b) ? <span data-testid="bill-check-words">{c.checkWords(b)}</span> : null}</>,   // (UAT round 4, row 561)
+        status: <>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state], waitsOf(b.state === 'awaiting', c.billNext(b)))}{c.checkWords(b) ? <span data-testid="bill-check-words">{c.checkWords(b)}</span> : null}</>,   // (UAT round 4, row 561)
         next: listed.has(b.id) ? null : c.billNext(b), menu: <RowMenu label={`More actions for bill ${b.reference}`} title={`Bill ${b.reference}`} items={withVerb(b.id, c.billNext(b), c.billMenu(b))} /> }
     }
     const e = r.e
@@ -168,7 +168,7 @@ export function CostsSection({ h, onOrder, listed = new Set<string>() }: { h: Re
       amount: moneyCard(e.amountMinor),
       line: cardLine('Expense', day(e.spentOn), e.gstMinor ? `incl. ${moneyCard(e.gstMinor)} GST` : null,
         e.paidBy === 'member' ? (e.paidBackMinor ? `${moneyCard(e.paidBackMinor)} paid back` : e.owedMinor ? `${moneyCard(e.owedMinor)} to pay` : null) : `the studio paid · logged by ${c.personName(e.createdBy)}`),
-      status: <>{tagOf(EXPENSE_STATE_LABEL[e.state], EXPENSE_STATE_TONE[e.state])}{st ? <span>{st}</span> : null}</>,
+      status: <>{tagOf(EXPENSE_STATE_LABEL[e.state], EXPENSE_STATE_TONE[e.state], waitsOf(e.state === 'pending', c.expenseNext(e)))}{st ? <span>{st}</span> : null}</>,
       next: listed.has(e.id) ? null : c.expenseNext(e), menu: <RowMenu label={`More actions for ${e.description}`} title={e.description} items={withVerb(e.id, c.expenseNext(e), c.expenseMenu(e))} /> }
   }
   /* (REG-735) empty: one line, its three ways in — (the consistency round 2026-11-25, R7) on a record page the first outlined primary: the page's one

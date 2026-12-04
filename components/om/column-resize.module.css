@@ -8,7 +8,8 @@
   content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 2px;
   background: var(--om-color-primary-default); opacity: 0; transition: opacity var(--motion-hover);
 }
-.handle:hover::before, .handle:focus-visible::before, .handle[data-dragging]::before { opacity: 1; }
+.handle:focus-visible::before, .handle[data-dragging]::before { opacity: 1; }
+@media (hover: hover) { .handle:hover::before { opacity: 1; } }
 /* Touch (REG-273): the strip takes a 24-wide box through an invisible overlay that grows INTO the cell (past its edge it
    would add scrollable overflow to a grid that must fit its card, e.g. the payment table at 768); the guide stays 2. */
 @media (hover: none) {

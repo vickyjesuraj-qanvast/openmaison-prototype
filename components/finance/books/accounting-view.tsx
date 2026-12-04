@@ -21,6 +21,7 @@ import {
   autoMapXero, connectXero, restoreXeroMapping, retryXero, setXeroAuto, setXeroMapping, setXeroOrganisation, syncXero,
 } from '@/app/finance/xero-actions'
 import { HelpLink } from '@/components/company/help-link'
+import { useOpens } from '@/components/shell/access-gate'
 import { tagOf } from '../cost-tables'
 import int from '@/components/company/integrations-view.module.css'
 import money from '@/components/projects/money/money.module.css'
@@ -61,6 +62,7 @@ const accountLabel = (code: string) => { const a = XERO_ACCOUNTS.find((x) => x.c
 export function AccountingView({ books, xero }: { books: BooksData; xero: XeroData }) {
   const router = useRouter()
   const snackbar = useSnackbar()
+  const opens = useOpens()   // (round 19, ST-20 — REG-8338) Accounting's Settings is Finance rules alone: no pointer to a place the reader can't open
   const s = xero.settings
   const [busy, setBusy] = useState<string | null>(null)
   const [org, setOrg] = useState<{ entity: string; name: string } | null>(null)
@@ -113,7 +115,7 @@ export function AccountingView({ books, xero }: { books: BooksData; xero: XeroDa
       <section className={int.card} aria-labelledby="xero-title" data-testid="xero-card">
         <div className={int.cardHead}>
           <div className={int.titleRow}><h2 id="xero-title" className={int.cardTitle}>Xero</h2>{s.connected ? <MetaChip color="green">Connected</MetaChip> : <MetaChip>Not connected</MetaChip>}</div>
-          <p className={int.cardHelp}>The studio’s books pushed to Xero — clients and vendors as contacts, invoices sent, credit notes, the payments that count, supplier bills, approved expenses and payments out. Unapproved money is never pushed. Its connection is kept in <HelpLink href="/company/integrations#xero" testId="xero-integrations-link">Settings › Integrations</HelpLink>.</p>
+          <p className={int.cardHelp}>The studio’s books pushed to Xero — clients and vendors as contacts, invoices sent, credit notes, the payments that count, supplier bills, approved expenses and payments out. Unapproved money is never pushed.{opens('/company/integrations') ? <> Its connection is kept in <HelpLink href="/company/integrations#xero" testId="xero-integrations-link">Settings › Integrations</HelpLink>.</> : null}</p>
         </div>
         {s.connected ? (
           <>

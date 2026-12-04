@@ -26,6 +26,20 @@
    `height: calc(100dvh - 16px)` all land where they did before. No overflow, no position, no transform — it
    creates no scroll container and no containing block, so sticky headers still track the viewport. */
 .content { flex: 1; min-width: 0; display: flex; }
+/* (round 19, F-1 — CODE-04, Vicky: "go ahead with all your recommendations") **The page's end room is written once, here** — never by a page. The
+   page column ends on `--om-page-end` (48 at a desk; on a phone the dock + the Maison AI button + 16 either side, and above a pinned page foot
+   its height + 80 — app/globals.css), but only while the page really runs past the screen (`<html data-overflows>`, scroll-edges.ts): a page
+   that fits keeps its box, so a full-height board or a map never gains a scroll. Pages no longer carry an end clearance of their own (round 19, wave 2:
+   `--fab-clearance` is retired from them). */
+:global(html[data-overflows]) .content { padding-bottom: var(--om-page-end); }
+/* (r19 regression 2026-12-04, needs-a-call built as recommended) …and a page whose last piece fills the screen to its foot (a to-do board,
+   `useFillHeight` writes `<html data-om-fills>`) is its own end: a few pixels of the page over the screen (a lead's quick-link row) never turn
+   into a 52 px scroll under the board. */
+:global(html[data-overflows][data-om-fills]) .content { padding-bottom: 0; }
+/* (r19 regression 2026-12-04 — a bug fix: Dane's Tasks review 2026-10-27, kept) …and on a phone a docked foot that ends the page (To-dos' quick add,
+   `data-page-foot-ends`) keeps the FAB's corner itself: no band under it — at the page's end the bar rests on the screen's foot (or the dock),
+   as it did before the end room moved here (overview.module.css `.centre:has([data-testid='task-quick-add'])`). */
+@media (max-width: 767px) { :global(html[data-overflows]:has([data-page-foot-ends])) .content { padding-bottom: 0; } }
 /* The landmark carries tabindex="-1" so the skip link can move focus into it. A focus ring around the whole
    page would be noise (and a click inside can focus it in Chrome / Safari); the first Tab after the jump lands
    on a real control, which draws its own. */
@@ -46,7 +60,7 @@
 .skip:focus {
   position: fixed;
   top: var(--om-spacing-2); left: var(--om-spacing-2);
-  z-index: 200;                       /* over the mobile drawer (120) and every overlay the shell hosts */
+  z-index: var(--om-z-skip);          /* over the mobile drawer (120) and every overlay the shell hosts */
   width: auto; height: auto;
   margin: 0;
   padding: 10px var(--om-spacing-4);  /* 20px line + 2×10 = a 40px box, the touch-target floor */

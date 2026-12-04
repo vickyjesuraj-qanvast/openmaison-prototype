@@ -3,17 +3,18 @@
    scale's foot), 16 gutters, 12 above and below. Under the sheets (100+) and the snackbar (135), over the page and the Maison AI button's floor —
    the button rides above it (page-foot.ts). Only ever drawn ≤767 (save-bar.tsx reads the phone query). */
 .bar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 84;
+  position: fixed; left: 0; right: 0; bottom: var(--om-keyboard, 0px); z-index: var(--om-z-foot);   /* (round 19, F-4 · F-5) an iPhone's keys never cover it; the named layer */
   display: flex; align-items: center; gap: var(--om-spacing-3);
   padding: var(--om-spacing-3) calc(var(--om-spacing-4) + env(safe-area-inset-right, 0px)) calc(var(--om-spacing-3) + env(safe-area-inset-bottom, 0px)) calc(var(--om-spacing-4) + env(safe-area-inset-left, 0px));
   background: var(--om-color-surface-default);
   border-top: var(--om-border-1) solid var(--om-color-surface-variant);
 }
-:global(body:has([data-om-l1-header])) .bar { bottom: var(--app-mobile-dock-height); padding-bottom: var(--om-spacing-3); }
+:global(body:has([data-om-l1-header])) .bar { bottom: max(var(--app-mobile-dock-height), var(--om-keyboard, 0px)); padding-bottom: var(--om-spacing-3); }
 .discard.discard { flex: 0 0 auto; min-height: 48px; }
 .save.save { flex: 1 1 auto; min-width: 0; min-height: 48px; }
 
 /* SavePair's header pair: as if it weren't there at ≥768 (the header's row lays out the two buttons, as before); a phone's header doesn't carry it —
    the bar does. Print keeps the desk's layout. */
 .deskPair { display: contents; }
-@media screen and (max-width: 767px) { .deskPair { display: none; } }
+/* (round 19, F-7 — ST-22) …and a phone held sideways takes the bar too (useSheetLayout answers true there) */
+@media screen and (max-width: 767px), screen and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) { .deskPair { display: none; } }

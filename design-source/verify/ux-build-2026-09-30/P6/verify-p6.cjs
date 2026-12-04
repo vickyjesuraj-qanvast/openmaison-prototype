@@ -49,7 +49,7 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     await leave().getByRole('button', { name: 'Keep editing' }).click(); await leave().waitFor({ state: 'hidden' })
     ok('S2 Keep editing stays, the edit kept', page.url().endsWith('/company/profile') && (await bank.inputValue()) === 'OCBC Probe Bank')
     await page.getByRole('button', { name: /^Notifications/ }).first().click(); await page.getByTestId('notifications-panel').waitFor()
-    await page.getByTestId('notification-row').filter({ hasText: 'Skirting' }).first().getByRole('button').click()
+    await page.getByTestId('notification-row').filter({ hasText: 'Skirting' }).first().locator('[data-bell-row]').click()   // (r19 2026-12-03, a deliberate change — REG-8190) the row's own press; Approve · Send back answer beside it
     await leave().waitFor()
     ok('S2 a bell notice asks too (a navigation in script)', page.url().endsWith('/company/profile'))
     await leave().getByRole('button', { name: 'Keep editing' }).click(); await leave().waitFor({ state: 'hidden' })
@@ -121,8 +121,8 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     ok('S4 the lock card reads "Who may change the payment schedule"', /Who may change the payment schedule/.test(await page.getByTestId('payment-lock').innerText()))
     await card.scrollIntoViewIfNeeded(); await shot('s4-01-new-quotes-start-with')
     await page.getByTestId('new-quote-defaults-change').click(); await page.waitForURL(/\/templates\/.+\?tab=new-quotes&from=/)
-    await page.getByRole('tab', { name: 'Quote settings' }).waitFor(); await page.waitForTimeout(1200)   // (the calm UI build 2026-10-27, a deliberate change) W-274: the tab reads Quote settings
-    ok('S4 "Change in … › New quotes" opens the template on its New quotes tab', (await page.getByRole('tab', { name: 'Quote settings' }).getAttribute('aria-selected')) === 'true')   // (the calm UI build 2026-10-27, a deliberate change) W-274: the tab reads Quote settings
+    await page.getByRole('tab', { name: 'New quotes' }).waitFor(); await page.waitForTimeout(1200)   // (the calm UI build 2026-10-27, a deliberate change) W-274 — (r19 2026-12-03, a deliberate change — REG-8351) the tab reads New quotes again, on one line
+    ok('S4 "Change in … › New quotes" opens the template on its New quotes tab', (await page.getByRole('tab', { name: 'New quotes' }).getAttribute('aria-selected')) === 'true')   // (the calm UI build 2026-10-27, a deliberate change) W-274: the tab reads Quote settings
     await shot('s4-02-template-new-quotes-tab')
   })
 
@@ -149,6 +149,7 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-40) the studio block's menu opens Your profile · Sign out; the studio's plan
        (demo only) sits under its Demo fold — opened before the plan's row is pressed (the fold is remembered per browser once open) */
     { const fold = page.getByTestId('demo-fold'); await fold.waitFor({ timeout: 8000 }).catch(() => {}); if (await fold.count() && (await fold.getAttribute('aria-expanded')) !== 'true') { await fold.click(); await page.waitForTimeout(300) } }
+    await page.getByTestId('demo-plan-open').click(); await page.waitForTimeout(350)   // (r19 2026-12-03, a deliberate change — REG-8197) the plan's own panel
     await page.getByRole('menuitemradio', { name: /Almost out/ }).click(); await snack(page, 'almost out')
     await page.goto(`${BASE}/company/plan`); await page.getByTestId('tile-pace').waitFor(); await ready(page)
     const buy = page.getByTestId('pace-buy')
@@ -298,10 +299,12 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     await page.goto(`${BASE}/company/members`); await ready(page)
     await page.getByRole('button', { name: /^Notifications/ }).first().click()
     await page.getByTestId('notifications-panel').waitFor()
-    await page.getByTestId('notification-row').filter({ hasText: 'Skirting' }).first().getByRole('button').click()
-    await page.waitForURL(/\/company\/price-book\?open=/); await ready(page)
-    const item = page.getByRole('dialog', { name: 'Edit item' })
-    ok('V11 the proposal opens the item itself, not the grid', await item.count() === 1 && (await item.getByLabel('Item name').inputValue()) === 'Skirting, PVC 80 mm' && /proposed this item/.test(await item.innerText()))
+    await page.getByTestId('notification-row').filter({ hasText: 'Skirting' }).first().locator('[data-bell-row]').click()   // (r19 2026-12-03, a deliberate change — REG-8190) the row's own press
+    /* (r19 2026-12-03, a deliberate change — REG-8190 · REG-6382) the proposal answers in its row (Approve · Send back); its words open its review — the
+       Dashboard's Review pane, where the Owner's menu opens the Dashboard — on the proposed item, never the grid */
+    await page.waitForURL(/\/company\/price-book\?open=|\/dashboard\?review=/); await ready(page)
+    const item = page.getByRole('dialog', { name: 'Edit item' }), pane = page.getByTestId('review-pane')
+    ok('V11 the proposal opens the item itself (its review), not the grid (r19 2026-12-03, a deliberate change)', (await item.count() === 1 && (await item.getByLabel('Item name').inputValue()) === 'Skirting, PVC 80 mm') || (await pane.count() >= 1 && /Skirting/.test(await pane.first().innerText())))
     await shot('v11-01-bell-opens-the-item')
   })
 

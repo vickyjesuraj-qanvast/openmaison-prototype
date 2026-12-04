@@ -3,7 +3,6 @@
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { useSeedFlag } from '@/lib/ghost-shape'   // (pending modules S41b-1) whether this member sees costs — the help says what they can do
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
 import { Button, SearchBar, TextArea } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
@@ -11,19 +10,15 @@ import { MetaChip } from '@/components/om/meta-chip'
 import { useComingSoon } from '@/components/om/snackbar'
 import { Tooltip } from '@/components/om/tooltip'
 import { TextField } from '@/components/om/text-field'
-import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useOverflow } from '@/components/om/use-overflow'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { useSheetLayout } from '@/components/om/sheet'
-import { SurfaceFoot, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
+import { Dialog } from '@/components/om/dialog'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
-import { bottomSheet, modalPanel, overlayFade } from '@/lib/motion'
 import { newId } from '@/lib/uid'
 import type { QuoteTemplate } from '@/lib/db/schema'
 import { TemplateThumb } from '@/components/templates/render/document'
 import { TemplatePicker, defaultPick } from '@/components/templates/template-picker'
-import { ago } from '@/lib/templates/ago'
+import { displayDateNear } from '@/lib/format'
 import { pickerTemplates, startsLine, type PickerData, type PickerExtras } from '@/lib/templates/picker'
 import type { BrandKit } from '@/lib/templates/model'
 import type { DocData } from '@/lib/templates/data'
@@ -100,9 +95,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
   onDraft?: (brief: string, leadId: string, charge: string) => void
 }) {
   const costs = useSeedFlag('role.costs', true)   // (pending modules S41b-1)
-  useScrollLock(open)
   const comingSoon = useComingSoon()
-  const panel = useRef<HTMLDivElement>(null)
   const sheet = useSheetLayout()
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [clientId, setClientId] = useState<string | null>(null)
@@ -198,8 +191,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
   useEffect(() => { againDraft.current = () => { void createFromDraft() } })
   /* A template's kebab menu and the chooser dialogs render over this panel, and the surface policy skips descendants (REG-287),
      so the modal would take Esc first and close under them. While one is open it owns Esc; the layer re-arms when it closes. */
-  useEscapeLayer(open && menuFor === null, panel, () => { if (mode.kind === 'all') setMode({ kind: 'rail' }); else onClose() })
-  useDialogFocus(open, panel)
+  const escapeStep = () => { if (mode.kind === 'all') setMode({ kind: 'rail' }); else onClose() }
   /* (Dane UAT 6.41) …after the dialog has taken the focus: the Client field, while none is picked (Tools › Quotes) — on a desk; a phone's first
      step is the list itself (K4, P-10) */
   const hasClients = !!clients
@@ -208,7 +200,6 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
     const r = requestAnimationFrame(() => clientBox.current?.querySelector<HTMLElement>('button[role="combobox"]')?.focus({ preventScroll: true }))
     return () => cancelAnimationFrame(r)
   }, [open, hasClients, sheet])
-  const [scrollRef, bodyScrolls] = useOverflow()   // (REG-725) the foot's shadow follows the body's scroll (REG-322)
   /* (REG-489) Only published templates can start a quote; drafts and archived ones stay in Company › Templates. */
   const picker: PickerData | null = useMemo(() => (render ? { ...render.extras, templates: pickerTemplates(templates), brand: render.brand, sample: render.sample } : null), [templates, render])
   const published = picker ? picker.templates : templates.filter((t) => t.status === 'published' && !t.deletedAt)
@@ -222,7 +213,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
   /* (verify round 3 · the sweep's rule, REG-656) Set as default waits with its reason in the row — the viewer's rule first, as Company ›
      Templates' row says it — never a native title, never a refusal after the press. */
   const defaultWhy = (t: { isDefault: boolean }) => defaultBlock ?? (t.isDefault ? 'Already the default' : null)
-  const meta = (t: { version: number; lastUsedAt: number | Date | null }) => [`v${t.version}`, t.lastUsedAt ? `used ${ago(t.lastUsedAt instanceof Date ? t.lastUsedAt.getTime() : t.lastUsedAt, now)}` : null].filter(Boolean).join(' · ')
+  const meta = (t: { version: number; lastUsedAt: number | Date | null }) => [`v${t.version}`, t.lastUsedAt ? `used ${displayDateNear(new Date(t.lastUsedAt instanceof Date ? t.lastUsedAt.getTime() : t.lastUsedAt), now)}`   /* (Round 19, DOC-34 — REG-8095) one date style on sibling tiles — the day, never a mix of "4 days ago" and "20 Nov" */ : null].filter(Boolean).join(' · ')
   /* (the pending calls build 2026-11-03 — card c02-r200; the restore's R-200 kept) a tile's second line leads with its payment split — the payment
      template's own figures ("10/30/30/30", "20/40/40"): the studio's library says them (`splits[].word`), a preset its rows */
   const splitOf = (t: object): string | null => {
@@ -235,19 +226,33 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
   }
   const tileMeta = (t: { version: number; lastUsedAt: number | Date | null }) => [splitOf(t), meta(t)].filter(Boolean).join(' · ')
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.div className={styles.overlay} variants={overlayFade} initial="initial" animate="animate" exit="exit"
-                    onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-          <motion.div ref={panel} className={`${surfaceClasses.panel} ${styles.panel}`} variants={sheet ? bottomSheet : modalPanel}
-                      role="dialog" aria-modal aria-label={title} tabIndex={-1} data-testid="create-quote" data-mode={mode.kind}>
-            {sheet ? <span className={surfaceClasses.grabber} aria-hidden /> : null}
-            {/* (REG-725) the house head and foot (components/om/dialog.tsx), on the house panel: Back leads the head off the rail */}
-            <SurfaceHead className={styles.heading} onClose={onClose}
-                         leading={mode.kind !== 'rail' && mode.kind !== 'who' ? <Tooltip label="Back"><IconButton icon="arrow_back" label="Back to the start" size={24} variant="bare" iconSize={24} iconWeight={300} onClick={() => setMode({ kind: 'rail' })} /></Tooltip>
+    /* (round 19, F-6) The house Dialog: the xl window (1200 — 600 for the upload steps), as tall as its content except the template gallery's tall xl; a bottom sheet on a
+       phone, footless on its first steps; Esc steps the gallery back to the start (`onEscape`), and while a template's menu is open the menu owns it. */
+    <Dialog open={open} onClose={onClose} size="modal" capped width={mode.kind === 'choose' || mode.kind === 'upload' ? 600 : 1200} height={mode.kind === 'all' ? 'xl' : undefined}
+            testId="create-quote" panelData={{ 'data-mode': mode.kind }} onEscape={menuFor === null ? escapeStep : false}
+            bodyProps={{ className: styles.body, 'data-mode': mode.kind }}
+            leading={mode.kind !== 'rail' && mode.kind !== 'who' ? <Tooltip label="Back"><IconButton icon="arrow_back" label="Back to the start" size={24} variant="bare" iconSize={24} iconWeight={300} onClick={() => setMode({ kind: 'rail' })} /></Tooltip>
                            : sheet && clients && mode.kind === 'rail' ? <Tooltip label="Back"><IconButton icon="arrow_back" label="Back to who it is for" size={24} variant="bare" iconSize={24} iconWeight={300} onClick={phoneBack} /></Tooltip> : undefined}
-                         title={mode.kind === 'who' ? 'Who is this quote for?' : mode.kind === 'all' ? `Choose a template${forName ? ` for ${forName}` : ''}` : mode.kind === 'upload' || mode.kind === 'choose' ? `Upload a quote${forName ? ` for ${forName}` : ''}` : mode.kind === 'draft' ? `Draft with Maison AI${forName ? ` for ${forName}` : ''}` : title} />
-            <div ref={scrollRef} className={styles.body}>
+            title={mode.kind === 'who' ? 'Who is this quote for?' : mode.kind === 'all' ? `Choose a template${forName ? ` for ${forName}` : ''}` : mode.kind === 'upload' || mode.kind === 'choose' ? `Upload a quote${forName ? ` for ${forName}` : ''}` : mode.kind === 'draft' ? `Draft with Maison AI${forName ? ` for ${forName}` : ''}` : title}
+            footer={
+              mode.kind === 'draft' ? (
+                <>
+                  <Button variant="secondary" appearance="outlined" onPress={() => setMode({ kind: 'rail' })}>Cancel</Button>
+                  <Button onPress={() => { void createFromDraft() }} isDisabled={!shown?.plan?.groups.length} data-testid="draft-create">{`Create the quote · ${costOf('quote_draft')} credits`}</Button>
+                </>
+              ) : mode.kind === 'upload' ? (
+                <>
+                  <Button variant="secondary" appearance="outlined" onPress={() => setMode({ kind: 'rail' })}>Cancel</Button>
+                  <Button onPress={createFromUpload} isDisabled={!mode.read?.ok}>Create the quote</Button>
+                </>
+              ) : mode.kind === 'all' ? (
+                /* (REG-518) The modal footer every dialog has: Cancel · the picker's action. */
+                <>
+                  <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
+                  <Button onPress={() => { if (pickedId) start(pickedId) }} isDisabled={!pickedId}>Use this template</Button>
+                </>
+              ) : undefined
+            }>
               {clients && !(sheet && (mode.kind === 'who' || mode.kind === 'rail')) ? (
                 /* (REG-422) Studio-wide: the Client field decides which lead the quote belongs to; a tile pressed before a pick shows the field's error.
                    (K4 — P-10) On a phone the pick is the first step (below) and the rows say who the quote is for in the head. */
@@ -305,7 +310,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                         <button type="button" className={styles.phoneMain} onClick={openDraft}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <span className={styles.glyph}><img src="/figma-assets/maison-ai-mark.svg" alt="" /></span>
-                          <span className={styles.rowText}><span className={styles.rowTitle}>Draft with Maison AI</span><span className={styles.rowDesc}>{`Describe the scope · ${costOf('quote_draft')} credits`} — a first cut from your {priceBookCount ? `${priceBookCount}-item ` : ''}Price book</span></span>   {/* (the restore 2026-10-31, R-202) the book's count again */}
+                          <span className={styles.rowText}><span className={styles.rowTitle}>Draft with Maison AI</span><span className={styles.rowDesc}>{`Describe the scope · ${costOf('quote_draft')} credits`} — a first cut from your Price book{priceBookCount ? ` (${priceBookCount} approved items)` : ''}</span></span>   {/* (the restore 2026-10-31, R-202) the book's count again */}
                           <span className={styles.trail}><Icon name="chevron_right" size={24} /></span>
                         </button>
                       </div>
@@ -446,8 +451,9 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                         <span className={styles.rowText}>
                           <span className={styles.rowTitle}>Draft with Maison AI</span>
                           {/* (REG-403) The 1.0 row says "your 8-item price book" — the count is the studio's Price book items (price_book_items). (The restore
-                              2026-10-31, R-202) the count again; "a quote by trade" is the calm build's word for "a categorized quote" */}
-                          <span className={styles.rowDesc}>{`Describe the scope · ${costOf('quote_draft')} credits`} — we draft a quote by trade from your {priceBookCount ? `${priceBookCount}-item ` : ''}Price book</span>
+                              2026-10-31, R-202) the count again; "a quote by trade" is the calm build's word for "a categorized quote".
+                              (Round 19, DOC-15 — REG-8103) the count says what it counts: "(106 approved items)", the live set the draft reads from) */}
+                          <span className={styles.rowDesc}>{`Describe the scope · ${costOf('quote_draft')} credits`} — we draft a quote by trade from your Price book{priceBookCount ? ` (${priceBookCount} approved items)` : ''}</span>
                         </span>
                         <span className={styles.trail}><Icon name="chevron_right" size={24} /></span>
                       </button> : null}
@@ -455,29 +461,8 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                   </section>
                 </>
               )}
-            </div>
             <input ref={fileRef} type="file" accept={UPLOAD_ACCEPT} hidden data-testid="upload-quote-file" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void pickFile(f) }} />
-            {mode.kind === 'draft' ? (
-              <SurfaceFoot shadow={bodyScrolls} className={styles.foot}>
-                <Button variant="secondary" appearance="outlined" onPress={() => setMode({ kind: 'rail' })}>Cancel</Button>
-                <Button onPress={() => { void createFromDraft() }} isDisabled={!shown?.plan?.groups.length} data-testid="draft-create">{`Create the quote · ${costOf('quote_draft')} credits`}</Button>
-              </SurfaceFoot>
-            ) : mode.kind === 'upload' ? (
-              <SurfaceFoot shadow={bodyScrolls} className={styles.foot}>
-                <Button variant="secondary" appearance="outlined" onPress={() => setMode({ kind: 'rail' })}>Cancel</Button>
-                <Button onPress={createFromUpload} isDisabled={!mode.read?.ok}>Create the quote</Button>
-              </SurfaceFoot>
-            ) : mode.kind === 'all' ? (
-              /* (REG-518) The modal footer every dialog has: Cancel · the picker's action. */
-              <SurfaceFoot shadow={bodyScrolls} className={styles.foot}>
-                <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
-                <Button onPress={() => { if (pickedId) start(pickedId) }} isDisabled={!pickedId}>Use this template</Button>
-              </SurfaceFoot>
-            ) : null}
-          </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+    </Dialog>
   )
 }
 

@@ -7,7 +7,7 @@
   border-radius: var(--om-radius-1);
   box-shadow: var(--om-elevation-level-3);
   display: flex; flex-direction: column;
-  max-height: min(440px, calc(100dvh - 32px));   /* (responsive audit 2026-10-23, W2-12) a short screen — a phone held sideways, 390 tall — keeps the card
+  max-height: calc(100dvh - 32px);   /* (round 19 · LD-38) the card grows with its members up to the window's room, then the list scrolls — was min(440px, …): two and a half of seven members) (responsive audit 2026-10-23, W2-12) a short screen — a phone held sideways, 390 tall — keeps the card
      inside it, 16 from each edge (the anchor's clamp puts it at 16 whenever 440 does not fit), the members scrolling over its Clear All · Assign;
      440 wherever the screen is 472 or taller */
   overflow: hidden;   /* (REG-725) the house foot paints the surface: the card's rounded corners clip its square ones */

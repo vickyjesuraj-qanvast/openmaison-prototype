@@ -16,7 +16,8 @@ export const ScopePill = forwardRef<HTMLButtonElement, {
   open?: boolean
   /** Off its default — the pill wears the applied dot. */
   scoped?: boolean
-  tone?: 'default' | 'attention'
+  /** (round 19 · LD-M1) `approval` — the "Approvals · n" pill, wearing the approval mark's waiting tone (components/om/approval-mark.tsx). */
+  tone?: 'default' | 'attention' | 'approval'
   /** The attention pill while its narrowing is on. */
   selected?: boolean
   icon?: string
@@ -26,12 +27,14 @@ export const ScopePill = forwardRef<HTMLButtonElement, {
   /** (pending modules S46C · H4) Say only `short` at any width — the bar that holds it measured that its full words don't fit (the rail's
       Tasks page with four to-do chips beside an expanded rail). */
   compact?: boolean
-}>(function ScopePill({ label, onClick, open = false, scoped = false, tone = 'default', selected = false, icon, menu = true, short, compact = false }, ref) {
+  /** (round 19 · LD-M1) a handle for a probe — the strip's pills carry their own. */
+  testId?: string
+}>(function ScopePill({ label, onClick, open = false, scoped = false, tone = 'default', selected = false, icon, menu = true, short, compact = false, testId }, ref) {
   return (
-    <button ref={ref} type="button" className={styles.pill} onClick={onClick} data-tone={tone === 'attention' ? 'attention' : undefined}
+    <button ref={ref} type="button" className={tone === 'approval' ? `${styles.pill} ${styles.approvalInk}` : styles.pill} onClick={onClick} data-tone={tone === 'default' ? undefined : tone} data-testid={testId}
             data-open={open || undefined} data-selected={selected || undefined} data-short={short !== undefined || undefined} data-compact={(compact && short !== undefined) || undefined} aria-label={short !== undefined ? label : undefined}
             aria-haspopup={menu ? 'menu' : undefined} aria-expanded={menu ? open : undefined} aria-pressed={menu ? undefined : selected}>
-      {icon ? <Icon name={icon} size={18} weight={300} /> : null}
+      {icon ? <Icon name={icon} size={18} weight={300} fill={tone === 'approval'} /> : null}
       <span className={styles.label}>{label}</span>
       {short !== undefined ? <span className={styles.short} aria-hidden>{short}</span> : null}
       {menu ? <span className={styles.chev}><Icon name="keyboard_arrow_down" size={20} /></span> : selected ? <Icon name="close" size={16} /> : null}

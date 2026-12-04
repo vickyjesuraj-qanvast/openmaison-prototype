@@ -220,8 +220,9 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
       await go(`/projects/${ryan}/schedule`)
       /* (the restore 2026-10-31, a deliberate change — R-126) the band above the list says what waits on an Owner again, with its Open it */
       /* (the standard page 2026-11-25, a deliberate change) the demo's Schedule has no top: the band says it again, as before 24 Nov */
-      ok(/Michelle asks for more time on Carpentry fabrication/.test(await p.locator('[data-testid="schedule-asks"]').innerText()) && await p.locator('[data-testid="schedule-asks"] [data-testid="asks-open"]').count() === 1, 'the tab says what waits on an Owner: Michelle’s ask, with Open it (the standard page 2026-11-25, a deliberate change)')
-      ok(/More time asked, to /.test(await row('Carpentry').innerText()), 'the row says it')
+      /* (r19 2026-12-03, a deliberate change — REG-8255 · PRJ-05: the grey band that said the ask a second time is gone; the milestone's row says it, in days against its end now) */
+      ok(await p.locator('[data-testid="schedule-asks"]').count() === 0, 'the ask is said once: no band above the list (the Needs card, the header’s step and the row say it)')
+      ok(/Asks 7 more days \(to \d{1,2} [A-Z][a-z]{2}\)/.test(await row('Carpentry').innerText()), 'the row says it: "Asks 7 more days (to …)"')
       await go('/projects')
       await go(`/projects/${ryan}`)
       /* (simplify S-20, a deliberate change of this rule) the ask is a Needs your OK row — approve in the row; its words open the milestone */
@@ -559,8 +560,8 @@ const TODAY = Math.floor((Date.now() + 8 * 3_600_000) / DAY)   // (Vicky’s pen
       await go(`/projects/${ryan}/schedule`, m)
       /* (the restore 2026-10-31, a deliberate change — R-126) the ask above the rows again, and on Carpentry's row. (Projects on the move 2026-11-02, a
          deliberate change — P-12 (5)) on a phone the ask is said once: where the header's button carries it, the band steps back */
-      const said = await m.locator('[data-testid="schedule-asks"]').isVisible() || /more time/i.test(await m.locator('[data-testid="project-primary"]').innerText().catch(() => ''))   // (the standard page 2026-11-25, a deliberate change) no Schedule top on the demo
-      ok(said && /More time asked/.test(await m.locator('[data-testid="phone-milestone"]').filter({ hasText: 'Carpentry' }).first().innerText()), '390: the ask above the rows (the band, or the header’s button) and on Carpentry’s row')
+      const said = await m.locator('[data-testid="schedule-asks"]').count() === 0   // (r19 2026-12-03, a deliberate change — REG-8255: no band; the row says the ask once)   // (the standard page 2026-11-25, a deliberate change) no Schedule top on the demo
+      ok(said && /Asks 7 more days/.test(await m.locator('[data-testid="phone-milestone"]').filter({ hasText: 'Carpentry' }).first().innerText()), '390: the ask said once, on Carpentry’s row (r19 2026-12-03, a deliberate change — REG-8255)')
       ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll at 390')
       await shot('phone-schedule-390', true, m)
       await m.locator('[data-testid="phone-milestone"]').filter({ hasText: 'Carpentry' }).first().click(); await m.waitForTimeout(1000)

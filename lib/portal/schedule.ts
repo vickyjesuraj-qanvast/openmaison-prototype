@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { homeownerProfiles, leads, projectMilestones, projectScheduleShares, projects } from '@/lib/db/schema'
 import { dayLabel, dayOf, dayOfIso, parseSnapshot, type ScheduleSnapshot } from '@/lib/projects/schedule-model'
-import { money2 } from '@/lib/quotes/math'
+import { moneyCard } from '../format'
 import { clientStageName, givenName } from './model'
 import { isStageAnswer, paymentState, portalStages, summaryOf, waitsForClient, type LiveStage, type PortalStage, type ScheduleEvent, type ScheduleSummary, type StagePayment } from './schedule-model'
 import { holdOf } from '@/lib/projects/hold'
@@ -167,7 +167,7 @@ export async function fetchPortalSchedules(visitor: PortalVisitor, o: { money?: 
       if (!st.invoiceId || !st.sentAt || st.state === 'planned') continue
       const day = dayOf(new Date(st.sentAt))
       out.push({ key: `invoice:${st.invoiceId}`, kind: 'invoice', day, invoiceId: st.invoiceId, title: `Invoice ${st.number ?? clientStageName(st.name)} sent`,
-        line: [dayLabel(day), clientStageName(st.name), money2(st.amountMinor), paymentState[st.state]].join(' · ') })
+        line: [dayLabel(day), clientStageName(st.name), moneyCard(st.amountMinor), paymentState[st.state]].join(' · ') })
     }
     return out
   }

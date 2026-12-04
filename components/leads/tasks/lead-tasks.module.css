@@ -6,7 +6,7 @@
    task panel (Drawer, z 100) is open it becomes a stacking context above the panel, so the popovers (z 70 inside it)
    paint over the panel instead of under it — page-checklist z-scale: a popover raised from a surface sits above it (T1). */
 .popovers { position: absolute; top: 0; left: 0; width: 0; height: 0; }
-.popovers[data-raised] { z-index: 110; }
+.popovers[data-raised] { z-index: var(--om-z-modal); }
 
 /* (REG-466) On the rail's Tasks page the tab's block is the page body under the L1 header — Tools › Quotes' frame: 24 all round, flex 1. */
 .tab[data-studio] { flex: 1; min-width: 0; padding: var(--om-spacing-6); --quick-gutter: var(--om-spacing-6); --quick-pull: calc(2 * var(--om-spacing-6) - var(--app-mobile-dock-height, 0px)); }   /* the phone's quick add runs out of this gutter (quick-add.module.css); its list ends where the dock starts, so at the page's end the docked bar never sits on the last card (tasks-table.module.css `.phoneList`) */
@@ -15,8 +15,4 @@
 @media (max-width: 767px) {
   .tab[data-studio] { padding: var(--om-spacing-4); --quick-gutter: var(--om-spacing-4); --quick-pull: calc(var(--om-spacing-6) + var(--om-spacing-4) - var(--app-mobile-dock-height, 0px)); }
 }
-/* (the phone pass's call q31's follow-up, Vicky 2026-12-01 — REG-7820) a touch tablet: the page ends on the house clearance (--fab-clearance, 88),
-   so the Maison AI button, which waits for the page's end there, rests under the quick add instead of on its foot (REG-7818) */
-@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
-  .tab.tab[data-studio] { padding-bottom: var(--fab-clearance); }
-}
+/* (round 19, F-1) a touch tablet's page end is the shell column's one band (--om-page-end) — the tab keeps no clearance of its own (was REG-7820's) */

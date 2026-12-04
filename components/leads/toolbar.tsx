@@ -3,6 +3,7 @@
 import { type ReactNode } from 'react'
 import { IconButton } from '@/components/om/icon-button'
 import { ScopePill } from '@/components/om/scope-pill'
+import { NeedsStrip, type NeedPill } from '@/components/leads/needs-strip'
 import { SegmentedIconToggle } from '@/components/om/segmented'
 import { Tooltip } from '@/components/om/tooltip'
 import { ToolbarSearch } from '@/components/om/toolbar-search'
@@ -19,10 +20,13 @@ export function LeadsToolbar({
   filterCount = 0,
   view,
   onViewChange,
-  chipMenu, onColumnsClick, bare = false, todo = null, chipShort }: {
-  /** (Leads on the move, L3 — P-05) A phone's "to call today" chip: the leads with a follow-up due today or late, one press away — the house
-   *  to-do pill (REG-666), on its own line under the row. Absent at every other width. */
-  todo?: { label: string; selected: boolean; onClick: () => void } | null
+  chipMenu, onColumnsClick, bare = false, needs = [], chipShort, chipHint }: {
+  /** (round 19 · LD-35) why the scope isn't the one the list opens on — the Kanban's: "The board shows every stage" — on the pill's tooltip */
+  chipHint?: string
+  /** (round 19 · LD-M1 — replaces Leads on the move's phone-only "to call today" chip, L3 · P-05) The "needs me" strip under the header, at every
+   *  width: "To review · n" · "Overdue follow-ups · n" · "Not opened yet · n" (a phone's "To call today · n" first) — the caller lists the pills
+   *  that have something to show; none, no strip. */
+  needs?: readonly NeedPill[]
   chipLabel: string
   /** (Vicky's pending calls 2026-11-25, R9-31 — REG-6603) What the pill says where the bar is narrow (≤1024, the house pill's `short`) — the
       Dashboard's Since door names its moment in fewer words there; absent, the pill says `chipLabel` at every width, as before. */
@@ -49,22 +53,21 @@ export function LeadsToolbar({
 }) {
   const filterLabel = filterCount ? `Filters (${filterCount} active)` : 'Filters'   // one accessible name for the control and its tooltip (page-checklist › Tooltips)
   return (
+    <div className={styles.wrap}>
+    {bare ? null : <NeedsStrip pills={needs} />}
     <div className={styles.bar}>
       <div className={styles.left}>
         {/* (REG-729) The house scope pill (components/om/scope-pill.tsx) — the listing's own pill, now written once: the chevron turns
             while its menu is open, the applied dot off "All Leads" (REG-295). */}
         {bare ? <h2 className={styles.title}>All leads</h2> : (<>
-        <ScopePill label={chipLabel} short={chipShort} onClick={onChipClick} open={chipOpen} scoped={chipScoped} />
+        {chipHint ? (
+          <Tooltip label={chipHint} disabled={chipOpen}><ScopePill label={chipLabel} short={chipShort} onClick={onChipClick} open={chipOpen} scoped={chipScoped} /></Tooltip>
+        ) : <ScopePill label={chipLabel} short={chipShort} onClick={onChipClick} open={chipOpen} scoped={chipScoped} />}
         {chipMenu}
         {/* (REG-5658, Vicky 2026-11-21) No "View all" beside the pill (Dane's UAT 1.05 reversed): the pill's own menu opens on All leads, its first
             row, which does the same — the scope only; search and Filters stay. The applied dot still says the list is narrowed. */}
         </>)}
       </div>
-      {!bare && todo ? (
-        <span className={styles.todo} data-testid="call-today">
-          <ScopePill tone="attention" icon="call" menu={false} label={todo.label} selected={todo.selected} onClick={todo.onClick} />
-        </span>
-      ) : null}
       {bare ? null : (
       <div className={styles.right}>
         {/* (REG-276) The DS SearchBar, as every other list in the app uses (owner 2026-09-01: "make it like its in the DS SearchBar"), drawing
@@ -103,6 +106,7 @@ export function LeadsToolbar({
         </span>
       </div>
       )}
+    </div>
     </div>
   )
 }

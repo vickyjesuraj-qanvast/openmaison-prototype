@@ -1,7 +1,7 @@
 /* Date picker — 789:84100 (Material Desktop Date Picker, 256×284) on DS tokens:
    Material's rgba(0,0,0,.6) → on-surface/secondary, .87 → on-surface/default, #6200EE → primary/default. */
 .panel {
-  position: fixed; z-index: 130;
+  position: fixed; z-index: var(--om-z-menu);
   width: 256px; height: 284px;
   display: flex; flex-direction: column;
   background: var(--om-color-surface-default);
@@ -22,7 +22,7 @@
   font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-secondary);
   border-radius: var(--om-radius-1);
 }
-.monthBtn:hover { color: var(--om-color-on-surface-default); }
+@media (hover: hover) { .monthBtn:hover { color: var(--om-color-on-surface-default); } }
 .flip { transform: rotate(180deg); }
 .pager { display: inline-flex; align-items: center; gap: 4px; margin-right: -6px; }   /* Today · prev · next (REG-125) */
 .pageBtn {
@@ -33,7 +33,7 @@
   color: var(--om-color-on-surface-secondary);
   transition: background-color var(--motion-hover), color var(--motion-hover);
 }
-.pageBtn:hover { background: var(--om-color-hover-04p); color: var(--om-color-on-surface-default); }
+@media (hover: hover) { .pageBtn:hover { background: var(--om-color-hover-04p); color: var(--om-color-on-surface-default); } }
 
 .weekdays { display: grid; grid-template-columns: repeat(7, 32px); padding: 0 16px; height: 32px; flex-shrink: 0; }
 .weekday { display: inline-flex; align-items: center; justify-content: center; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
@@ -48,10 +48,10 @@
 }
 .day::before { content: ''; position: absolute; inset: 1px; border-radius: var(--om-radius-full); transition: background-color var(--motion-hover); }
 .day > * { position: relative; }
-.day:hover::before { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .day:hover::before { background: var(--om-color-hover-04p); } }
 .day[data-muted] { color: var(--om-color-on-surface-disabled); }
 .day:disabled { color: var(--om-color-on-surface-disabled); cursor: default; }   /* (fix-D, D-32) a day that can't be picked */
-.day:disabled:hover::before { background: none; }
+@media (hover: hover) { .day:disabled:hover::before { background: none; } }
 .day[data-today]::before { border: var(--om-border-1) solid var(--om-color-on-surface-default); }
 .day[data-selected] { color: var(--om-color-on-primary-default); }
 .day[data-selected]::before { background: var(--om-color-primary-default); border: 0; }
@@ -86,7 +86,7 @@
   border-radius: var(--om-radius-full);
   transition: background-color var(--motion-hover);
 }
-.year:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .year:hover { background: var(--om-color-hover-04p); } }
 .year[data-current] { box-shadow: inset 0 0 0 1px var(--om-color-on-surface-default); }
 .year[data-selected] { background: var(--om-color-primary-default); color: var(--om-color-on-primary-default); box-shadow: none; }
 
@@ -112,7 +112,7 @@
   transition: border-color var(--motion-toggle);
 }
 .timeSelect[data-empty] { color: var(--om-color-on-surface-secondary); }
-.timeSelect:hover { border-color: var(--om-color-on-surface-secondary); }
+@media (hover: hover) { .timeSelect:hover { border-color: var(--om-color-on-surface-secondary); } }
 .timeSelect:focus-visible, .timeSelect[aria-expanded='true'] { border-color: var(--om-color-primary-default); outline: 0; }
 .timeSelect :global(.msr) { color: var(--om-color-on-surface-secondary); transition: transform var(--motion-toggle); }
 .colon { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); margin: 0 -2px; }
@@ -122,7 +122,7 @@
   font: var(--om-type-subheading-m); color: var(--om-color-primary-default);
   transition: background-color var(--motion-hover);
 }
-.done:hover { background: var(--om-color-primary-variant); }
+@media (hover: hover) { .done:hover { background: var(--om-color-primary-variant); } }
 
 /* (REG-728) ≤767 the calendar sits in the house Sheet (date-picker.tsx): the same 256 (296 with the time row) block, centred on the
    sheet, with the sheet's own head, grabber and scrim. */
@@ -197,11 +197,11 @@
    kept the grey of the last tap (iOS and Android hold :hover on the last touch) — the 26th stayed grey in the sideways sheet. A desk is a pointer:
    unchanged. */
 @media (hover: none) {
-  .day.day:hover::before { background: none; }
-  .day.day[data-selected]:hover::before { background: var(--om-color-primary-default); }
-  .pageBtn.pageBtn:hover, .year.year:hover, .done.done:hover { background: none; }
-  .year.year[data-selected]:hover { background: var(--om-color-primary-default); }
-  .pageBtn.pageBtn:hover, .monthBtn.monthBtn:hover { color: var(--om-color-on-surface-secondary); }
+  @media (hover: hover) { .day.day:hover::before { background: none; } }
+  @media (hover: hover) { .day.day[data-selected]:hover::before { background: var(--om-color-primary-default); } }
+  @media (hover: hover) { .pageBtn.pageBtn:hover, .year.year:hover, .done.done:hover { background: none; } }
+  @media (hover: hover) { .year.year[data-selected]:hover { background: var(--om-color-primary-default); } }
+  @media (hover: hover) { .pageBtn.pageBtn:hover, .monthBtn.monthBtn:hover { color: var(--om-color-on-surface-secondary); } }
   .pageBtn:active, .year:active, .done:active { background: var(--om-color-hover-08p); }
   .day:active::before { background: var(--om-color-hover-08p); }
 }

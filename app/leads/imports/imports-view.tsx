@@ -24,6 +24,7 @@ import type { ImportBatch } from '@/lib/db/schema'
 import { importLeads } from '@/app/leads/actions'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from './imports.module.css'
+import { useScrollEdgesRef } from '@/components/om/scroll-edges'   // (round 19, F-1) the one edges hook
 
 const COLS = [
   { key: 'date', label: 'Date', width: 141, sortable: true },
@@ -81,10 +82,11 @@ function View({ imports, sources, liveSources, team }: { imports: ImportBatch[];
   const importWidths = useColumnWidths('imports')   // REG-427: a dragged column is fixed at that width, the others keep their pro-rata growth
   const colStyle = (key: string, mock: number): CSSProperties => (importWidths[key] ? { flex: `0 0 ${importWidths[key]}px` } : ({ '--col': mock } as CSSProperties))
   const searchRef = useRef<HTMLInputElement>(null)
+  const edgesRef = useScrollEdgesRef({ axis: 'x' })   // (round 19, F-1) the box's sideways edges: the frozen Date column's shadow
   useSearchTarget(searchRef)
   const router = useRouter()
   const snackbar = useSnackbar()
-  const phone = useSheetLayout()   // (the phone pass 2026-11-29 — B6) the header's and the toolbar's phone form
+  const phone = useSheetLayout({ sideways: false })   // (the phone pass 2026-11-29 — B6) the header's and the toolbar's phone form
   const [wizardOpen, setWizardOpen] = useState(false)
   const [query, setQuery] = useState('')
   // Rest state shows the neutral sort glyph (mock); clicking cycles desc → asc → rest.
@@ -178,11 +180,10 @@ function View({ imports, sources, liveSources, team }: { imports: ImportBatch[];
               </div>
 
               {/* Responsive (REG-269): below 1025 the table scrolls inside this box and the Date column
-                  freezes — data-scrolled turns its shadow on only while the box is scrolled sideways.
+                  freezes — the scroll-edges mark (`data-at-start-x`, scroll-edges.ts) turns its shadow on only while the box is scrolled sideways.
                   (REG-727) The table core: the Date cells wear .pin and, the last frozen column, data-pin-edge — the 1px edge at
                   rest at every width. */}
-              <div className={styles.tableWrap}
-                   onScroll={(e) => { e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0) }}>
+              <div ref={edgesRef} className={styles.tableWrap}>
                 <div className={styles.table} role="table" aria-label="Import history" style={{ '--imports-min': `${COLS.reduce((w, c) => w + (importWidths[c.key] ?? c.width), 0)}px` } as CSSProperties}>
                   <div className={styles.headRow} role="row">
                     {COLS.map((c) => (

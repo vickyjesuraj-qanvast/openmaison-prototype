@@ -248,6 +248,10 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
       /* (P-03 · profitGrade) a month's profit is early while a project it invoiced has costs under a tenth of its contract */
       const invoiced = projectsIn.filter((p) => p.money.invoices.some((v) => v.status === 'sent' && (v.sentAt ?? 0) >= from))
       const thin = invoiced.filter((p) => profitGrade(p.profit) !== 'graded').length
+      /* (Round 19 — SH-22, REG-8203) a month with nothing yet in costs and money billed reads as no margin at all — a profit that equals what was billed is never shown
+         as if it were known: the early state, whatever the day the invoice went out *(invented copy: "costs not in yet")* */
+      const costsIn = figureOf(pl.tiles[1])
+      const noCosts = costsIn === 0 && revenue > 0
       /* (S43B's rule, kept) a month whose credit notes outweigh its invoices names them — never "on −S$… invoiced"; (the calm pass) "Early"
          left the card's face — its words close the caption ("costs not in yet on 2 projects") */
       /* (the calm UI build 2026-10-27 — the audit's 1-17, W-043) "on S$ 50.8K billed · 2 projects still missing costs" (was "… invoiced · costs not
@@ -255,9 +259,9 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
       const said = revenue > 0 ? `on ${short(revenue)} billed` : revenue < 0 ? `Credit notes ${short(-revenue)} more than billed` : profit < 0 ? 'Costs this month — nothing billed yet' : 'Nothing billed this month'
       out.push({
         key: 'profit', label: profitLabel(books.now), openLabel: 'Open the profit and loss', value: short(profit),
-        caption: [{ t: thin ? `${said} · ${keep(plural(thin, 'project'))} still missing costs` : said }],
-        early: thin ? `${plural(thin, 'project')} still missing costs` : undefined, href: reportHref('pl', 'this_month'),
-        aria: `Profit this month: ${moneyCard(profit)}${thin ? ', early — costs are not in yet on some projects' : ''} — open the profit and loss`,
+        caption: [{ t: thin ? `${said} · ${keep(plural(thin, 'project'))} still missing costs` : noCosts ? `${said} · costs not in yet` : said }],
+        early: thin ? `${plural(thin, 'project')} still missing costs` : noCosts ? 'Costs not in yet' : undefined, href: reportHref('pl', 'this_month'),
+        aria: `Profit this month: ${moneyCard(profit)}${thin || noCosts ? ', early — costs are not in yet' : ''} — open the profit and loss`,
         breakdownTitle: 'This month', breakdown: pl.tiles.map((t) => ({ label: t.label, value: t.minor !== undefined || /S\$/.test(t.value) ? card(figureOf(t)) : t.value, href: reportHref('pl', 'this_month') })),
       })
     }
@@ -267,7 +271,7 @@ export async function fetchPulse(ctx: DashCtx): Promise<PulseData | null> {
   if (has('projects') && list) {
     const set = list.rows.filter((r) => r.team.some((m) => m.id === viewer.id) && r.stage !== 'completed')
     const attention = set.filter((r) => r.attention.length > 0).length
-    out.push({ key: 'projects', label: PULSE_LABEL.projects, openLabel: 'Open your projects', value: String(set.length), caption: [{ t: attention ? `${attention} ${attention === 1 ? 'needs' : 'need'} your attention` : 'You’re all caught up' }], href: '/projects?scope=mine',
+    out.push({ key: 'projects', label: PULSE_LABEL.projects, openLabel: 'Open your projects', value: String(set.length), caption: [{ t: !set.length ? 'No projects yet' : attention ? `${attention} ${attention === 1 ? 'needs' : 'need'} your attention` : 'You’re all caught up' }], href: '/projects?scope=mine',
       aria: `My projects: ${set.length} — open your projects`, breakdownTitle: 'Your projects', breakdown: set.slice(0, 6).map((r) => ({ label: r.name, value: r.attention[0] ?? 'On track', href: ctx.from(`/projects/${r.id}`) })) })
   }
   if (has('commission')) {

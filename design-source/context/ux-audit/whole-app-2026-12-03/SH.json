@@ -1,0 +1,695 @@
+[
+ {
+  "id": "SH-01",
+  "module": "Shell › Notifications",
+  "surface": "Bell panel (desk / tablet popover)",
+  "widths": [
+   "desk",
+   "desk1025",
+   "tablet",
+   "tabletUp",
+   "phoneSide"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "layout",
+  "severity": "major",
+  "title": "The bell panel is a 640-high box pinned to the bell, not a full-height panel",
+  "what": "At 1440 the panel is 400×640 at x 68, y 376 → 1016: it hangs from the bottom because it is anchored to the bell and lifted to stay 8 above the window. At 1024×768 it is y 120 → 760; upright 768×1024 y 376 → 1016; on a sideways phone 400×374 from y 8. Only 4–5 rows fit at 1440 (each row is 3–4 lines). The Search popover beside it is 560×928 from y 80, and the studio menu 304×1008 from y 8, so three rail panels open at three heights.",
+  "why": "The team asked for it (ask a). Half the panel is spent on head (76) and foot (69). Someone catching up on 45 rows scrolls a short window. And the three rail panels open at three different heights, so the eye never learns where to look.",
+  "fix": "One rail-panel frame for the bell, Search and the studio menu: full height (top 8, bottom 8, the rail's own plate), 8 off the rail, 400 wide (Search keeps 560). Head 68 so its rule lines up with the page header's at y 75 (see SH-24). Keep \"closes on a press outside, Esc, a new page, a change of width\" (REG-731).",
+  "rule": "DESIGN-PRINCIPLES \"one system\"; page-checklist › Shell",
+  "decided": "REG-731 placed it \"400 wide, 640 high … level with the bell and lifted to stay 8 above the window's bottom\". Revisit: the team's ask (a) and the sibling panels' mismatch.",
+  "shots": [
+   "$AUD/shots/SH/d-bell-open.jpg",
+   "$AUD/shots/SH/t-tabletUp-bell.jpg",
+   "$AUD/shots/SH/t-phoneSide-bell.jpg",
+   "$AUD/shots/SH/d-search-ben.jpg",
+   "$AUD/shots/SH/d-studio-menu.jpg"
+  ],
+  "code": "components/shell/notifications-panel.tsx:102-113"
+ },
+ {
+  "id": "SH-02",
+  "module": "Shell › Notifications",
+  "surface": "Bell panel — groups",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "cognitive-load",
+  "severity": "major",
+  "title": "There is no way to filter 45 rows; Due jumps to the top and buries the approvals",
+  "what": "Dane's bell holds 10 Due + 35 Notifications rows in one stream. While any Due row is overdue the groups reverse (Due first), so the first row Dane can answer (an update to approve) is row 11. New leads, approvals, client comments, render feedback, credit notes and the \"Keyboard shortcuts are here\" notice all share one list. Only two group heads exist, and they show only when both groups have rows. The panel never says how many are unread: the rail's aria says \"Notifications (18 unread)\" but the panel shows \"Notifications 35\", which counts every row.",
+  "why": "\"What needs me\" is the bell's job. An Owner has to scroll past 10 reminders to find 4 approvals, and can't ask for \"just the ones about leads\" or \"just what waits on me\".",
+  "fix": "Chip buckets in the head (the Search popover's chip rail, components/shell/global-search.tsx): All · Waiting on you · Due · Leads · Projects · Money · Messages, each \"Name · n\" counting unread (Due counts open). Default All, newest first, with the Waiting-on-you rows pinned on top. See SH-proposal move 1.",
+  "rule": "DESIGN-PRINCIPLES \"every page answers What needs me\"; calm-screens \"nothing hidden without a count\"",
+  "decided": "Dane UAT 11.06 / R-09: Due leads while late (code comment). Revisit with buckets: lateness becomes the Due chip's red count, not a reorder.",
+  "shots": [
+   "$AUD/shots/SH/d-bell-open.jpg",
+   "$AUD/shots/SH/d-bell-approval.jpg",
+   "$AUD/shots/SH/p-demo-dane-bell.jpg"
+  ],
+  "code": "components/shell/notifications-panel.tsx:126-147, 353-358"
+ },
+ {
+  "id": "SH-03",
+  "module": "Shell › Notifications + Dashboard",
+  "surface": "Approval rows (bell and Needs your attention)",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "usability",
+  "severity": "major",
+  "title": "\"Needs approval\" rows look like every other row (ask c)",
+  "what": "In the bell, the approval kinds (quote_approval, update_review, po_review, expense_review, bill_review, schedule_ask, handover_review, invoice_review, send_held, payment_change_asked) get no glyph tone, so they draw the grey default circle. New leads are purple and reminders red/yellow. The title is plain ink, and the only cue is the purple \"Approve\" text under it. On the Dashboard's Needs rows the approval glyph is a grey square tile. A Waiting-for-approval quote is a small outlined yellow tag (lib/quotes/status-words.ts:36-43).",
+  "why": "Testers say users miss approvals. A grey approval row reads as history, not \"waiting on you\", and the person who must answer it is the one most likely to be scanning fast.",
+  "fix": "One \"waits on you\" treatment, shared: the bell's approval glyph and the Needs row's tile in the yellow \"waits on the studio\" tone the status tags already use (--om-color-tertiary-yellow-variant2 / -default). Add a \"Waiting on you\" bucket with its count (SH-02). Approve stays the row's one text verb. Purple stays for the action only.",
+  "rule": "calm-screens \"Purple only for the action, the place and what's on\"; status-tag tone map (yellow = waits on the studio, REG-6540)",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/SH/d-bell-approval.jpg",
+   "$AUD/shots/SH/d-dash-demo-dane.jpg",
+   "$AUD/shots/SH/p-demo-dane-dash.jpg"
+  ],
+  "code": "components/shell/notifications-panel.module.css:9-11, 24-26, 41"
+ },
+ {
+  "id": "SH-04",
+  "module": "Shell › Notifications",
+  "surface": "Bell approval rows",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "major",
+  "title": "Some approvals answer in the bell and others don't, though the Dashboard answers them all",
+  "what": "\"Germaine sent an update for your review\" has Approve · Send back in the row. \"Bright Spark Electrical's bill EL-2207 needs your OK before it is paid\", \"Sarah proposed … for the Price book\" and \"Michelle asks for 5% of what the client pays\" are plain links, yet the Dashboard's Needs row shows Approve for the same bill (S$ 6,104). FeedActKind has only update · po · expense · invoice · done · more_time · share · handover, with no bill, quote, Price book item, payment-schedule change or commission ask.",
+  "why": "The same approval behaves two ways one press apart, and the member can't tell which rows they can finish without leaving.",
+  "fix": "Give every approval kind the row's act, as the Dashboard's Review pane does (bill_review, quote_approval, price_book_proposed, payment_change_asked, commission_asked). Where a record must be seen first, use the existing `door` (\"Approve and send\"), never a bare link.",
+  "rule": "DESIGN-PRINCIPLES \"one system\"; memory spot-repeats-proactively",
+  "decided": "simplify round 2 · P2 §6.7 brought answer-in-row for the listed kinds only.",
+  "shots": [
+   "$AUD/shots/SH/d-bell-approval.jpg",
+   "$AUD/shots/SH/d-dash-demo-dane.jpg"
+  ],
+  "code": "lib/notifications/model.ts:712"
+ },
+ {
+  "id": "SH-05",
+  "module": "Shell › Notifications",
+  "surface": "Bell rows — money and repeats",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "minor",
+  "title": "Bell rows print money with cents and no space, and say \"overdue\" twice",
+  "what": "\"Overdue: INV-2026-006 · S$20,784.94\" with meta \"Due Sat 21 Nov · overdue\"; \"Stone & Tile … S$ 5,529.57\"; \"Germaine logged an expense of S$ 38.50\"; \"S$ 4,073.40 commission paid to you\". The Dashboard prints the same records as S$ 5,530 and S$ 39.",
+  "why": "One fact, two numbers, on screens one press apart. The cents add noise to a scanning list.",
+  "fix": "Run the bell's money through `moneyCard` at read time (as `inRowWords` already rewords). Drop \"Overdue:\" from the title, since the red meta already says it.",
+  "rule": "Standing rules › Money on rows … goes through moneyCard; \"Say a fact once per screen\"",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/SH/d-bell-open.jpg",
+   "$AUD/shots/SH/p-uh-sarah-bell.jpg"
+  ],
+  "code": "components/shell/notifications-panel.tsx:313-317"
+ },
+ {
+  "id": "SH-06",
+  "module": "Shell › Notifications",
+  "surface": "Bell rows — \"also by …\"",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "\"also by email and WhatsApp\" is printed on almost every row",
+  "what": "About 30 of Dane's 45 rows end \"· also by email and WhatsApp\" (or \"also by email\"). It wraps to a 4th line at 400 wide and on a phone (\"Due tomorrow · 5:00 PM · also by email and / WhatsApp\").",
+  "why": "It's the same fact 30 times. It makes each row 20 px taller and pushes the useful rows out of the short panel.",
+  "fix": "Say it once: a quiet line in the panel foot (\"Your reminders also go by email and WhatsApp — settings\"), and keep the per-row words only where a row differs from the member's usual reach (e.g. \"in your daily summary\").",
+  "rule": "memory spot-repeats-proactively; calm-screens \"Short words\"",
+  "decided": "the restore 2026-10-31 R-10 brought the words back into the row (a finger never opens the tooltip). The fix keeps them reachable without a tooltip.",
+  "shots": [
+   "$AUD/shots/SH/d-bell-open.jpg",
+   "$AUD/shots/SH/p-demo-dane-bell.jpg"
+  ],
+  "code": "components/shell/notifications-panel.tsx:317"
+ },
+ {
+  "id": "SH-07",
+  "module": "Shell › Notifications + Search",
+  "surface": "Bell / Search / phone bell sheet — scroll ends (ask d)",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "layout",
+  "severity": "minor",
+  "title": "Scroll ends: the desk bell ends flush at 0 px, and the phone bell's foot shadow stays after the end",
+  "what": "Desk bell: scroll container 493 high, its last row's bottom rule sits exactly on the foot's rule (end gap 0 px, padding-bottom 0). The foot always draws its 1px rule and no shadow. Search popover: end gap 8 px, foot rule always, no shadow. Phone bell sheet (Drawer): end gap 24 px, and the foot keeps `box-shadow: 0 -12px 24px -12px rgba(0,0,0,.25)` when scrolled to the very end. `useOverflow({ untilEnd })` defaults to false; only the Issues dialogs opt in (`footShadowUntilEnd`).",
+  "why": "The team's ask (d): the end doesn't read as the end. A shadow over nothing hints there's more, and a list ending on a rule looks clipped.",
+  "fix": "Make `untilEnd` the default in components/om/use-overflow.ts, one change that fixes every Dialog, Drawer and sheet foot (keep a prop to opt out). Give `.scroll` in notifications-panel.module.css and the Search list a bottom padding of 24 (spacing-6), the Drawer body's own.",
+  "rule": "team ask (d); REG-322 / REG-725 foot shadow \"only while the body scrolls\"",
+  "decided": "REG-725: the shadow shows while the body scrolls. The opt-in \"until end\" (Dane's Tickets review 2026-10-26) exists but isn't the default.",
+  "shots": [
+   "$AUD/shots/SH/d-bell-end.jpg",
+   "$AUD/shots/SH/p-demo-dane-bell-end.jpg",
+   "$AUD/shots/SH/d-search-ben-end.jpg"
+  ],
+  "code": "components/om/use-overflow.ts:17-32; components/om/drawer.tsx:51-55; components/shell/notifications-panel.module.css:31"
+ },
+ {
+  "id": "SH-08",
+  "module": "Shell › Notifications + Search",
+  "surface": "Group heads in the bell and the Search popover",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "Group heads push the count to the far edge instead of \"Title · n\"",
+  "what": "Bell: \"Due ……… 10\", \"Notifications ……… 35\". Search: \"Leads ……… 1\", \"Messages ……… 7\", \"To-dos ……… 19\". All use justify-content: space-between. The Dashboard on the same screen says \"Needs your attention · 42\", \"Your day · 2\".",
+  "why": "Two forms for one thing. At 400 px the count floats 300 px from its word.",
+  "fix": "\"Due · 10\" with the house middle dot (the menus' label composes it). Once the bell has chip buckets (SH-02) the group heads may go altogether.",
+  "rule": "Standing rules › \"Every group, column and card head reads 'Title · n'\"",
+  "decided": "(UX audit V8) the heads compose the house menu group label \"as the Search popover heads its groups\". The rule came later (R4).",
+  "shots": [
+   "$AUD/shots/SH/d-bell-open.jpg",
+   "$AUD/shots/SH/d-search-ben.jpg"
+  ],
+  "code": "components/shell/notifications-panel.module.css:36-38"
+ },
+ {
+  "id": "SH-09",
+  "module": "Shell › Notifications",
+  "surface": "Bell popover — keyboard",
+  "widths": [
+   "desk",
+   "desk1025",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "accessibility",
+  "severity": "minor",
+  "title": "Opening the bell with the keyboard leaves focus on the rail; Tab never enters the panel",
+  "what": "With the bell tile focused, Enter opened the panel but focus stayed on \"Notifications (18 unread)\". Three Tabs later focus was on the page header's \"Reports\", still outside the panel (inPanel=false). The popover is portaled to the end of <body> with role=\"dialog\" and no focus move. The phone Drawer branch has useDialogFocus.",
+  "why": "A keyboard user can open the bell but can't read or answer it. It also breaks the house's own key layer promise (REG-711).",
+  "fix": "Use the Drawer's `useDialogFocus(open, panel, { trap: false })` in the popover branch: focus the first row (or the head) on open, and return focus to the bell on Esc. Add ↑↓ between rows as the Search list does.",
+  "rule": "DESIGN-PRINCIPLES \"reach for everyone\"; page-checklist › Keys",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/SH/m-bell-keyboard.jpg"
+  ],
+  "code": "components/shell/notifications-panel.tsx:408-418"
+ },
+ {
+  "id": "SH-10",
+  "module": "Shell › Notifications",
+  "surface": "Untouched-lead reminder row",
+  "widths": [
+   "phone",
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "bug",
+  "severity": "minor",
+  "title": "The untouched-lead row's age disagrees with the notice beside it",
+  "what": "Urban Home, Sarah: \"Rahul Menon has had no contact yet — Arrived 1 day ago, nothing logged — Due Tue 1 Dec · 7:00 PM · overdue\". The same lead's notice reads \"New lead: Rahul Menon · 2 days ago\", and a due on 1 Dec can't follow an arrival \"1 day ago\" (today is Thu 3 Dec). The body floors minutes/1440 (24-hour blocks) while every other age is in calendar days. It also writes \"h ago\", a short form used nowhere else.",
+  "why": "Honest data: two ages for one lead on one panel.",
+  "fix": "Use `relativeTime` / `pastWhen` on the studio's clock for the arrival, e.g. \"Came in 2 days ago — nothing logged\", matching the Dashboard's \"came in 2 days ago\".",
+  "rule": "Standing rules › One clock; \"One fact, one number\"",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/SH/p-uh-sarah-bell.jpg"
+  ],
+  "code": "lib/notifications/queries.ts:52"
+ },
+ {
+  "id": "SH-11",
+  "module": "Shell › Notifications",
+  "surface": "Bell on a phone",
+  "widths": [
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "usability",
+  "severity": "minor",
+  "title": "Phones get the \"Keyboard shortcuts are here — Press ? on any page\" notice",
+  "what": "Sarah's phone bell lists it unread and bold among 6 notices (\"16 days ago\").",
+  "why": "It's noise on a device with no keyboard, and it counts as unread.",
+  "fix": "On touch (no fine pointer), fold the shortcuts notice away or mark it read. The house Tooltip already hides key hints on touch (REG-3444).",
+  "rule": "Standing rules › \"The house Tooltip … shows no key hint on touch\"",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/SH/p-uh-sarah-bell.jpg"
+  ],
+  "code": "components/shell/notifications-panel.tsx:283"
+ },
+ {
+  "id": "SH-12",
+  "module": "Shell › Notifications",
+  "surface": "Bell sheet foot (phone)",
+  "widths": [
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "layout",
+  "severity": "polish",
+  "title": "On a phone the bell's pinned foot spends ~80 px on one text link",
+  "what": "The sheet's foot holds only \"Your notification settings\" (a text button), with a rule and a shadow. Sheet 743 high: head 76 + foot ~80, so the list gets ~587 px.",
+  "why": "Rarely used, yet it's pinned on every open.",
+  "fix": "Move it to the head as a gear IconButton beside Mark all as read (or to the list's end). Frequency decides place.",
+  "rule": "memory frequency-decides-place",
+  "decided": "F109 moved it into the surface foot so it no longer covers rows. The move keeps that.",
+  "shots": [
+   "$AUD/shots/SH/p-demo-dane-bell.jpg"
+  ],
+  "code": "components/shell/notifications-panel.tsx:298, 400"
+ },
+ {
+  "id": "SH-13",
+  "module": "Shell › Notifications",
+  "surface": "Bell on a sideways phone",
+  "widths": [
+   "phoneSide"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "responsive",
+  "severity": "major",
+  "title": "A sideways phone gets the desk popover: 374 px high, about 1.5 rows visible",
+  "what": "At 844×390 touch the shell draws the desk rail, and the bell opens as the 400×374 popover beside it: head 76, foot 69, about 229 px of list (one row and a half). The rail behind is scrolled and cut under its logo row.",
+  "why": "Phones held sideways are a tester pain point. The rule says a sideways phone takes the phone's sheets.",
+  "fix": "Use the sheet when the window is short as well as narrow: `useSheetLayout()` true at ≤767 wide *or* (coarse pointer and ≤500 high), as PortalMenu already does for a sideways phone. Same for Search and the studio menu.",
+  "rule": "Standing rules › \"A phone held sideways takes the phone's sheets and step screens\"",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/SH/t-phoneSide-bell.jpg"
+  ],
+  "code": "components/shell/notifications-panel.tsx:97, 397"
+ },
+ {
+  "id": "SH-14",
+  "module": "Shell › Navigation",
+  "surface": "App-wide 404 (app/not-found.tsx)",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "urban-home",
+  "role": "Designer",
+  "category": "bug",
+  "severity": "major",
+  "title": "The 404's one way is always \"Go to the Dashboard\", a lock for a Urban Home Designer",
+  "what": "Signed in as each role in each studio, the logo and \"/\" sent: Demo, every role → /dashboard. Urban Home: Dane, Hui Min, Priya → /dashboard; James, Sarah, Nurul → /leads. The 404 (no referrer) always offers \"Go to the Dashboard\" → /dashboard. For Urban Home Sarah that lands on \"You don't have access to Dashboard — Urban Home Design keeps Dashboard off the menu for Designers\" with \"Go to Leads\". For Urban Home James and Nurul it opens a Dashboard that isn't their home page. The rail logo, the phone logo and the dock all honour `homeOfRole`.",
+  "why": "A dead end inside a dead end: an old link takes a Designer to a page that says she can't open it.",
+  "fix": "In app/not-found.tsx:59 use `homeOfRole(role, await readMenu())` and `homeName()` (\"Go to Leads\"), as `roleGate` does.",
+  "rule": "DESIGN-PRINCIPLES \"Back returns where you came from\"; REG-5479 (the logo opens the member's home page)",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/SH/d-404.jpg",
+   "$AUD/shots/SH/p-uh-sarah-dash.jpg",
+   "$AUD/shots/SH/d-uh-sarah-root.jpg"
+  ],
+  "code": "app/not-found.tsx:59"
+ },
+ {
+  "id": "SH-15",
+  "module": "Shell › Phone chrome",
+  "surface": "More sheet and You sheet",
+  "widths": [
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "major",
+  "title": "View as has two doors on a phone, and a Urban Home Designer's More holds nothing else",
+  "what": "More ends with \"View as · Dane Lim\" (REG-667: \"the rail's block has no phone form, so its menu lives here\"). The avatar's You sheet now carries the full View as group with every member. For Urban Home Sarah, More is a 169-px sheet showing an empty group between two rules (a blank strip) and then \"View as\" only. The dock spends its 5th slot on it.",
+  "why": "One door, not two. An empty More looks broken and teaches nothing.",
+  "fix": "Drop More's View as row (the You sheet holds it). Don't render `.sheetGroup` when `moreTop` is empty. When More would be empty, give the dock's 5th slot to the next place (or hide More).",
+  "rule": "memory spot-repeats-proactively (\"one door, not two\"); page-checklist › Empty states",
+  "decided": "REG-667 put View as in More before the You sheet existed (pending modules S01). It is now a stale second door.",
+  "shots": [
+   "$AUD/shots/SH/p-uh-sarah-more.jpg",
+   "$AUD/shots/SH/p-demo-dane-more.jpg",
+   "$AUD/shots/SH/p-demo-dane-you.jpg",
+   "$AUD/shots/SH/p-uh-sarah-you.jpg"
+  ],
+  "code": "components/shell/mobile-nav.tsx:290, 302-307"
+ },
+ {
+  "id": "SH-16",
+  "module": "Shell › Phone / tablet chrome + Dashboard",
+  "surface": "Targets under a finger",
+  "widths": [
+   "phone",
+   "tablet",
+   "tabletUp",
+   "narrow"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "responsive",
+  "severity": "minor",
+  "title": "Several chrome and Dashboard targets are under 44 on touch",
+  "what": "Phone top bar avatar (opens You): 36×36. Dashboard on phone and touch tablets: \"More on Needs your attention\" ⋮ 24×24, \"Cards on your page\" 36×36, every row's \"More for …\" ⋮ 36×36. Touch tablets: rail logo and \"Collapse navigation\" 36×36.",
+  "why": "These are the first taps a phone user makes. Small targets mean mis-taps on the row's Approve beside them.",
+  "fix": "Grow the hit area to 44 with the house `::before` target (as the snackbar's close does at ≤767), not the drawn size. The avatar keeps its 36 face inside a 44 button.",
+  "rule": "Standing rules › ≤1024 scale: 44 targets",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/SH/p-demo-dane-dash.jpg",
+   "$AUD/shots/SH/t-tablet-dash.jpg"
+  ],
+  "code": "components/shell/mobile-nav.tsx:224"
+ },
+ {
+  "id": "SH-17",
+  "module": "Dashboard",
+  "surface": "Ask Maison AI bar on a phone",
+  "widths": [
+   "phone",
+   "tabletUp"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "responsive",
+  "severity": "minor",
+  "title": "On a phone Dashboard the \"Ask Maison AI…\" bar covers a row's Approve",
+  "what": "At 390 the bar floats above the dock (≈96 px) over the Needs list. The third row's \"Approve\" sits under it. The chrome stack is 60 top bar + ~96 bar + 70 dock, about 27% of the 844-high screen.",
+  "why": "The Dashboard is a decision surface, and its verbs are what the bar hides.",
+  "fix": "On ≤767 rest the ask bar at the page's end (as the button does on a touch tablet, REG-2657) or fold it into the dock's More/You. Pad the page end by the bar's height so the last row clears it.",
+  "rule": "Standing rules › The Maison AI button \"tucks away when it would cover a quarter of a control\"",
+  "decided": "REG-2930…: the Dashboard has its own ask bar instead of the FAB.",
+  "shots": [
+   "$AUD/shots/SH/p-demo-dane-dash.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "SH-18",
+  "module": "Shell › Studio menu",
+  "surface": "Studio block menu (desk)",
+  "widths": [
+   "desk",
+   "desk1025"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "The studio menu is a full-height, scrolling list that mixes your things, places, Sign out and demo tools",
+  "what": "304×1008 popover, content 1409 high (it scrolls): Dane Lim · Your profile, Open to new leads (switch), Marketplace, Reports, Settings (2 approvals), Sign out, then \"Studio [Demo]\" (two studios), then \"View as [Demo]\" with 10 members. Sign out sits mid-list. On a phone the same menu is the You sheet.",
+  "why": "The daily rows (Profile, Settings) and the rare one (Sign out) sit together, and demo tools push the list past the screen.",
+  "fix": "Order by frequency: you · your switch · Settings · Reports · Marketplace; Studio switch next; Sign out last, separated; the View as list folded under one \"View as · Dane Lim ›\" row that opens its own panel (as More does on a phone).",
+  "rule": "memory frequency-decides-place",
+  "decided": "REG-7194 put Settings, Marketplace and Reports in the studio menu (kept).",
+  "shots": [
+   "$AUD/shots/SH/d-studio-menu.jpg",
+   "$AUD/shots/SH/p-demo-dane-you.jpg"
+  ],
+  "code": "components/shell/view-as-popover.tsx:277-346"
+ },
+ {
+  "id": "SH-19",
+  "module": "Sign-in",
+  "surface": "Choose a studio",
+  "widths": [
+   "phone",
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "minor",
+  "title": "\"Switch from the studio menu (your studio's name, bottom left)\" is wrong on a phone and at a desk",
+  "what": "The line shows on Choose a studio at every width. On a phone the studio menu is the avatar at the top right (You sheet). At a desk the collapsed rail shows the studio's mark, not its name.",
+  "why": "The first instruction a new member reads sends them looking in the wrong place.",
+  "fix": "Say it per width: \"…from the studio menu — your picture, top right\" on a phone, and \"…the studio's mark, bottom left\" at a desk. Or just \"…from the studio menu\".",
+  "rule": "DESIGN-PRINCIPLES \"plain words\"; honest data",
+  "decided": "REG-6392 (A2-22) added the line to say where the studio menu is.",
+  "shots": [
+   "$AUD/shots/SH/s-phone-studios.jpg",
+   "$AUD/shots/SH/s-desk-studios.jpg"
+  ],
+  "code": "components/auth/studio-sign-in.tsx:33"
+ },
+ {
+  "id": "SH-20",
+  "module": "Dashboard",
+  "surface": "Designer Dashboard header vs tile",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Designer",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "\"16 new this week\" in the greeting sits over a tile that says \"2 added this week\"",
+  "what": "Demo, Sarah: greeting \"Thursday 3 December · Things need your attention · 16 new this week\" (a link). First tile \"My leads 13 — 2 added this week\". Its neighbour \"My projects 0 — You're all caught up\".",
+  "why": "Two \"new this week\" numbers with different meanings on one line of sight. \"All caught up\" on a member with no projects says nothing true.",
+  "fix": "Name what's new in the link (\"16 updates this week\"), and say \"No projects yet\" on a 0 projects tile.",
+  "rule": "Standing rules › \"One fact, one number\"",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/SH/d-dash-demo-sarah-full.jpg"
+  ],
+  "code": "lib/dashboard/since.ts"
+ },
+ {
+  "id": "SH-21",
+  "module": "Dashboard",
+  "surface": "Your day card",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "honest data",
+  "severity": "minor",
+  "title": "\"Your day · 2\" heads four rows",
+  "what": "Dane's Your day shows 10:00 AM Site visit, 11:00 AM Hangout, 2:00 PM consultation and 7:00 PM call, but the head reads \"· 2\". The count is \"what is still ahead\"; the past rows are greyed.",
+  "why": "A count beside a list is read as the list's length.",
+  "fix": "Either count the rows shown, or say what it counts: \"Your day · 2 ahead\".",
+  "rule": "Standing rules › \"A view counts exactly the rows its top lists\"",
+  "decided": "your-day-card.tsx:38: \"the count beside the title is what is still ahead on the day shown\".",
+  "shots": [
+   "$AUD/shots/SH/d-dash-yourday.jpg"
+  ],
+  "code": "components/dashboard/cards/your-day-card.tsx:38, 138"
+ },
+ {
+  "id": "SH-22",
+  "module": "Dashboard",
+  "surface": "Profit tile",
+  "widths": [
+   "desk",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "honest data",
+  "severity": "minor",
+  "title": "\"Profit in December S$ 4.2K on S$ 4.2K billed\" reads as 100% margin with no warning",
+  "what": "Profit equals the amount billed. The \"still missing costs\" caveat only counts projects with an invoice *sent* this month (`sentAt >= from`), so the caveat is silent here. I didn't open the P&L to confirm December's costs are zero.",
+  "why": "An owner reads 100% margin as wrong data, especially in a sales demo.",
+  "fix": "When costs this month are 0 and revenue > 0, show the early state (\"costs not in yet\") whatever the invoice's sent day. Or base `thin` on the projects behind the month's revenue.",
+  "rule": "Standing rules › profitShown (\"--\" until costs pass a tenth)",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/SH/d-dash-demo-dane.jpg"
+  ],
+  "code": "lib/dashboard/pulse-queries.ts:249-259"
+ },
+ {
+  "id": "SH-23",
+  "module": "Dashboard",
+  "surface": "Site photos card",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "layout",
+  "severity": "polish",
+  "title": "A text-only update fills a \"Site photos\" tile and repeats its words",
+  "what": "The first tile is a grey box with a note glyph and \"Carpentry fabrication is under way\", captioned \"Carpentry fabrication is under way · Ryan D'Souza · 1 Dec\".",
+  "why": "A photo card without a photo, saying its line twice.",
+  "fix": "List only updates with a photo, or draw the house `thumb` placeholder with no repeated words.",
+  "rule": "memory spot-repeats-proactively",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/SH/d-dash-yourday.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "SH-24",
+  "module": "Shell › Headers",
+  "surface": "PageHeader vs surface heads vs Dashboard",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "polish",
+  "title": "Three header measures side by side: page header 68, bell / dialog head 76, Dashboard greeting 64 with no rule",
+  "what": "PageHeader (Leads, To-dos, Projects, Finance, Reports, Marketplace, Profile, Chat, Meetings, Market Insights, 404): x 68, y 8, 68 high, padding 16/24, title 20/24 bold at y 30, 1px inside rule at y 75. Settings' row header: x 308, same y 8 / 68 / rule y 75. The Settings list's own \"Settings\" title block: x 68, y 8, 68 high, no rule, search field at y 76 (36 high). The bell's SurfaceHead: 76 high (20 + 36 icon + 20), rule at y 452 in its panel. Dashboard: no PageHeader, title 28/36 at y 40, no rule, content at x 124.",
+  "why": "Once the bell is full height (SH-01) its rule (8+76=84) will sit 9 px under the page's (75), the exact mismatch ask (b) names for Settings.",
+  "fix": "One head height for rail panels and the Settings list: 68 with 16/24 padding and the 1px inside rule at y 75. IconButtons at 36 fit (16+36+16).",
+  "rule": "CLAUDE.md › Modal header standard (64) vs page header (68); team ask (b)",
+  "decided": "The Dashboard greeting is the redesign's (REG-2930), kept.",
+  "shots": [
+   "$AUD/shots/SH/d-bell-open.jpg",
+   "$AUD/shots/SH/d-plan.jpg",
+   "$AUD/shots/SH/d-dash-demo-dane.jpg"
+  ],
+  "code": "components/shell/page-header.module.css:6-14"
+ },
+ {
+  "id": "SH-25",
+  "module": "Shell › Not found",
+  "surface": "404 vs record-not-found",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "polish",
+  "title": "The two \"not here\" pages differ in card width and glyph, and the lock glyph says \"not allowed\" for a deleted record",
+  "what": "404: card 438 wide, link_off glyph, \"This page isn't here\", under a header saying \"Page not found\". Record not found for an Owner: card 220 wide, lock glyph, \"This lead isn't here — It may have been deleted.\" with \"Back to Leads\".",
+  "why": "Siblings drawn two ways. A lock says \"you may not\", not \"it's gone\", and the 404 says \"not found\" twice.",
+  "fix": "One EmptyState width for both. Use `link_off` (or `delete`) when the record is gone and keep `lock` for reach. Let the 404 header name the place and the notice carry the sentence.",
+  "rule": "DESIGN-PRINCIPLES \"one system\"; \"say a fact once\"",
+  "decided": "REG-1166 / F9 (the sales demo) chose the Owner's words. The glyph wasn't revisited.",
+  "shots": [
+   "$AUD/shots/SH/d-404.jpg",
+   "$AUD/shots/SH/d-lead-notfound.jpg",
+   "$AUD/shots/SH/d-project-notfound.jpg"
+  ],
+  "code": "components/shell/record-not-found.tsx:26"
+ },
+ {
+  "id": "SH-26",
+  "module": "Apps › Market Insights",
+  "surface": "/market-insights cards",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "minor",
+  "title": "Market Insights prints this year's year on every date",
+  "what": "\"1 Dec '26 · 5 min read\", \"28 Nov '26 · 3 min read\", \"24 Nov '26\", \"19 Nov '26\", \"12 Nov '26\".",
+  "why": "Every other list drops this year's year.",
+  "fix": "Use `displayDateNear` / `shortDay` (the …Near helpers).",
+  "rule": "Standing rules › \"Dates on screen never carry this year's year\"",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/SH/d-insights.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "SH-27",
+  "module": "Shell › Maison AI",
+  "surface": "Maison AI suggestions sheet (desk)",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "The Maison AI sheet stacks four purple-outlined buttons and keeps \"Reset prototype to base\" one press away",
+  "what": "320×395 above the FAB: a \"MAISON AI\" caption head (no house SurfaceHead), the ask field, then four full-width purple-outlined suggestion buttons, and a foot \"Reset prototype to base\".",
+  "why": "Four purple boxes compete with the page's one filled action. A demo-wide reset sits beside everyday suggestions.",
+  "fix": "Suggestions as the house menu rows (DropdownItem with a leading glyph, ink text). Move Reset into the studio menu's Demo group with the Studio switch.",
+  "rule": "calm-screens \"Purple only for the action\"; frequency-decides-place",
+  "decided": "REG-507: the FAB and its sheet come with AppShell.",
+  "shots": [
+   "$AUD/shots/SH/d-maison-open.jpg"
+  ],
+  "code": "components/shell/maison-ai.tsx"
+ },
+ {
+  "id": "SH-28",
+  "module": "Shell › Rail",
+  "surface": "Rail panels — sizes and positions",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "Each surface the rail opens has its own frame",
+  "what": "Search: 560×928 from y 80, beside the rail. Bell: 400×640, bottom-anchored. Studio menu: 304×1008, full height. Apps: a ~316-wide tile grid anchored by its tile, with a caption \"Apps\" (no head). AI credits: a popover. Shortcuts: a 360 drawer from the right edge. Maison AI: 320×395 bottom-right.",
+  "why": "Six ways to open \"a panel from the rail\". The eye has to find each one.",
+  "fix": "Two frames only: (1) the rail panel, full height beside the rail with a 68 head and a rule (Search, Bell, Studio menu, AI credits), and (2) the anchored menu for short lists (Apps). The shortcuts drawer stays at the right, as a reference.",
+  "rule": "DESIGN-PRINCIPLES \"one system\"; AGENTS.md house pieces",
+  "decided": "REG-731 (bell beside the rail like Search).",
+  "shots": [
+   "$AUD/shots/SH/d-search-empty.jpg",
+   "$AUD/shots/SH/d-bell-open.jpg",
+   "$AUD/shots/SH/d-studio-menu.jpg",
+   "$AUD/shots/SH/d-apps.jpg",
+   "$AUD/shots/SH/d-shortcuts.jpg",
+   "$AUD/shots/SH/d-maison-open.jpg"
+  ],
+  "code": "components/shell/rail-popover.ts"
+ },
+ {
+  "id": "SH-29",
+  "module": "Dashboard",
+  "surface": "Needs your attention chips on a touch tablet",
+  "widths": [
+   "tablet",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "responsive",
+  "severity": "minor",
+  "title": "On a sideways tablet the Needs chips cut \"Clients waiting\" to \"Cl\" and hide Overdue",
+  "what": "At 1024×768 touch the Needs card's head reads \"Needs your attention · 43 | All | Approvals · 9 | Cl…\" then ⋮. \"Clients waiting · 5\" is cut mid-word and \"Overdue · 4\" (the red, studio's own overdue work) is off the rail. On a phone the same rail shows \"All · Approvals · 8 · Clients waiting · 5 · Ov…\".",
+  "why": "The bucket that matters most to an owner (Overdue) is the one hidden, and nothing says there's more.",
+  "fix": "On ≤1024 put the chips on their own row under the card title (the house `ChipRail`, with its edge fade and `bringIntoRail`), or order them by urgency (Overdue first after All).",
+  "rule": "calm-screens \"Nothing hidden without a count\"; phone standard \"at most one sideways rail\"",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/SH/t-tablet-dash.jpg",
+   "$AUD/shots/SH/p-demo-dane-dash.jpg"
+  ],
+  "code": null
+ }
+]

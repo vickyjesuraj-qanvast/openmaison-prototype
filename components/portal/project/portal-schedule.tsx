@@ -17,7 +17,7 @@ import {
   NOTE_MAX, STAGE_FILTERS, confirmAsk, datesOf, finishedTitle, pausedLine, paymentState, railOf, scheduleLede, showStageFilters, stageMatches, stageWords, stateLabel, stateTone,
   type PortalStage, type ScheduleEvent, type StageAnswerKind, type StageFilter,
 } from '@/lib/portal/schedule-model'
-import { money2 } from '@/lib/quotes/math'
+import { moneyCard } from '@/lib/format'
 import { portalPath } from '@/lib/portal/model'
 import { HoldNotice } from './hold-notice'
 import type { PortalData } from '@/lib/portal/home'
@@ -223,7 +223,7 @@ function HomeSchedule({ home, many, data, preview, busy, given, withGiven, onCon
                     {s.payments?.length ? (
                       <span className={styles.stagePays}>
                         {s.payments.map((pm) => {
-                          const words = `${pm.name} · ${money2(pm.amountMinor)}${pm.pct ? ` (${Number.isInteger(pm.pct) ? pm.pct : pm.pct.toFixed(1)}%)` : ''} · ${paymentState[pm.state]}`
+                          const words = `${pm.name} · ${moneyCard(pm.amountMinor)}${pm.pct ? ` (${Number.isInteger(pm.pct) ? pm.pct : pm.pct.toFixed(1)}%)` : ''} · ${paymentState[pm.state]}`
                           return (
                             <span key={pm.name} className={styles.stagePay} data-state={pm.state} data-testid="portal-stage-payment">
                               <Icon name="payments" size={16} weight={300} />

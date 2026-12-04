@@ -355,7 +355,7 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
     <div className={styles.pane} data-testid="left-pane">
       <div className={styles.tabs} role="tablist" aria-label="Template" onKeyDown={onTabKey}>
         {LEFT_TABS.map((t) => (
-          <button key={t} ref={(el) => { tabRefs.current[t] = el }} type="button" role="tab" aria-selected={leftTab === t} tabIndex={leftTab === t ? 0 : -1} className={styles.tab} data-on={leftTab === t || undefined} onClick={() => setLeftTab(t)}>{t === 'structure' ? 'Page' : t === 'brand' ? 'Brand' : 'Quote settings'}{/* (the calm UI build 2026-10-27, W-274 — REG-569 named it New quotes) it read like a list of quotes */}</button>
+          <button key={t} ref={(el) => { tabRefs.current[t] = el }} type="button" role="tab" aria-selected={leftTab === t} tabIndex={leftTab === t ? 0 : -1} className={styles.tab} data-on={leftTab === t || undefined} onClick={() => setLeftTab(t)}>{t === 'structure' ? 'Page' : t === 'brand' ? 'Brand' : 'New quotes'}{/* (the calm UI build 2026-10-27, W-274 — REG-569 named it New quotes) it read like a list of quotes */}</button>
         ))}
       </div>
       <div className={styles.paneBody} role="tabpanel">
@@ -399,7 +399,7 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
     { label: 'What does a new quote start with?', answer: () => {
       const split = paymentPresets.find((x) => x.key === defaults.paymentPreset)?.label ?? 'The studio default'
       const text = (id: string | null) => (id ? textTemplates.find((t) => t.id === id)?.title ?? 'A template no longer there' : 'None')
-      return Promise.resolve({ title: 'A new quote from it starts with', text: 'What the Quote settings tab sets — once it is published.', rows: [
+      return Promise.resolve({ title: 'A new quote from it starts with', text: 'What the New quotes tab sets — once it is published.', rows: [
         { id: 'valid', label: `Valid for ${defaults.validityDays} days` },
         { id: 'split', label: `Payment schedule · ${split}` },
         { id: 'terms', label: `Terms · ${text(defaults.termsTemplateId)}` },
@@ -407,7 +407,7 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
         { id: 'gst', label: defaults.gstEnabled ? 'GST on' : 'GST off' },
         { id: 'sign', label: defaults.signatureRequired ? 'The client signs online' : 'No client signature' },
         ...(defaults.starterGroups.length ? [{ id: 'groups', label: `Sections · ${defaults.starterGroups.join(', ')}` }] : []),
-        { id: 'open', label: 'Change them on Quote settings', run: openDefaults },
+        { id: 'open', label: 'Change them on New quotes', run: openDefaults },
       ] })
     } },
   ]
@@ -419,11 +419,11 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
       <EditorTopbar name={name} onName={setName} status={meta.status} version={meta.version} isDefault={meta.isDefault} hasChanges={meta.status !== 'draft' && hasChanges} savedLabel={savedLabel} saving={save.saving} pages={paginated.pages}
                     source={sourceKey} sources={sources} onSource={(k) => { void pickSource(k) }} zoomLabel={`${Math.round(zoom * 100)}%`} onZoom={zoomTo}
                     canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} onHistory={() => setHistoryOpen(true)} preview={preview || readOnly} readOnly={readOnly} onPreview={setPreview}
-                    onMenu={(a) => { void onMenu(a) }} publishLabel={publishLabel} canPublish={canPublish} onPublish={onPublishPress} onBack={() => { void back() }} hasReference={!!sourceFile} compact={compact}
+                    onMenu={(a) => { void onMenu(a) }} publishLabel={publishLabel} canPublish={canPublish} onPublish={onPublishPress} approval={meta.submitted && (gated || reviewing) ? (reviewing ? 'you' : null) : undefined} onBack={() => { void back() }} hasReference={!!sourceFile} compact={compact}
                     originLabel={origin?.quote ? `Editing for ${origin.quote.number} · ${origin.quote.leadName}` : origin?.lead ? `For ${origin.lead.name}` : null} backLabel={origin?.quote ? `Back to ${origin.quote.number}` : origin?.lead ? `Back to ${origin.lead.name}` : 'Back to Quote templates'} canStart={meta.status === 'published'} />
       {/* (REG-542) A one-line orientation for the first visits, dismissed for good with Got it. (The restore 2026-10-31, R-223) back, as before
           the calm build; the inspector's empty state still says its three steps */}
-      {!readOnly && !preview && !deleted && !hintSeen ? (
+      {!readOnly && !preview && !deleted && !hintSeen && !reviewing ? (
         <div className={styles.hint} role="note" data-testid="editor-hint">
           <Icon name="info" size={20} weight={300} />
           <span className={styles.hintText}>Click any part of the page to change it on the right. Everything is saved as you go — press <b>Publish</b> when it looks right.</span>
@@ -455,6 +455,11 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
         </div>
         {!preview && !compact ? <aside className={styles.right}>{right}</aside> : null}
       </div>
+      {/* (round 19, ST-02 — REG-8323) a phone's view is read-only, and an Owner could not act on a submission there: the review bar is the view's foot — the
+          note, Request changes, Approve and publish (the one filled button) */}
+      {phone && !deleted && (meta.submitted || meta.reviewNote) ? (
+        <ReviewBar foot submitted={meta.submitted} reviewNote={meta.reviewNote} canApprove={data.canApprove} now={now} busy={busy} onApprove={() => setPublishOpen(true)} onRequestChanges={() => setChangesOpen(true)} onDismissNote={() => setMeta((m) => ({ ...m, reviewNote: null }))} />
+      ) : null}
       {phone ? (
         /* (the phone pass 2026-11-29 — REG-7395) the house viewer over the view: the pages fit to the width, a swipe a page, a pinch to zoom */
         <PaperViewer open={paperOpen} onClose={() => setPaperOpen(false)} title={name} subtitle={`${paginated.pages} ${paginated.pages === 1 ? 'page' : 'pages'}`} backLabel={`Back to ${name}`} onFit={onPaperFit}>

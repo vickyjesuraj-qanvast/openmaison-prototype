@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { bottomSheet, overlayFade } from '@/lib/motion'
+import { bottomSheet, scrimFor } from '@/lib/motion'
 import { SurfaceFoot, SurfaceHead } from './surface-parts'
 import { IconButton } from './icon-button'
 import { REFUSED_KEY, Tooltip } from './tooltip'
 import { useSnackbarDismiss } from './snackbar'
-import { useOverflow } from './use-overflow'
+import { useScrollEdgesRef } from './scroll-edges'
+import { useSheetDrag } from './gestures'
 import { useScrollLock } from './use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from './surface'
+import { useCloseOnBack, useDialogFocus, useEscapeLayer } from './surface'
 import { PHONE_SIDEWAYS, screenOnly } from '@/lib/breakpoint'
 import styles from './sheet.module.css'
 
@@ -20,25 +21,32 @@ const QUERY = screenOnly('(max-width: 767px)')   // (REG-4030) a print keeps the
    sheets) — lib/breakpoint.ts PHONE_SIDEWAYS. */
 const LIFT_QUERY = `${QUERY}, ${PHONE_SIDEWAYS}`
 
-const subscribe = (cb: () => void) => {
-  if (typeof window === 'undefined') return () => {}
-  const mql = window.matchMedia(QUERY)
-  mql.addEventListener('change', cb)
-  return () => mql.removeEventListener('change', cb)
-}
+const store = (query: string) => ({
+  subscribe: (cb: () => void) => {
+    if (typeof window === 'undefined') return () => {}
+    const mql = window.matchMedia(query)
+    mql.addEventListener('change', cb)
+    return () => mql.removeEventListener('change', cb)
+  },
+  get: () => window.matchMedia(query).matches,
+})
+const PHONE_UPRIGHT = store(QUERY)
+const PHONE_ANY = store(screenOnly(LIFT_QUERY))
 
 /**
- * True on the phone breakpoint (REG-353), where the mobile canvas replaces every anchored surface — menus,
- * the stage picker, the tasks / assign popovers, the task panel — with a bottom sheet. Read through
- * `useSyncExternalStore` so it is never a layout read in render and the server always renders the desktop
+ * True where the mobile canvas replaces every anchored surface — menus, the stage picker, the tasks / assign popovers, the task panel — with a
+ * bottom sheet (REG-353). Read through `useSyncExternalStore` so it is never a layout read in render and the server always renders the desktop
  * surface (the media query is re-evaluated on the client's first commit).
+ *
+ * (round 19, F-7 — PRJ-10 · PRJ-11 · SH-13 · ST-21 · ST-22 · ST-11 · PRJ-24, Vicky: "go ahead with all your recommendations") **A phone held
+ * sideways is a phone.** It answers true at 844 × 390 too (`PHONE_SIDEWAYS`, lib/breakpoint.ts), so the sheets, the step screens, the cards and
+ * the save bar follow by default instead of being opted in surface by surface. A surface that needs the width — its own sideways layout, a
+ * centred card drawn for it — passes `{ sideways: false }`: Dialog (its W1 centred card), Drawer (a side panel is right at 844) and PortalMenu's
+ * own sideways branch do.
  */
-export function useSheetLayout(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(QUERY).matches,
-    () => false,
-  )
+export function useSheetLayout({ sideways = true }: { sideways?: boolean } = {}): boolean {
+  const s = sideways ? PHONE_ANY : PHONE_UPRIGHT
+  return useSyncExternalStore(s.subscribe, s.get, () => false)
 }
 
 /**
@@ -125,9 +133,12 @@ export function Sheet({
   lift?: number
 }) {
   const panel = useRef<HTMLDivElement>(null)
-  const [scrollRef, bodyScrolls] = useOverflow()   // (REG-725) the foot's shadow only while the body scrolls under it
+  const scrim = useRef<HTMLDivElement>(null)
+  const scrollRef = useScrollEdgesRef()   // (REG-725 · round 19, F-1) the foot's shadow only while more is below, the head's only once scrolled — dialog.module.css reads the edges
   useScrollLock(open)   // the page never scrolls behind this surface
   useEscapeLayer(open, panel, onClose)
+  useCloseOnBack(open, onClose)   // (round 19, F-2) the system Back closes the sheet, not the page under it
+  useSheetDrag({ panel, scrim, onClose, open })   // (round 19, F-2) …and the finger drags it down from the grabber, the head or the body's start
   useDialogFocus(open, panel)
   useSheetFootLift(open, panel)   // (B-19) the snackbar clears the pinned foot · (B-21) with no foot, the sheet's own top edge
   const onScrim = useCallback((e: React.MouseEvent) => { if (e.target === e.currentTarget) onClose() }, [onClose])
@@ -135,12 +146,12 @@ export function Sheet({
   return createPortal(
     <AnimatePresence>
       {open ? (
-        <motion.div className={styles.scrim} variants={overlayFade} initial="initial" animate="animate" exit="exit" onMouseDown={onScrim}
+        <motion.div ref={scrim} className={styles.scrim} variants={scrimFor('sheet')} initial="initial" animate="animate" exit="exit" onMouseDown={onScrim}
                     style={lift > 0 ? { paddingBottom: lift } : undefined}>
           <motion.div ref={panel} className={styles.sheet} variants={bottomSheet} initial="initial" animate="animate" exit="exit"
-                      role={role} aria-modal="true" aria-label={label ?? title} tabIndex={-1}
+                      role={role} aria-modal="true" aria-label={label ?? title} tabIndex={-1} data-foot={footer ? '' : undefined}
                       style={lift > 0 ? { maxHeight: `calc(min(88dvh, 100dvh - 56px) - ${Math.round(lift)}px)` } : undefined}>
-            <span className={styles.grabber} aria-hidden />
+            <span className={styles.grabber} data-sheet-grab="" aria-hidden />
             {/* (REG-725) the house head and foot, on the sheet's own 12 / 16 padding (REG-308 · REG-372) */}
             {title ? <SurfaceHead title={title} subtitle={subtitle} actions={headActions} onClose={onClose} className={styles.head}
                                   leading={onBack ? (
@@ -149,7 +160,7 @@ export function Sheet({
                                     </Tooltip>
                                   ) : undefined} /> : null}
             <div ref={scrollRef} className={`${styles.body} ${bodyClassName ?? ''}`}>{children}</div>
-            {footer ? <SurfaceFoot shadow={bodyScrolls} className={styles.foot}>{footer}</SurfaceFoot> : null}
+            {footer ? <SurfaceFoot className={styles.foot}>{footer}</SurfaceFoot> : null}
           </motion.div>
         </motion.div>
       ) : null}

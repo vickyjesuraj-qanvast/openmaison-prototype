@@ -63,7 +63,7 @@
   border-radius: var(--om-radius-1);
   text-decoration: none; text-underline-offset: 2px; text-decoration-thickness: 1px; transition: color var(--motion-hover);
 }
-.row:hover .name, .name:hover { color: var(--om-color-primary-default); text-decoration: underline; }   /* the listing's lead-name affordance: primary + underline on row hover (REG-349 / REG-450) */
+@media (hover: hover) { .row:hover .name, .name:hover { color: var(--om-color-primary-default); text-decoration: underline; } }   /* the listing's lead-name affordance: primary + underline on row hover (REG-349 / REG-450) */
 .name:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 /* Comment chip 34×24 (931:40181): H g4 p4, fill #f2f2f2, r4 → comment 16/Light + "1" 12/Medium.
    A real button since REG-253 — it opens the viewer's comments panel (the Tasks chip's interaction). */
@@ -76,7 +76,7 @@
   color: var(--om-color-on-surface-default);
   flex-shrink: 0;
 }
-.chip:hover { background-image: linear-gradient(var(--om-color-hover-04p), var(--om-color-hover-04p)); }
+@media (hover: hover) { .chip:hover { background-image: linear-gradient(var(--om-color-hover-04p), var(--om-color-hover-04p)); } }
 .chipCount { font: var(--om-type-caption-s); color: var(--om-color-on-surface-default); }
 /* Owner name 14/Regular ink, truncated to the 240 column. */
 .oneLine { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -164,5 +164,5 @@
   .actionsInner { position: static; transform: none; }
   .float { box-shadow: none; background: transparent; }
   .actions button[class*='icon-button'] { border-color: transparent; }
-  .card[data-overflow]:not([data-at-end]) .hActions, .card[data-overflow]:not([data-at-end]) .actions { box-shadow: var(--om-shadow-frozen-column-mirrored); }
+  .card[data-overflows-x]:not([data-at-end-x]) .hActions, .card[data-overflows-x]:not([data-at-end-x]) .actions { box-shadow: var(--om-shadow-frozen-column-mirrored); }
 }

@@ -20,33 +20,53 @@
 .paneGhost.paneGhost { position: relative; top: 0; }
 /* the ghost draws the list itself (settings-list.tsx SettingsListGhost) — set above the ghost sheet's sweep, so it reads as the list it hands over to */
 .ghostList.ghostList { position: relative; z-index: 1; }
-/* "Settings" — the place's name, level with the row's header title (both centred in the 68 the header stands) */
-.head { margin: 0; flex-shrink: 0; display: flex; align-items: center; min-height: 68px; padding: 0 var(--om-spacing-4); font: var(--om-type-heading-h3); color: var(--om-color-on-surface-default); }
+/* "Settings" — the place's name, level with the row's header title (both centred in the 68 the header stands).
+   (round 19, ASK-B — REG-8310) The head is the main header's twin: its own inside stroke (page-header.module.css `.header::after`), so one 1px rule runs
+   at y 75 across both heads, and level-1 only while the list under it is scrolled (REG-331's rule; `.groups` writes where it stands, scroll-edges.ts).
+   The search is a bare glyph at its right; opened, the field takes the head from the pane's gutter to the glyph's place and the title steps aside. */
+.head { position: relative; z-index: 1; flex-shrink: 0; display: flex; align-items: center; gap: var(--om-spacing-2); min-height: 68px; padding: 0 var(--om-spacing-3) 0 var(--om-spacing-4);
+  border-radius: var(--om-radius-2) 0 0 0; background: var(--om-color-surface-default);
+  box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); transition: box-shadow var(--motion-toggle); }
+.pane:has(.groups[data-scroll-edges]:not([data-at-start])) .head { box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant), var(--om-elevation-level-1); }
+.title { margin: 0; flex: 1; min-width: 0; white-space: nowrap; font: var(--om-type-heading-h3); color: var(--om-color-on-surface-default); transition: opacity var(--motion-toggle); }
+.head:has([data-om-search-open]) { padding-left: var(--om-spacing-3); }
+.head:has([data-om-search-open]) .title { flex: 0 0 0; width: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .head, .title { transition: none; } }
 .search { flex-shrink: 0; padding: 0 var(--om-spacing-3) var(--om-spacing-2); }
 .field { width: 100%; }
 .groups { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 0 var(--om-spacing-2) var(--om-spacing-4); }
+/* the groups start 8 under the rule; the pane's edge fades while more is below (ST-29 — a list cut at the window's foot says there is more) */
+.pane .groups { padding-top: var(--om-spacing-2); }
+.pane .groups[data-overflows]:not([data-at-end]) { mask-image: linear-gradient(to bottom, black calc(100% - 32px), transparent); }
 .group { display: flex; flex-direction: column; }
 /* the house menu group title (sentence case, the caption, grey), set in line with the rows' glyphs */
 .groupTitle { composes: label from '../leads/menus.module.css'; }
 .groupTitle.groupTitle { padding: var(--om-spacing-3) var(--om-spacing-2) var(--om-spacing-1); }
 
+.rowWrap { position: relative; display: flex; flex-direction: column; }
+.rowWrap > .row { flex: 1; }
 .row {
   display: flex; align-items: center; gap: var(--om-spacing-3);
   min-height: 36px; padding: var(--om-spacing-2);
   border-radius: var(--om-radius-2);
   color: var(--om-color-on-surface-default); font: var(--om-type-body-m); text-decoration: none;
 }
-a.row:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { a.row:hover { background: var(--om-color-hover-04p); } }
 .row:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: calc(-1 * var(--om-border-2)); }
 /* the open row: the rail's selected look — the place you are */
 .row[aria-current='page'] { background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); font: var(--om-type-subheading-m); }
 .rowIcon { display: inline-flex; flex-shrink: 0; color: var(--om-color-on-surface-secondary); }
 .row[aria-current='page'] .rowIcon { color: inherit; }
-/* the name, and beside it what waits there; where the pane is narrow (768–1024, 200 wide) the count takes the line under the name, so neither is cut */
+/* the name; what waits there is the count on the row's right (`.countHold`) */
 .rowText { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--om-spacing-2); }
 .rowLabel { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* what waits there: a quiet grey count, as the Company panel said it */
-.count { flex-shrink: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+/* (round 19, ST-04 — REG-8320) what waits there: the house count in the approval tone — the ground and the ink are the approval mark's own (composed, never
+   copied) — on the row's right, with a finger's room around it; Templates' is a link (the gallery on what waits) */
+.rowWrap[data-count] > .row { padding-right: 44px; }
+.countHold { position: absolute; top: 0; right: 0; bottom: 0; display: flex; align-items: center; padding: 0 var(--om-spacing-2); text-decoration: none; }
+.countBadge { composes: disc from '../om/approval-mark.module.css'; }
+.countBadge.countBadge { width: auto; min-width: 20px; height: 20px; padding: 0 6px; font: var(--om-type-subheading-m); }
+@media (hover: hover) { a.countHold:hover .countBadge { filter: brightness(0.96); } }
 .chev { display: inline-flex; flex-shrink: 0; color: var(--om-color-on-surface-secondary); }
 
 /* ── the search's results: grouped by the row that holds them, each the card's name over its line ── */
@@ -63,6 +83,8 @@ a.row:hover { background: var(--om-color-hover-04p); }
 .page .search { padding: 0 0 var(--om-spacing-2); }
 .page .groups { overflow: visible; padding: 0; }
 .page .groupTitle.groupTitle { padding: var(--om-spacing-4) 0 var(--om-spacing-1); }
+.page .rowWrap[data-count] > .row { padding-right: 72px; }
+.page .countHold { right: 32px; }
 .page .row { min-height: 48px; padding: var(--om-spacing-3) 0; gap: var(--om-spacing-4); border-radius: 0; box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
 .page .row[aria-current='page'] { background: none; color: inherit; font: var(--om-type-body-m); }
 .page .hit { padding: var(--om-spacing-3) 0; border-radius: 0; box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
@@ -73,8 +95,6 @@ a.row:hover { background: var(--om-color-hover-04p); }
 /* ── widths ── */
 @media (max-width: 1024px) {
   .pane { flex-basis: 200px; width: 200px; }
-  .pane .rowText { flex-direction: column; align-items: flex-start; gap: 0; }
-  .pane .rowLabel { width: 100%; }
 }
 /* under a finger: 44 targets, the box types at 16 (iOS never zooms into it) and its clear takes a finger — the house search's own sizes
    (om/toolbar-search.module.css) */

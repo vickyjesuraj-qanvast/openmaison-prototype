@@ -6,7 +6,7 @@
 .row { display: flex; align-items: center; gap: var(--om-spacing-3); min-height: 44px; padding: var(--om-spacing-3) var(--om-spacing-4); }
 .row + .row { border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
 a.row { color: inherit; text-decoration: none; transition: background var(--motion-hover); }
-a.row:hover { background: var(--om-color-primary-variant); }
+@media (hover: hover) { a.row:hover { background: var(--om-color-primary-variant); } }
 /* (REG-1062) the client's mark is the house avatar's square (avatar.module.css, 36 r4, 14/Medium) on the primary tint — never a circle */
 .initials { composes: avatar from '../om/avatar.module.css'; width: 36px; height: 36px; font: var(--om-type-subtitle-m); background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); }
 .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

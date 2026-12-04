@@ -57,8 +57,9 @@
 .nav[data-side='next'] { right: var(--om-spacing-3); }
 /* (F074 · F147) the Tooltip's anchor is display:contents — the surface and the lift go on the button, so the arrows read on any photo */
 .nav button { background: var(--om-color-surface-default); border-color: var(--om-color-surface-variant); box-shadow: var(--om-elevation-level-3); color: var(--om-color-on-surface-default); }
-.nav button:not([aria-disabled='true']):hover { background: var(--om-color-surface-bg); }
-.nav button[aria-disabled='true'], .nav button[aria-disabled='true']:hover { opacity: 0.5; background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); }
+@media (hover: hover) { .nav button:not([aria-disabled='true']):hover { background: var(--om-color-surface-bg); } }
+.nav button[aria-disabled='true'] { opacity: 0.5; background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); }
+@media (hover: hover) { .nav button[aria-disabled='true']:hover { opacity: 0.5; background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); } }
 /* (phone-9) an arrow with nowhere to go steps aside rather than hang as a pale ghost on the picture — its slot stays, so nothing moves */
 .nav[data-end] { visibility: hidden; }
 @media (hover: none) { .nav button[data-size] { width: 44px; height: 44px; } }

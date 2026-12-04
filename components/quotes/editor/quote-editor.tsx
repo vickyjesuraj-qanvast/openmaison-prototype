@@ -14,7 +14,7 @@ import { MaisonAiSheet } from '@/components/shell/maison-ai'
 import { GHOST_MIN_MS, PageReveal } from '@/components/shell/page-reveal'
 import { MaisonFab } from '@/components/shell/maison-fab'
 import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
-import { applyTemplateDefaults, archiveQuote, deleteQuotes, duplicateQuote } from '@/app/leads/quotes-actions'
+import { applyTemplateDefaults, archiveQuote, createVariationFromQuote, deleteQuotes, duplicateQuote } from '@/app/leads/quotes-actions'
 import { RETRY_MS, WriteTrackContext, type WriteTracker } from '@/components/om/write-track'   // (B1) "Saving…" · "Not saved — retrying"
 import { notSavedWords } from '@/lib/quotes/edit-words'   // (Cut 8 2026-11-05 — Yash's condition on rbh2) "Not saved — <the rule>"
 import { DeleteQuotesDialog } from '@/components/leads/quotes/delete-dialog'
@@ -49,7 +49,8 @@ import { updateItemsPrefs } from '@/app/quotes/items-actions'
 import { MOBILE, TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
 import type { ItemsView } from '@/lib/quotes/items-model'
 import { approveQuote, requestQuoteChanges, restoreQuoteVersion, reviseQuote, saveQuoteGeneral, saveQuoteSections, undoApproveQuote, undoReviseQuote, type ApproveUndo, type GeneralPatch } from '@/app/quotes/actions'
-import { ApprovalBar, SentBanner } from './quote-bars'
+import { ApprovalBar, DeclinedBanner, SentBanner } from './quote-bars'
+import { ApprovalMark, approvalTone, approvalWords, type ApprovalWho } from '@/components/om/approval-mark'   // (Round 19, ASK-C — REG-8000)
 import { CountersignBar, ToCountersignChip } from '@/components/contracts/countersign/countersign-bar'   // (UAT round 2026-11-01, rows 621 · 623)
 import { CountersignDialog } from '@/components/contracts/countersign/countersign-dialog'
 import { LineCommentsDrawer } from './line-comments'
@@ -76,8 +77,8 @@ import { changeMarkOf, kitColorMap, type ItemsBlock } from '@/lib/templates/mode
 import { ReviseDialog } from './revise-dialog'
 import { VersionHistoryDrawer } from './version-history'
 import { gradeName, gradesJson as gradesJsonOf, gradesOf, inGrade, pickOf, type QuoteGrades } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
-import { displayDate, displayDateLong, fieldDateWords, inputDate, money, parseInputDate, savedLabel, possessive } from '@/lib/format'
-import { duration } from '@/lib/motion'
+import { displayDate, displayDateLong, displayDateNear, fieldDateWords, inputDate, money, parseInputDate, savedLabel, possessive } from '@/lib/format'
+import { duration, scrollBehavior } from '@/lib/motion'
 import { quoteStatuses, viewedSince, type QuoteStatus } from '@/lib/leads/quote-filters'
 import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen
 import type { QuoteEditorData } from '@/lib/quotes/editor'
@@ -252,6 +253,22 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     const root = document.documentElement.style
     root.setProperty('--bottom-dock', '78px')   // 72 (12 + 48 + 12) + 6, the offset's own rule
     return () => { root.removeProperty('--bottom-dock') }
+  }, [mode])
+  /* (Round 19, DOC-30 — REG-8101) At a desk the Items table's sideways bar holds the window's bottom edge while the table scrolls sideways: the snackbar
+     and the Maison AI button rest 24 above it (the house `--bottom-dock`, as above the Quote screen's foot), not on its edge over the head of the table. */
+  useEffect(() => {
+    if (mode !== 'desk') return
+    const root = document.documentElement.style
+    const place = () => {
+      const bar = document.querySelector<HTMLElement>('[data-side-scroll][data-on]')
+      const r = bar?.getBoundingClientRect()
+      if (r && r.height > 0 && r.bottom >= window.innerHeight - 1 && r.top < window.innerHeight) root.setProperty('--bottom-dock', `${Math.round(r.height)}px`); else root.removeProperty('--bottom-dock')
+    }
+    place()
+    const mo = new MutationObserver(place)
+    mo.observe(document.body, { attributes: true, attributeFilter: ['data-on'], subtree: true })
+    window.addEventListener('scroll', place, { passive: true, capture: true }); window.addEventListener('resize', place)
+    return () => { mo.disconnect(); window.removeEventListener('scroll', place, { capture: true }); window.removeEventListener('resize', place); root.removeProperty('--bottom-dock') }
   }, [mode])
   /* (responsive audit 2026-10-23, W5-06) A phone's Items screen pins its foot (the totals over Add section · Add item): the FAB and the
      snackbar rest above it as above the Quote screen's foot (the house offset, REG-302) — the FAB sat on Add item and an Undo on the two
@@ -513,7 +530,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     if (wasCollapsed) { const next = sections.map((s) => (s.key === k ? { ...s, collapsed: false } : s)); setSections(next); persistSections(next) }
     const el = document.getElementById(`section-${k}`)
     if (!el) return
-    const scroll = () => { const top = el.getBoundingClientRect().top + window.scrollY - STICKY - 24; window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }) }
+    const scroll = () => { const top = el.getBoundingClientRect().top + window.scrollY - STICKY - 24; window.scrollTo({ top: Math.max(0, top), behavior: scrollBehavior() }) }
     pinned.current = { key: k, until: performance.now() + (arrival ? 2400 : 1500) }
     scroll()
     /* A section near the page's end opens as a height animation (section-card.tsx): its target sits past the page's scrollable
@@ -608,6 +625,8 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     if (action === 'preview') { void flushRef.current(); router.push(withFrom(`/quotes/${quote.id}/preview`, from)); return }
     if (action === 'popout') { openPreviewWindow(); return }   // (Yash's designs 2026-11-05, B15)
     if (action === 'archive') { archive(); return }   // (B2)
+    /* (Round 19, ASK-E — REG-8070, Dyel's ask) a change to what the client signed: a Draft variation order on the lead — no project needed — opened at once */
+    if (action === 'variation') { void flushRef.current(); void run('start the variation order', async () => { const r = await createVariationFromQuote(quote.id); if ('error' in r) return r; router.push(withFrom(`/quotes/${r.id}`, from)) }); return }
     if (action === 'pdf' || action === 'print') { void flushRef.current(); router.push(withFrom(`/quotes/${quote.id}/preview?print=1`, from)); return }
     if (action === 'template') { openSaveAs(); return }
     if (action === 'editTemplate') { editTemplate(); return }   /* (the calm UI build, 4-10) the Template card's Edit template, now the ⋮'s row */
@@ -634,6 +653,14 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const deleteWhy = (data.variation ? variationDeleteBlock(status) : null) ?? (canDeleteQuote({ id: me?.id ?? null, role: me?.role }, quote) ? null : DELETE_RULE)
   const voReviseBlock = voApproved && data.variation ? data.variation.locked ?? (data.variation.marks ? null : REVISE_VO_RULE) : null
   const clientFirst = lead.name.trim().split(/\s+/)[0] ?? lead.name
+  /* (Round 19, DOC-01 — REG-8081) the client declined this order on its link: it is the studio's again until revised (the declined fields clear on Revise) */
+  const declinedVo = !!data.variation && status === 'Sent to Client' && !!quote.declinedAt
+  /* (Round 19, ASK-E — REG-8071) a signed or confirmed quote's change-only door, for whoever may start a variation order; its two help lines tell it from Revise */
+  const agreedQuote = !data.variation && !reviewOnly && (status === 'Signed' || status === 'Confirmed')
+  const variationRow = agreedQuote && data.startsVo ? { help: `A change to what ${clientFirst} ${status === 'Signed' ? 'signed' : 'confirmed'}; ${clientFirst} approves just the change on its link.` } : null
+  const reviseHelp = agreedQuote && data.startsVo ? `Reopens the whole quote; ${clientFirst} ${status === 'Signed' ? 'signs' : 'confirms'} it again.` : null
+  /* (Round 19, DOC-23 — REG-8086) Signed on a lead that isn't Won yet: the desk offers the lead's next step, as the phone's Next card does */
+  const offersWon = status === 'Signed' && !data.variation && !contract && !reviewOnly && lead.stage !== 'Won' && lead.stage !== 'Lost'
   /* (the pending calls build 2026-11-03 — card c06) Revise — new version, from the banner or a section's lock line: what's typed lands first */
   const pressRevise = () => { void flushRef.current(); if (voReviseBlock) snackbar({ message: couldnt(`revise ${quote.number}`, voReviseBlock) }); else setReviseOpen(true) }
   /* (card c06, his call 6) a confirmed or signed quote's lines, Terms and Notes read only — every section reads the lock; the server keeps it too */
@@ -750,13 +777,17 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
      quote — the studio's rule and the lead's members (lib/quotes/approval-route.ts) — and what they look at (lib/quotes/send-checks.ts), at
      Send, in the bar for whoever approves it and in the Quote screen's sheet. The checks read the lines as this member may see them (cost
      sight); "markups changed from the trade's default" waits on item 6b's trade defaults (`tradeMarkups`, R6's landing fills it). ── */
-  const approvalPlace: 'lead' | 'project' = data.variation ? 'project' : 'lead'
-  const approvalWhere = data.variation ? data.variation.projectName : `${possessive(lead.name)} lead`
+  const approvalPlace: 'lead' | 'project' = data.variation?.projectId ? 'project' : 'lead'
+  const approvalWhere = data.variation?.projectName ?? `${possessive(lead.name)} lead`
   const approvalRouteNow = useMemo(() => approvalRoute({ mode: rules.approver, senderId: me?.id ?? null, leadMemberIds: teamIds, members }), [rules.approver, me?.id, teamIds, members])
   const studioNames = useMemo(() => studioApproverNames(members, rules.backupApproverIds), [members, rules.backupApproverIds])   // (the pending calls build 2026-11-03, card p1-c2) every backup approver
+  /* (Round 19, DOC-09 — REG-8085) who a quote sent for approval waits on: the member it went to, else the studio's approvers — the refusals' words say it */
+  const waitsOn = record.approverId ? nameOf(record.approverId) : studioNames
   const sendCheckList = useMemo(() => sendChecks(lines, { typicalLines: linesOnTypical(lines, home) /* (Cut 9 2026-11-07 — Dane's Q-05) live with the rooms */, costs: data.costs, floorPct: rules.marginFloorPct, pricing: { ...livePricing, gstRule: quote.gstRule ?? null }, tradeMarkups: data.tradeMarkups /* (item 6b, the wave's landing) the studio's trade defaults — {} for a member who doesn't see costs */, trades,
     grades: liveGrades ? [gradeName(liveGrades, 1), gradeName(liveGrades, 2)] : null, pick: gradePick }), [lines, home, data.costs, rules.marginFloorPct, livePricing, quote.gstRule, data.tradeMarkups, trades, liveGrades, gradePick])   // (wave C — item 1) R7's checks read both grades
   const canApproveThis = mayApprove({ id: me?.id ?? null, approver: canApprove }, { status, approverId: record.approverId })
+  /* (Round 19, ASK-C — REG-8076) who a waiting approval waits on, as the mark reads it */
+  const waitsFor: ApprovalWho = canApproveThis ? 'you' : record.approverId ? nameOf(record.approverId) : null
   /* (the pending calls build 2026-11-03 — card c26, Dyel's 1.0 approval gate) Download as PDF, Export and Print wait for the quote's approval while the
      studio holds them (Settings › Quotes & pricing › Quote approval › Downloads) — for anyone who can't approve it; the server refuses the file too */
   const downloadHold = heldFromDownloads({ on: rules.holdDownloads, approval: quoteApproval }, { kind: quote.kind, status, approverId: record.approverId }, { id: me?.id ?? null, approver: canApprove })
@@ -784,7 +815,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     variation: data.variation ? { change: signedMoney(amountMinor) } : null,   // (Projects round 5)
   })
   /* (pending modules S02 — 1.0's live preview link) ⋮ › Share a view-only link: the client looks, live; nothing is sent or confirmed */
-  const viewLinkUi = useViewLink({ quote: { id: quote.id, number: quote.number, kind: quote.kind, archivedAt: quote.archivedAt, viewToken: quote.viewToken }, status, lead: { name: lead.name, phone: lead.phone },
+  const viewLinkUi = useViewLink({ waitsOn, quote: { id: quote.id, number: quote.number, kind: quote.kind, archivedAt: quote.archivedAt, viewToken: quote.viewToken }, status, lead: { name: lead.name, phone: lead.phone },
     studioName: studio.name, approval: quoteApproval, canApprove, flush: () => flushRef.current() })
   /* (simplify round 2, R2-A — S-21's *Send VO-n* in one press) `?send=confirm`, from Money's Needs you: Send ▾ › Send for confirmation opens as
      the page reveals (GHOST_MIN_MS, never under the ghost), through the menu's own press — the readiness check first — and only where the menu
@@ -835,7 +866,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
      typed saved first; the editor closes to where it was opened from and the words go with it (the editors and the shell keep their own snackbar
      hosts — `carrySnackbar`). Its Undo brings the quote back and the person back into it (`?unarchive=1`). Never on a variation order. */
   const archive = () => {
-    if (data.variation) return
+    if (data.variation && !declinedVo) return   // (Round 19, DOC-01) a declined order may be archived — the banner offers it
     void run('archive the quote', async () => {
       await flushRef.current()
       const r = await archiveQuote(quote.id)
@@ -876,7 +907,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   /* (the simplify pass 2026-11-02, REG-4561) General info folded says what it holds, on one line — the client (and the second), the site, who
      prepared it, until when it holds, the template it prints with; cut with an ellipsis, said in full by the house Tooltip. Open, the form says it. */
   const generalNote = generalLine({ client: lead.name, client2: general.client2Name, site: general.siteAddress, preparedBy: nameOf(general.preparedBy),
-    validUntil: general.validUntil ? fieldDateWords(general.validUntil) : null, template: templateState.current ? templateState.current.name : 'the studio default' })   // the Template card's own words
+    validUntil: general.validUntil ? ((d) => (d ? displayDateNear(d, clock) : fieldDateWords(general.validUntil)))(parseInputDate(general.validUntil)) : null, template: templateState.current ? templateState.current.name : 'the studio default' })   // the Template card's own words
   const generalFolded = mode === 'desk' && !openOf('general')
   const generalOpen = openOf('general')   // (REG-4564) the reveal's ghost draws the shape the page opens in
   /* A section something needs on screen: opened on the desk, its own screen on the move (P-02). */
@@ -896,7 +927,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   })
 
   const bodyOf = (k: SectionKey) => {
-    if (k === 'general') return <GeneralInfo value={general} lead={lead} members={members} today={new Date(now)} onChange={changeGeneral} variation={!!data.variation} extra={<>{data.variation ? <VariationReasonField quoteId={quote.id} value={data.variation.reason ?? null} approved={status === 'Confirmed' || status === 'Signed'}  readOnly={reviewOnly} /> : null}
+    if (k === 'general') return <GeneralInfo value={general} lead={lead} members={members} today={new Date(now)} onChange={changeGeneral} variation={!!data.variation} onProject={!!data.variation?.projectId} extra={<>{data.variation ? <VariationReasonField quoteId={quote.id} value={data.variation.reason ?? null} approved={status === 'Confirmed' || status === 'Signed'}  readOnly={reviewOnly} /> : null}
       {/* (P-02) on the move the template's newer version is offered where the template is — the General info screen (the desk keeps it under the tabs) */}
       {mode !== 'desk' && templateState.current && templateState.current.latest > templateState.current.pinned && !bannerKept && status === 'Draft' ? <TemplateUpdateBanner current={templateState.current} busy={templateBusy} onUpdate={updateTemplate} onKeep={() => setBannerKept(true)} /> : null}
       {/* (the restore 2026-10-31, R-189) a variation order carries its Template card again, as before the calm UI build's 4-52 */}
@@ -914,10 +945,11 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   // studio's lifecycle (quoteStatuses), the current one marked as the tab's status menu marks it (910:36673).
   const statusPill = (
     <span className={styles.anchor}>
-      <Button variant="secondary" appearance="outlined" aria-haspopup="menu" aria-expanded={statusOpen} className={styles.pill}
+      <Button variant="secondary" appearance="outlined" aria-haspopup="menu" aria-expanded={statusOpen} className={`${styles.pill} ${status === 'Sent for Approval' ? `${styles.pillWaiting} ${approvalTone.ink}` : ''}`}   /* (Round 19, ASK-C) the pill takes the waiting tone */
+              {...(status === 'Sent for Approval' && !data.variation ? { iconStart: <Icon name="approval" size={16} weight={400} fill={waitsFor === 'you'} /> } : {})}   /* (Round 19, REG-8411) the pill carries the approval mark's glyph itself */
               iconEnd={<span className={styles.chev} data-open={statusOpen || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
               onPress={() => setStatusOpen((o) => !o)}>
-        {data.variation ? variationLabel({ status }) : quoteStatusLabel(status)}{/* (fix-D, D-24) a variation order reads the Money tab's word for its state */}
+        {data.variation ? variationLabel({ status, declinedAt: declinedVo ? 1 : null }) : status === 'Sent for Approval' ? approvalWords(waitsFor) : quoteStatusLabel(status)}{/* (Round 19, REG-8411) the state is said once: while it waits the pill reads the mark's words, the header's title row no longer repeats it · (fix-D, D-24) a variation order reads the Money tab's word for its state · (Round 19, DOC-01) Declined */}
       </Button>
       {/* (REG-728) A status list: the 240 width; "current" is the row's meta — the tab's mark (910:36673), so no Selected fill.
           (REG-590) "approvers only" on Approved while the studio asks for an approver. */}
@@ -925,7 +957,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
         {steps.map((s) => {
           /* (REG-590) Approved is an approver's; (UX audit Q3) the client's statuses wait for an approver's OK — the row says so. */
           const approverOnly = s === 'Approved' && quoteApproval === 'required' && !canApproveThis   // (item 7) the member it was sent to may
-          const waits = s !== status && !!statusBlock({ target: s, current: status, approval: quoteApproval, approver: canApprove })
+          const waits = s !== status && !!statusBlock({ target: s, current: status, approval: quoteApproval, approver: canApprove, waitsOn })
           /* (REG-1066, F-07) a variation order's approval moves the contract: into or out of Confirmed is an Owner's or an Admin's, never on a
              completed project — the row says the rule; for them Confirmed opens Mark as approved by the client (when and how) */
           const voMove = !!data.variation && s !== status && isApprovedVariation(s) !== isApprovedVariation(status)
@@ -1018,13 +1050,14 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     status, variation: !!data.variation, version, r: usesRNames(quote.number, version), approval: quoteApproval, canApprove: canApproveThis, clientFirst, validityEnded, opened: openedSince,
     checker: approverWords, checks: sendCheckList.toLook,   // (UAT round 2026-11-01, item 7)
     at: status === 'Sent to Client' ? record.clientSentAt ?? record.sentAt : status === 'Confirmed' ? record.confirmedAt : status === 'Signed' ? quote.signedAt?.getTime() ?? record.confirmedAt ?? null : null,
-    waiting: status === 'Sent for Approval' ? { by: nameOf(record.submittedBy), at: record.submittedAt ?? record.sentAt, to: record.approverId && record.approverId !== me?.id ? nameOf(record.approverId) : null, toMe: !!record.approverId && record.approverId === me?.id } : null,
+    waiting: status === 'Sent for Approval' ? { by: nameOf(record.submittedBy), at: record.submittedAt ?? record.sentAt, to: record.approverId && record.approverId !== me?.id ? nameOf(record.approverId) : null, toMe: !!record.approverId && record.approverId === me?.id, note: record.submitNote } : null,
+    startsVo: !!variationRow,
     changes: changesAsked, confirmedBy: record.confirmedBy, markedBy: record.confirmedVia === 'marked' ? nameOf(record.confirmedMarkedBy) ?? 'the studio' : null,
     contract: contract ? { title: contract.title, status: contract.status } : null, leadStage: lead.stage,
     signedTotal: status === 'Signed' && !data.variation && movedSinceSigning({ amountMinor, signedAmountMinor: quote.signedAmountMinor }) ? money2(quote.signedAmountMinor!) : null,
     closed: data.linkClosed ?? null,   // (UAT round 2026-11-01, rows 514 · 515)
     countersign: cs?.waiting ? { at: cs.client.at, word: cs.client.word } : null,   // (UAT round 2026-11-01, rows 621 · 623)
-  }, clock), [cs, approverWords, sendCheckList.toLook, data.linkClosed, status, data.variation, version, quote.number, quoteApproval, canApproveThis, clientFirst, validityEnded, openedSince?.at, openedSince?.count, record, quote.signedAt, quote.signedAmountMinor, changesAsked?.by, changesAsked?.at, changesAsked?.note, contract, lead.stage, amountMinor, clock])   // eslint-disable-line react-hooks/exhaustive-deps -- nameOf reads members, which never change on a mounted editor
+  }, clock), [cs, approverWords, sendCheckList.toLook, data.linkClosed, status, data.variation, variationRow, version, quote.number, quoteApproval, canApproveThis, clientFirst, validityEnded, openedSince?.at, openedSince?.count, record, quote.signedAt, quote.signedAmountMinor, changesAsked?.by, changesAsked?.at, changesAsked?.note, contract, lead.stage, amountMinor, clock])   // eslint-disable-line react-hooks/exhaustive-deps -- nameOf reads members, which never change on a mounted editor
   /* the document as the client reads it, from the live client view (REG-497's data, the print's own sections) */
   const reading = useMemo(() => readingSections(clientPaneDesign, clientData, clientPaneView), [clientPaneDesign, clientData, clientPaneView])
   const lineCount = useMemo(() => countedLines(flattenItems(lines)).filter((l) => l.kind === 'item').length, [lines])
@@ -1043,7 +1076,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const templateName = templateState.current?.name ?? templateState.picker.templates.find((t) => t.isDefault)?.name ?? null
   const sectionRows: SectionRow[] = sections.filter((s) => s.key !== 'activity' && !(data.variation && s.key === 'payment')).map((s) => {
     const k = s.key
-    const summary = k === 'general' ? [general.title || quote.number, validUntilDate ? `valid until ${displayDate(validUntilDate)}` : 'no valid-until date', templateName ?? 'Studio default'].join(' · ')
+    const summary = k === 'general' ? [general.title || quote.number, validUntilDate ? `valid until ${displayDateNear(validUntilDate, clock)}` : 'no valid-until date', templateName ?? 'Studio default'].join(' · ')
       : k === 'areas' ? (home.rooms.length ? homeLine(home.rooms) : 'No rooms yet')   // (wave B — item 2)
       : k === 'items' ? (() => { const n = lines.filter((l) => l.kind === 'group' && !l.parentId).length; return `S$${money(amountMinor)} · ${n ? `${n} ${n === 1 ? 'section' : 'sections'}` : 'no sections'}` })()   // the drawn screen's round figure; the hero keeps the document's cents
       : k === 'payment' ? `${scheduleWord}${payAsk.ask?.status === 'pending' ? ' · change asked' : paymentsLocked ? ' · locked' : ''}`
@@ -1068,6 +1101,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     if (a === 'changeTemplate') { openTemplates(); return }
     if (a === 'editTemplate') { editTemplate(); return }
     if (a === 'requestChanges') { setChangesOpen(true); return }
+    if (a === 'edit') { openEdit(); return }   // (Round 19, DOC-08) the approver's Edit lives in the ⋮
     onMenu(a)
   }
   const sendRemind = ({ name, phone, message }: { name: string; phone: string; message: string }) => {
@@ -1092,14 +1126,15 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
               savedLabel={savedLabel(updatedAt, clock)} saveState={saveState} saveWords={saveWords}   /* (Yash's designs 2026-11-05, B1) · (Cut 8 — rbh2) 'Not saved — <the rule>' */
               renameBlock={lockRule}   /* (B14) the title is one of the details the client agreed */
               review={reviewOnly}   /* (Cut 9 — G1) */
-              canSend={quoteSend.canSend} sendQuiet={offersQuoteSent(lead.stage, status) && !reviewOnly} sendKind={quoteSend.kind} sendHint={quoteSend.hint} statusSlot={cs?.waiting ? <>{statusPill}<ToCountersignChip waitsOn={cs.mine ? null : cs.rule.who === 'preparer' && cs.preparerName ? cs.preparerName : 'an Owner or an Admin'} /></> : statusPill}
+              declined={declinedVo} variationRow={variationRow} reviseHelp={reviseHelp}   /* (Round 19) */
+              canSend={quoteSend.canSend} sendQuiet={(offersQuoteSent(lead.stage, status) || offersWon) && !reviewOnly} sendKind={quoteSend.kind} sendHint={quoteSend.hint} statusSlot={cs?.waiting ? <>{statusPill}<ToCountersignChip waitsOn={cs.mine ? null : cs.rule.who === 'preparer' && cs.preparerName ? cs.preparerName : 'an Owner or an Admin'} /></> : statusPill}
               onSwitch={(id) => router.push(withFrom(`/quotes/${id}`, from))}
               onSend={quoteSend.send} onMenu={onMenu} onClose={close}
               clientViewOn={clientView} onClientView={() => setClientView((o) => !o)}
               contract={contract} contractHref={contract ? withFrom(`/contracts/${contract.id}`, here) : undefined}
               variation={data.variation ?? null} from={from} viewLink={viewLinkUi.offered} downloadHold={downloadHold}
             />
-            {data.variation ? <VariationBar v={data.variation} changeMinor={amountMinor} status={status} quoteId={quote.id} /> : null}
+            {data.variation ? <VariationBar v={data.variation} changeMinor={amountMinor} status={status} quoteId={quote.id} first={clientFirst} /> : null}
             <EditorTabs items={tabs} active={active} onSelect={selectTab} className={styles.stickyTabs} />
             {/* (REG-579) Only a Draft is offered the newer version — a sent quote keeps the version it was sent with; its card still says "v1 · v2 published". */}
             {templateState.current && templateState.current.latest > templateState.current.pinned && !bannerKept && status === 'Draft' ? (
@@ -1114,11 +1149,14 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
             {/* (UAT round 2026-11-01, rows 621 · 623) the client signed first — Countersign; once done, who and when */}
             {cs ? <CountersignBar view={cs} noun={data.variation ? 'variation order' : 'quote'} onCountersign={() => setCsOpen(true)} /> : null}
             {/* (REG-624, parity Q-04) No hard lock: a quote the client has says so and offers Revise. */}
-            {status === 'Sent to Client' || status === 'Confirmed' || status === 'Signed' ? (
+            {declinedVo ? <DeclinedBanner by={quote.declinedBy ?? null} at={quote.declinedAt!.getTime()} note={quote.declinedNote ?? null} now={clock} onRevise={pressRevise} /> : null}
+            {!declinedVo && (status === 'Sent to Client' || status === 'Confirmed' || status === 'Signed') ? (
               <SentBanner status={status} version={version} r={usesRNames(quote.number, version, revisionMark)} now={clock} closed={data.linkClosed ?? null} confirmedBy={record.confirmedBy} markedBy={record.confirmedVia === 'marked' ? nameOf(record.confirmedMarkedBy) ?? 'the studio' : null} variation={!!data.variation} onRevise={pressRevise} client={lead.name}
                           onMove={offersQuoteSent(lead.stage, status) ? () => { void flushRef.current(); router.push(moveStageHref(lead.id, 'quote-sent', { quote: quote.id })) } : null}
                           validityEnded={validityEnded}
-                          at={status === 'Sent to Client' ? record.clientSentAt ?? record.sentAt : status === 'Confirmed' ? record.confirmedAt : null}
+                          at={status === 'Sent to Client' ? record.clientSentAt ?? record.sentAt : status === 'Confirmed' ? record.confirmedAt : status === 'Signed' ? quote.signedAt?.getTime() ?? record.confirmedAt : null}
+                          onVariation={variationRow ? () => onMenu('variation') : null}   /* (Round 19, ASK-E) */
+                          onWon={offersWon ? () => { void flushRef.current(); router.push(moveStageHref(lead.id, 'won', { quote: quote.id })) } : null}   /* (Round 19, DOC-23) */
                           opened={openedSince}   /* (pending modules S04) */
                           signedTotal={status === 'Signed' && !data.variation && movedSinceSigning({ amountMinor, signedAmountMinor: quote.signedAmountMinor }) ? money2(quote.signedAmountMinor!) : null} />
             ) : null}
@@ -1126,10 +1164,10 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
         ) : (
           <>
             {/* (Quotes on the move, P-01) the Quote screen — read first; the list and the section screens layer over it while editing */}
-            <QuoteScreen inert={editing} review={reviewOnly}
+            <QuoteScreen inert={editing} review={reviewOnly} now={clock}
                          number={quote.number} title={general.title} version={version} status={status} variation={data.variation ? { projectName: data.variation.projectName } : null}
                          client={{ name: lead.name, phone: lead.phone, company: lead.propertyType === 'Commercial' ? lead.companyName ?? null : null, first: clientFirst }}
-                         statusSlot={reviewOnly ? <MetaChip>{data.variation ? variationLabel({ status }) : quoteStatusLabel(status)}</MetaChip> : cs?.waiting ? <>{statusPill}<ToCountersignChip /></> : statusPill} templateName={templateName}
+                         statusSlot={reviewOnly ? (status === 'Sent for Approval' && !data.variation ? <ApprovalMark who={waitsFor} /> : <MetaChip>{data.variation ? variationLabel({ status }) : quoteStatusLabel(status)}</MetaChip>) : cs?.waiting ? <>{statusPill}<ToCountersignChip /></> : statusPill} templateName={templateName}
                          contract={contract && !reviewOnly ? { href: withFrom(`/contracts/${contract.id}`, here), title: contract.title, status: contract.status } : null}
                          amountText={data.variation ? signedMoney(amountMinor) : liveGrades && !gradePick && amount2Live !== null ? `${gradeName(liveGrades, 1)} ${money2(amountMinor)} · ${gradeName(liveGrades, 2)} ${money2(amount2Live)}` : money2(amountMinor)} lineCount={lineCount} validUntil={validUntilDate}
                          gst={{ on: gstOn, pct: quoteGstRate(countedLines(flattenItems(lines)), studio.gstPct) }}
@@ -1137,7 +1175,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
                          primarySlot={<SendButton kind={quoteSend.kind} canSend={quoteSend.canSend} hint={quoteSend.hint} status={status} onSend={quoteSend.send} variation={!!data.variation} side="up" align="right" />}
                          onEdit={openEdit} onBack={close} backLabel={backLabel(from, { leadName: lead.name, fallback: reviewOnly ? 'Back to the Dashboard' : `Back to ${lead.name}` })}
                          onMenu={onScreenMenu}
-                         menu={{ canApprove: canApproveThis, waitingApproval: status === 'Sent for Approval', deleteBlock: deleteWhy, renameBlock: lockRule /* (B14) */, viewLink: viewLinkUi.offered, tplLocked: tplLock.locked, xrayLocked: xrayLock.locked, hasTemplate: !!templateState.current, templateDeleted: !!templateState.current?.deleted, keepsTemplate: keepsItsTemplate(status), held: downloadHold }}
+                         menu={{ variation: variationRow, reviseHelp, canApprove: canApproveThis, waitingApproval: status === 'Sent for Approval', deleteBlock: deleteWhy, renameBlock: lockRule /* (B14) */, viewLink: viewLinkUi.offered, tplLocked: tplLock.locked, xrayLocked: xrayLock.locked, hasTemplate: !!templateState.current, templateDeleted: !!templateState.current?.deleted, keepsTemplate: keepsItsTemplate(status), held: downloadHold }}
                          reading={reading} onAsPrinted={() => { void flushRef.current(); router.push(withFrom(`/quotes/${quote.id}/preview?paper=1`, from)) }}
                          folds={folds} onComments={() => setCommentsView({ open: true, focus: null })} totalMinor={amountMinor} total2Minor={liveGrades && !gradePick && amount2Live !== null ? amount2Live : undefined} />
             {/* (P-02 · Q-02) Edit is the section list, every time; a landscape tablet keeps it as the left pane */}

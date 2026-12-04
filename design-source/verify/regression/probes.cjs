@@ -564,4 +564,19 @@ add('r18-w', 'uh-r18/verify-r18-w.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
 add('viz-note-walls', 'ai-visualizer/verify-viz-note-walls.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (round 18 lane V — REG-7970) a wall-colour note paints the painted walls, a timber or stone wall keeps its finish unless named; credits as before
 // (round 18, lane F — 2026-12-03, REG-7980…7986) a studio that isn't a Qanvast partner reads no "Qanvast"; a suggested to-do's day in words; the next project number; the Visualizer's example note; no Gush, no Houzz
 add('r18-f', 'uh-r18/verify-r18-f.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+add('r19-a', 'uh-r19/verify-r19-a.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (round 19 lane A — REG-8010…) the house pieces: scroll edges, end room, sheets that follow the finger, Back, snackbar swipe, finger hold, keyboard inset, sideways phone, z order
+
+// (round 19, lane B — 2026-12-03, REG-8070…8105) a variation order straight from a signed quote (Dyel's path, end to end), a declined order, the approval mark as Dane and as Sarah, the approver's touch foot, 44 targets, the bare Items ⋮, and the small ones
+add('r19-b', 'uh-r19/verify-r19-b.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (round 19, lane D — 2026-12-03, REG-8130…8189) Leads · To-dos · Meetings · Chat: the needs strip, the Overview that follows its stage, one Move stage window at every width, linked meeting lines, one popover at a time, a name as typed
+add('r19-d', 'uh-r19/verify-r19-d.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (round 19, lane E — 2026-12-03, REG-8190…8206) the shell, the bell and the Dashboard: the bell as a full-height rail panel, one approvals count, the studio menu by frequency, home doors, the Dashboard's one number per fact
+add('r19-e', 'uh-r19/verify-r19-e.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+// (round 19, lane F — 2026-12-03, REG-8250…8309) Projects, the client portal and the design apps: money said as the card says it, approvals with the one mark, the phone card and the sideways phone, ghosts that are the page, a calm timeline, the portal's snapshot named · Messages on its dock, 44 targets, the touch pick on Floorplan to 3D, a Designer's closed Payments
+add('r19-f', 'uh-r19/verify-r19-f.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+add('r19-g', 'uh-r19/verify-r19-g.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (round 19 lane G — REG-8310…8369) Settings · Templates · Finance: the Settings head, count badges, ApprovalMark, open-first Finance, the library editors' frame, Urban Home's own facts
+// (round 19, lane H2 — 2026-12-03, REG-8400…8429) wave 1's house pieces adopted across the sales, document and shell screens: one end room, tables on the scroll edges, a spent snackbar cleared, a board lifted on a 500 ms hold, the bell without the shortcuts note on touch, the quote editor's state said once, the Price book approval's Undo.
+add('r19-h1', 'uh-r19/verify-r19-h1.cjs', { args: ['$PORT', '$DB', '$L/shots'], patch: (c) => c.replace("require('./h1-overlays.cjs')", JSON.stringify(`${VERIFY}/uh-r19/h1-overlays.cjs`).replace(/^/, 'require(').concat(')')) })
+add('r19-h2', 'uh-r19/verify-r19-h2.cjs', { args: ['$PORT', '$DB', '$L/shots'] })
+add('r19-m', 'uh-r19/verify-r19-m.cjs', { args: ['$PORT', '$DB', '$L/shots'] })   // (round 19 lane M — REG-8430…8449) the mop-up: stat tile figures at one height, the Maison AI button's tuck counts a figure, Project info without Stage, Activity money as a card's, the sideways ghost's classes once, a sideways phone pins only the tab strip
 module.exports = P

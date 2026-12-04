@@ -18,6 +18,7 @@ import menuStyles from '@/components/leads/menus.module.css'
 import panel from '@/components/company/company-popover.module.css'
 import styles from './credits-card.module.css'
 import { useRailPopover } from '@/components/shell/rail-popover'
+import { RailPanelHead, railPanel } from '@/components/shell/rail-panel'
 import { leaveThen } from '@/components/company/leave-guard'   // (pending modules S16) unsaved Company / Settings edits ask before the move (REG-791)
 
 /**
@@ -41,17 +42,24 @@ export function CreditsCard({ open, anchor, placement, onClose, onBack, summary,
   gstLine: string
 }) {
   const sheet = useSheetLayout()
-  const { place } = useRailPopover({ open, anchor, onClose, sheet, align: placement === 'rail' ? 'bottom' : 'below' })   // (REG-728) the rail's popovers open one way
+  const { place } = useRailPopover({ open, anchor, onClose, sheet, align: placement === 'rail' ? 'panel' : 'below' })   // (REG-728) the rail's popovers open one way
 
   const body = <CardBody summary={summary} gstLine={gstLine} onClose={onClose} />
   if (typeof document === 'undefined') return null
   if (sheet) return <Sheet open={open} onClose={onClose} onBack={onBack} title="AI credits" label="AI credits">{<div className={styles.sheetBody}>{body}</div>}</Sheet>
+  /* (Round 19 — SH-M2, REG-8195) from the rail the card is the rail panel (full height, the 68 head, 400 wide); from the editor's chip it stays the anchored card */
+  const asPanel = placement === 'rail'
   return createPortal(
     <AnimatePresence>
       {open ? (
-        <motion.div ref={place} className={`${menuStyles.menu} ${panel.popover} ${styles.card}`} role="dialog" aria-label="AI credits" data-om-menu data-testid="credits-card"
-                    variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: 130 }}>
-          {body}
+        <motion.div ref={place} className={asPanel ? railPanel.panel : `${menuStyles.menu} ${panel.popover} ${styles.card}`} role="dialog" aria-label="AI credits" data-om-menu data-testid="credits-card"
+                    variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: 130, ...(asPanel ? { ['--rail-panel-w' as string]: '400px' } : null) }}>
+          {asPanel ? (
+            <>
+              <RailPanelHead title="AI credits" onClose={onClose} />
+              <div className={`${railPanel.body} ${styles.panelBody}`}>{body}</div>
+            </>
+          ) : body}
         </motion.div>
       ) : null}
     </AnimatePresence>,

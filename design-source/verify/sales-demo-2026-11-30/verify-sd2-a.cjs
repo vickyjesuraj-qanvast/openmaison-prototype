@@ -58,7 +58,8 @@ const putKnobs = (v) => sql(v === null ? `delete from settings where key = 'knob
     const headsOf = async (p) => (await p.locator('[role="columnheader"]').allInnerTexts()).map(norm).filter(Boolean)
     const FOLLOW = /^NEXT FOLLOW/
     // no head is cut by the screen's edge: every head ends inside the table's frame less the frozen Edit · ⋮ band (120) — read from the page, never counted
-    const cutHeads = (p) => p.evaluate(() => { const t = document.querySelector('[role="table"]'); const edge = Math.min(window.innerWidth, t.getBoundingClientRect().right) - 120
+    /* (r19 2026-12-03, a deliberate change — REG-8144: a touch tablet's row keeps the ⋮ alone) the frozen band is read from the page, not assumed 120 */
+    const cutHeads = (p) => p.evaluate(() => { const t = document.querySelector('[role="table"]'); const band = document.querySelector('[role="table"] [class*="rowActions"]'); const edge = band ? band.getBoundingClientRect().left : Math.min(window.innerWidth, t.getBoundingClientRect().right) - 120
       return [...document.querySelectorAll('[role="columnheader"]')].filter((h) => h.textContent.trim() && h.getBoundingClientRect().right > edge + 1).map((h) => h.textContent.trim()) })
     const ghostOf = async (browser, vp, who) => {   // the loader as first painted (the streamed HTML, scripts removed): the visible head cells of the tablet ghost
       const c = await ctx({ viewport: vp, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }); const g = await c.newPage(); const url = `${BASE}/leads?view=table`

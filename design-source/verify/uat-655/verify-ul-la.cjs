@@ -134,7 +134,7 @@ async function pastePicture(page, file) {
         return !!b && !!how && !!(b.compareDocumentPosition(how) & Node.DOCUMENT_POSITION_FOLLOWING)
       })
       ok(order, '…above How, When and How it went — the first thing in the log (row 369: “at the very top”)')
-      ok(/Drop a screenshot or photo/.test(await text(box)) && /read it and fill the log/.test(await text(box)), '…saying what it does', await text(box))
+      ok(/Drop a screenshot or photo/.test(await text(box)) && /read it, fill the log and keep it attached/.test(await text(box)), '…saying what it does (r19 2026-12-03, a deliberate change — REG-8137: the drop keeps the picture)', await text(box))
       ok(await desk.getByRole('button', { name: /Auto fill/i }).first().isVisible(), 'Auto fill stays in the log’s head')
       await shot(desk, '01-window-box-1440')
       await box.locator('input[type=file]').setInputFiles(F.chat)
@@ -146,8 +146,9 @@ async function pastePicture(page, file) {
       ok(/Filled from ul-la-chat\.png/.test(note) && /It was read from the picture — check it\./.test(note), 'what it filled is said — and that it came from the picture', note)
       ok(await desk.getByRole('radio', { name: 'WhatsApp' }).first().getAttribute('aria-checked') === 'true', 'the chat’s own words name WhatsApp (“online”, the bubbles)')
       ok(await desk.getByRole('radio', { name: 'Callback requested' }).first().getAttribute('aria-checked') === 'true', 'how it went: the client asked to be called back')
-      const when = (await desk.getByRole('button', { name: /^When/ }).first().textContent().catch(() => '')) ?? ''
-      ok(when.includes(`${yesterday.getDate()} ${MONTHS[yesterday.getMonth()].slice(0, 3)}`) && /6:35 PM/.test(when), 'When is the chat’s last message — yesterday, 6:35 PM, from the day chip and its time', when)
+      /* (r19 2026-12-03, a deliberate change — REG-8137: When is the read-out row, its day in the near words — "Yesterday · 6:35 PM") */
+      const when = (await desk.getByTestId('log-when').first().locator('[class*="whenValue"]').textContent().catch(() => '')) ?? ''
+      ok((/^Yesterday · /.test(when.trim()) || when.includes(`${yesterday.getDate()} ${MONTHS[yesterday.getMonth()].slice(0, 3)}`)) && /6:35 PM/.test(when), 'When is the chat’s last message — yesterday, 6:35 PM, from the day chip and its time', when)
       await shot(desk, '02-window-read-1440')
       ok(Number(one(`select count(*) from lead_files where lead_id = '${MARCUS}' and name = 'ul-la-chat.png' and deleted_at is null`)) === 1, 'the picture is kept in the lead’s Files with the log, as Auto fill keeps it')
       /* a picture with no words */
@@ -206,7 +207,7 @@ async function pastePicture(page, file) {
     // ── 390 · a log can't be in the future ───────────────────────────────────────────────────────────────────────────────────────────────
     await step('390 · the When pickers hold a log to now; the server refuses a future When', async () => {
       await desk.goto(`${BASE}/leads/${MARCUS}?move=contacted`, { waitUntil: 'networkidle' }); await settle(desk, 1200)
-      await desk.getByRole('button', { name: /^When/ }).first().click(); await settle(desk, 400)
+      await desk.getByTestId('log-when-change').first().click(); await settle(desk, 400)   // (r19 2026-12-03, a deliberate change — REG-8137) When's Change opens the picker
       const picker = desk.getByRole('dialog', { name: /When/ }).last()
       const tomorrowBtn = picker.getByRole('button', { name: dayLabel(tomorrow), exact: true })
       if (await tomorrowBtn.count()) ok(await tomorrowBtn.first().isDisabled(), 'the days after today can’t be picked')
@@ -216,7 +217,7 @@ async function pastePicture(page, file) {
         await picker.getByRole('button', { name: 'Hour' }).click(); await desk.locator('[data-om-menu] [role="option"]').filter({ hasText: /^11$/ }).first().click()
         await picker.getByRole('button', { name: 'AM or PM' }).click(); await desk.locator('[data-om-menu] [role="option"]').filter({ hasText: /^PM$/ }).first().click()
         await settle(desk, 200)
-        const v = (await desk.getByRole('button', { name: /^When/ }).first().textContent()) ?? ''
+        const v = (await desk.getByTestId('log-when').first().locator('[class*="whenValue"]').textContent()) ?? ''   // (r19 2026-12-03, a deliberate change) the read-out row
         const m = /(\d{1,2}):(\d{2}) (AM|PM)/.exec(v)
         const mins = m ? (Number(m[1]) % 12 + (m[3] === 'PM' ? 12 : 0)) * 60 + Number(m[2]) : -1
         ok(m && mins <= studioWall().getHours() * 60 + studioWall().getMinutes(), 'a time picked past now is held to now — 11 PM today reads as the time it is', v)

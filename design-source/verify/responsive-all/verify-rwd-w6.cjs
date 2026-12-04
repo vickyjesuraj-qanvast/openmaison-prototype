@@ -135,10 +135,12 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
       const { c, p } = await page(844, '/dashboard')
       /* (One Settings 2026-11-27, a deliberate change) Company's popover went (Settings is a link now): the rail's long popover is the studio menu, which holds Settings — the same rule */
       await tap(p, p.locator('[data-testid="studio-block"]'))
-      const m = await p.evaluate(() => { const e = document.querySelector('[role="menu"][aria-label="View as"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, scrolls: e.scrollHeight > e.clientHeight && /(auto|scroll)/.test(getComputedStyle(e).overflowY) } })
-      ok(!!m && m.top >= 0 && m.bottom <= 390 && m.scrolls, `844 × 390 · W5-36 the studio menu fits the screen and scrolls (${m && Math.round(m.top)}–${m && Math.round(m.bottom)}) (One Settings 2026-11-27, a deliberate change)`)
-      await p.locator('[role="menu"][aria-label="View as"] [role^="menuitem"]').last().scrollIntoViewIfNeeded()
-      const last = await p.locator('[role="menu"][aria-label="View as"] [role^="menuitem"]').last().evaluate((e) => { const r = e.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h === e || e.contains(h) })
+      /* (r19 2026-12-03, a deliberate change — REG-8033) a phone held sideways is a phone: the studio menu is its sheet ("You"), the sheet's body scrolls */
+      const SM = '[role="menu"][aria-label="View as"], [role="menu"][aria-label="You"]'
+      const m = await p.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, scrolls: [e, ...e.querySelectorAll('*')].some((x) => x.scrollHeight > x.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(x).overflowY)) } }, SM)
+      ok(!!m && m.top >= 0 && m.bottom <= 390 && m.scrolls, `844 × 390 · W5-36 the studio menu fits the screen and scrolls (${m && Math.round(m.top)}–${m && Math.round(m.bottom)}) (One Settings 2026-11-27, a deliberate change; r19 2026-12-03, a deliberate change — the phone's sheet)`)
+      await p.locator(SM).first().locator('[role^="menuitem"]').last().scrollIntoViewIfNeeded()
+      const last = await p.locator(SM).first().locator('[role^="menuitem"]').last().evaluate((e) => { const r = e.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h === e || e.contains(h) })
       ok(last, '844 × 390 · W5-36 its last row scrolls into reach and takes its own tap')
       await shot(p, '1-company-popover-844'); await c.close()
     }
@@ -197,12 +199,24 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     }
     if (TASK_TPL) {
       const { c, p } = await page(844, `/templates/tasks/${TASK_TPL}`)
-      const trigger = await seen(p, 'button', /^\s*Tags/)
+      /* (r19 2026-12-03, a deliberate change — REG-8033 · REG-8408) a phone held sideways is a phone: the template's to-dos are the phone's
+         cards, and a card's Tags live in its panel (a press on the card), as on an upright phone — the picker opens from the panel's Tags row */
+      const card = await seen(p, '[data-testid="template-step-title"]')
+      if (card) { await tap(p, card); await p.waitForTimeout(700) }
+      const trigger = card ? await seen(p, '[data-testid="template-panel-tags"]') : null
       if (trigger) {
         await tap(p, trigger)
-        const m = await p.evaluate(() => { const els = [...document.querySelectorAll('[class*="tag-picker-module__"]')].filter((e) => e.offsetParent); if (!els.length) return null; return { bottom: Math.max(...els.map((e) => e.getBoundingClientRect().bottom)), vh: innerHeight } })
-        ok(!!m && m.bottom <= m.vh, `844 × 390 · W4-24 the Tags picker's foot stays on the screen (${m && Math.round(m.bottom)} of ${m && m.vh})`)
-      } else ok(false, '844 × 390 · W4-24 the Tags trigger to open')
+        await p.waitForTimeout(500)
+        /* (r19 2026-12-03, a deliberate change — REG-8033 · REG-378) on a phone held sideways the picker is the phone's bottom sheet: its rows
+           scroll inside it, so the rule is the sheet's own box and its pinned foot ("Manage tags") on the screen — not a row's box under the fold */
+        const m = await p.evaluate(() => {
+          const sheet = [...document.querySelectorAll('[role="dialog"]')].filter((d) => d.getBoundingClientRect().height > 0).find((d) => d.getAttribute("aria-label") === "Tags" && d.querySelector("[class*=sheetBody]"))
+          if (!sheet) return null
+          const manage = [...sheet.querySelectorAll('button')].filter((b) => /Manage tags/.test(b.textContent || '') && b.getBoundingClientRect().height > 0).map((b) => b.getBoundingClientRect())
+          return { bottom: sheet.getBoundingClientRect().bottom, foot: manage.length ? Math.min(...manage.map((r) => r.bottom)) : null, vh: innerHeight }
+        })
+        ok(!!m && m.bottom <= m.vh + 1 && m.foot !== null && m.foot <= m.vh, `844 × 390 · W4-24 the Tags sheet and its foot stay on the screen (sheet ${m && Math.round(m.bottom)} · foot ${m && m.foot !== null ? Math.round(m.foot) : '—'} of ${m && m.vh}) (r19 2026-12-03, a deliberate change)`)
+      } else ok(false, '844 × 390 · W4-24 the card\'s panel and its Tags row to open (r19 2026-12-03, a deliberate change)')
       await c.close()
     }
 
@@ -232,7 +246,7 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     }
     {
       const { c, p } = await page(390, '/tasks')
-      const pill = p.locator('button[class*="scope-pill-module__"][class*="__pill"]').first()
+      const pill = p.locator('button[class*="scope-pill-module__"][class*="__pill"][aria-haspopup="menu"]').first() /* (r19 2026-12-03, a deliberate change) the needs strip's pills are scope pills without a menu — the pill is the one that opens one */
       const m = await reach(pill)
       ok(m.up && m.down, `390 · the scope pill's overlay is 44 (21 above and below its 36) — W2 · W4-20 · W5-28`, JSON.stringify(m))
       await c.close()
@@ -278,9 +292,10 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     if (TASK_TPL) {
       const { c, p } = await page(768, `/templates/tasks/${TASK_TPL}`)
       /* (the close-out round 2026-10-31, a deliberate change) C-123 · 4-17: the name is the header's — at rest the title's press, typing the field in its place; each 44 under a finger */
-      const rest = await p.getByTestId('title-field').first().evaluate((e) => e.getBoundingClientRect().height).catch(() => 0)
-      await p.getByTestId('title-field').first().tap().catch(() => {}); await p.waitForTimeout(300)
-      const h = await p.locator('input[class*="contract-editor-module__"][class*="__titleInput"]').first().evaluate((e) => e.getBoundingClientRect().height).catch(() => 0)
+      /* (r19 2026-12-03, a deliberate change — REG-8364) the library editors take the quote template editor's frame: the name is typed in place, one field (`library-name`) */
+      const rest = await p.getByTestId('library-name').first().evaluate((e) => e.getBoundingClientRect().height).catch(() => 0)
+      await p.getByTestId('library-name').first().tap().catch(() => {}); await p.waitForTimeout(300)
+      const h = await p.getByTestId('library-name').first().evaluate((e) => e.getBoundingClientRect().height).catch(() => 0)
       ok(rest >= 44 && h >= 44, `768 · W4-29 the library editor's name stands ${Math.round(rest)} under a finger, its field ${Math.round(h)} while typing`)   // (the close-out round 2026-10-31, a deliberate change)
       await p.keyboard.press('Escape').catch(() => {})
       await c.close()
@@ -537,9 +552,9 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
       const { c, p } = await page(1440, `/leads/${LEAD}`)
       /* (the Projects polish 2026-11-26, a deliberate change) the strip's foot is the Maison AI button's clearance at every width now (quick-links
          .aside: `--fab-clearance`) — its last link ends above the button; 1440 × 1024 looks as before (the links end well above it) */
-      const pb = await p.evaluate(() => { const a = document.querySelector('[class*="quick-links-module__"][class*="__aside"]'); if (!a) return null; const probe = document.createElement('div'); probe.style.height = 'var(--fab-clearance)'; a.appendChild(probe); const clr = getComputedStyle(probe).height; probe.remove(); return { pb: getComputedStyle(a).paddingBottom, clr } })
-      ok(!!pb && pb.pb === pb.clr, `1440 · the quick-links strip's foot is the Maison AI button's clearance (${pb && pb.pb} = ${pb && pb.clr})`)
-      const pill = await p.evaluate(() => { const e = document.querySelector('button[class*="scope-pill-module__"]'); return e ? getComputedStyle(e, '::after').content : 'none' })
+      const pb = await p.evaluate(() => { const a = document.querySelector('[class*="quick-links-module__"][class*="__aside"]'); if (!a) return null; const probe = document.createElement('div'); probe.style.height = 'var(--om-page-end)'; a.appendChild(probe); const clr = getComputedStyle(probe).height; probe.remove(); return { pb: getComputedStyle(a).paddingBottom, clr } })
+      ok(!!pb && pb.pb === pb.clr, `1440 · the quick-links strip's foot is the page's one end clearance, --om-page-end (${pb && pb.pb} = ${pb && pb.clr}) (r19 2026-12-03, a deliberate change — REG-8010…: --fab-clearance gave way to --om-page-end)`)
+      const pill = await p.evaluate(() => { const e = document.querySelector('button[class*="scope-pill-module__"][aria-haspopup="menu"]'); return e ? getComputedStyle(e, '::after').content : 'none' }) /* (r19 2026-12-03, a deliberate change) the needs strip's pills are scope pills without a menu — the pill is the one that opens one */
       ok(pill === 'none' || pill === 'normal', '1440 · a mouse meets no touch overlay on the scope pill')
       await c.close()
     }

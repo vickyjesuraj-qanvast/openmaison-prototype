@@ -2,13 +2,9 @@
    rail 160 + "Filter content" 440) with the Sort · Date · Status panes (no Due pane); REG-178. (REG-729) The shell is the shared one
    (components/om/filters-modal.module.css, one for the four Filters modals); the Date chips are the house chip group (REG-614), as the
    Quotes twin's. What stays here is this modal's touch rule, the Quotes twin's. */
-.overlay { composes: overlay from '../../om/filters-modal.module.css'; }
-.panel { composes: panel from '../../om/filters-modal.module.css'; }
-.body { composes: body from '../../om/filters-modal.module.css'; }
 .rail { composes: rail from '../../om/filters-modal.module.css'; }
 .tab { composes: tab from '../../om/filters-modal.module.css'; }
 .tabDot { composes: tabDot from '../../om/filters-modal.module.css'; }
-.content { composes: content from '../../om/filters-modal.module.css'; }
 .sectionTitle { composes: sectionTitle from '../../om/filters-modal.module.css'; }
 .list { composes: list from '../../om/filters-modal.module.css'; }   /* Status (quotes 910:36518, V g8) */
 .sortRow { composes: sortRow from '../../om/filters-modal.module.css'; }   /* Sort (quotes 910:36380) */
@@ -34,5 +30,5 @@
 
 /* (Contracts on the move, C4 — A-12 · P-13; the Quotes Filters' K4 — A-21) The phone's one scrolling sheet: the groups 20 apart on the sheets'
    16 gutter, each a title over its chips (the house Chips grow to 44 on touch); the Custom dates stack under their chips. */
-.sheetBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--om-spacing-5); padding: var(--om-spacing-4); }
+.sheetBody { display: flex; flex-direction: column; gap: var(--om-spacing-5); padding: var(--om-spacing-4); }
 .sheetGroup { display: flex; flex-direction: column; gap: var(--om-spacing-3); }

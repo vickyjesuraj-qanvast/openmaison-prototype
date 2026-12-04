@@ -25,7 +25,7 @@
   border-radius: var(--om-radius-1); color: var(--om-color-on-surface-default);
   transition: background-color var(--motion-hover);
 }
-.row:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .row:hover { background: var(--om-color-hover-04p); } }
 .row:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
 .row[data-on] { background: var(--om-color-primary-variant); }
 .row[data-on] .label, .row[data-on] .glyph { color: var(--om-color-on-primary-variant); }

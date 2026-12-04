@@ -2,10 +2,10 @@
 
 import { requirePlan } from '@/lib/credits/plan-gate'
 import { randomUUID } from 'node:crypto'
-import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
-import { priceBookChanges, priceBookItems, priceBookSections, quoteItems, quotes, type PriceBookItem, type PriceBookSection } from '@/lib/db/schema'
+import { notifications, priceBookChanges, priceBookItems, priceBookSections, quoteItems, quotes, type PriceBookItem, type PriceBookSection } from '@/lib/db/schema'
 import { cleanLink, cleanSectionTags, htmlToPlain, isItemKind, parseSavedSection, UNITS, type SavedSection } from '@/lib/quotes/items-model'
 import { cleanRichHtml, cleanSectionHtml } from '@/lib/rich-html'   // (S44Q, triage §12.1) a section's every line through the allowlist too
 import { isKnownPropertyType } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
@@ -516,6 +516,22 @@ export async function approvePriceBookItem(id: string): Promise<void | Refusal> 
   await joinSub({ ...cur, status: 'live' })   // (sub-categories 2026-11-04) the proposal's new sub-category joins its trade's list now
   const { notify } = await import('@/lib/notifications/emit')
   if (cur.createdBy) await notify('price_book_answered', [cur.createdBy], { title: `${await nameOf(v.id)} approved “${cur.name}” — it’s in the Price book for the studio`, href: `/company/price-book?open=${encodeURIComponent(cur.id)}`, actorId: v.id })   // (UX audit V11) the item itself
+  touch()
+}
+/** (Round 19, the audit's SH-14 — REG-8414) The approval's Undo, on the bell row and the Dashboard row: the item waits for approval again —
+    its review stamp off, the `approved` line out of its history, and the “it’s in the Price book” note the proposer was sent taken back. Only an item
+    still live from that approval; once anyone has changed it since, there is nothing to undo. */
+export async function undoPriceBookApproval(id: string): Promise<void | Refusal> {
+  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
+  const { block } = await runner(); if (block) return refuse(block)
+  const [cur] = await db.select().from(priceBookItems).where(eq(priceBookItems.id, typeof id === 'string' ? id : ''))
+  if (!cur || cur.status !== 'live' || cur.deletedAt || !cur.reviewedAt) return refuse('Nothing to undo')
+  const [last] = await db.select().from(priceBookChanges).where(eq(priceBookChanges.itemId, cur.id)).orderBy(desc(priceBookChanges.at)).limit(1)
+  if (!last || last.kind !== 'approved') return refuse('The item has changed since — nothing to undo')   // an edit after the approval is a newer line
+  const now = new Date()
+  await db.update(priceBookItems).set({ status: 'proposed', reviewedBy: null, reviewedAt: null, reviewNote: null, updatedAt: now }).where(eq(priceBookItems.id, cur.id))
+  await db.delete(priceBookChanges).where(eq(priceBookChanges.id, last.id))
+  if (cur.createdBy) await db.delete(notifications).where(and(eq(notifications.memberId, cur.createdBy), eq(notifications.kind, 'price_book_answered'), gte(notifications.createdAt, cur.reviewedAt)))
   touch()
 }
 export async function sendBackPriceBookItem(id: string, note: string): Promise<void | Refusal> {

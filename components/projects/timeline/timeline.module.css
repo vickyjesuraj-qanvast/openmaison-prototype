@@ -30,7 +30,7 @@
 /* the project's name and its line: the press that opens the project — the whole cell, ink, never purple */
 .openProject { display: flex; flex-direction: column; justify-content: center; gap: 2px; flex: 1; min-width: 0; padding: var(--om-spacing-2) var(--om-spacing-4); border-radius: var(--om-radius-1); color: var(--om-color-on-surface-default); }
 .openProject:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
-.openProject:hover .projName { text-decoration: underline; text-underline-offset: 2px; }
+@media (hover: hover) { .openProject:hover .projName { text-decoration: underline; text-underline-offset: 2px; } }
 .projName { font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .projLine { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }   /* whole: "· On hold" never cut at a tablet's 208 */
 
@@ -96,3 +96,5 @@
 .ghostRowText { grid-column: 4 / 7; grid-row: 2 / 5; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .head .ghostRowText { grid-column: 2 / 7; }
 .ghostLines { display: flex; flex-direction: column; }
+/* (round 19, lane M — ST-21) a phone held sideways: the header scrolls away, the ruler pins at the top */
+@media screen and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) { .rowsRuler.rowsRuler { top: 0; } }

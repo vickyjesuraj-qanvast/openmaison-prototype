@@ -39,6 +39,7 @@ import styles from './insights-view.module.css'
 import { GateNotice } from '@/components/shell/access-gate'   // (the consistency round 2026-11-25 — REG-6381) one gate look
 import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 import { sourceWords } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) the source in a non-partner studio's words
+import { useScrollEdgesRef } from '@/components/om/scroll-edges'   // (round 19, F-1) the one edges hook
 
 /*
  * (REG-611, parity Q-24 · R-01) Leads › Insights — 1.0's Performance view, no mock: built on 2.0's own pieces as the owner asked
@@ -318,6 +319,7 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
 function MembersTable({ rows, columns, onReorder }: { rows: MemberRow[]; columns: readonly TableColumn[]; onReorder: (keys: string[]) => void }) {
   const colWidths = useColumnWidths('insights-members')
   const tracks = gridTemplateFor(columns, colWidths)
+  const edgesRef = useScrollEdgesRef({ axis: 'x' })   // (round 19, F-1)
   const headRow = useRef<HTMLDivElement>(null)
   const L0 = useColumnLayout(columns, headRow)
   const D = useColumnDrag(columns, onReorder)
@@ -342,8 +344,7 @@ function MembersTable({ rows, columns, onReorder }: { rows: MemberRow[]; columns
     }
   }
   return (
-    <div className={styles.card} role="table" data-drag-root="" aria-label="By member" data-testid="insights-members" data-cols="insights-members" style={{ '--tracks': tracks } as React.CSSProperties}
-         onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0)}>
+    <div className={styles.card} role="table" data-drag-root="" aria-label="By member" data-testid="insights-members" data-cols="insights-members" ref={edgesRef} style={{ '--tracks': tracks } as React.CSSProperties}>
       <div ref={headRow} className={styles.head} role="row">
         {columns.map((c) => (
           <div key={c.key} className={`${styles.hCell} ${c.pinned ? styles.pin : ''}`} role="columnheader" data-col={c.key} data-pin-edge={L.edge(c.key) || undefined} style={L.style(c.key)} {...D.head(c.key)}>

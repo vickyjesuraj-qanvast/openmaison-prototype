@@ -97,7 +97,7 @@ export function ProjectsGhost({ divider }: { /** (round 9 2026-11-24 — lane PL
             {/* (parity P-30) the house row, as the page — (round 6 2026-11-22, Q11) nothing but the tiles inside it: the comment that sat on the
                 opening tag's line left its spaces as a sixth child, so the ghost laid five tiles in six columns; and the fifth tile only for whoever
                 the page shows it to (`VALUE_SHAPE_KEY`), so four stand as wide as the page's four */}
-            <StatTiles className={`${styles.tiles} ${sk.notMobile}`}>
+            <StatTiles className={`${styles.tiles} ${sk.notMobile} ${sk.sideHide}`}>
               {TILE_LABELS.map((l, i) => (
                 <div key={l} className={tile.tile} data-wrap="">
                   <Words className={tile.label}>{l}</Words>
@@ -109,13 +109,13 @@ export function ProjectsGhost({ divider }: { /** (round 9 2026-11-24 — lane PL
             </StatTiles>
             <div className={toolbar.bar}>
               <span className={toolbar.left}><Slot kind="pill" w={pillWidth()} /></span>   {/* (round 9, P16) "All projects · n" */}
-              <span className={toolbar.right}>{/* (parity Q-08) the 280 box from 768 up — 44 on a touch pointer, as the page's — the glyph on a phone */}<Slot kind="fieldS" w={280} className={sk.notMobile} /><Slot kind="icon" className={sk.mobileOnly} /><Slot kind="icon" />{workload || timeline ? null : <Slot kind="icon" desk />}<span className={`${toolbar.viewWrap} ${sk.notMobile}`}><Slot kind="btn" w={views ? 106 : 71} /></span></span>   {/* (the consistency round 2026-11-25 — A3-22, REG-6363) the switch in the page's own box: where the row can't hold it (a phone, the pill with its count) it takes the next line at the right, as the page's */}   {/* (round 6 2026-11-22) the view switch for everyone: Table · Timeline (· Workload), 36 a segment */}
+              <span className={toolbar.right}>{/* (parity Q-08) the 280 box from 768 up — 44 on a touch pointer, as the page's — the glyph on a phone */}<Slot kind="fieldS" w={280} className={sk.notMobile} /><Slot kind="icon" className={sk.mobileOnly} /><Slot kind="icon" />{workload || timeline ? null : <Slot kind="icon" desk />}<span className={`${toolbar.viewWrap} ${sk.notMobile}`}><Slot kind="btn" w={92} /></span></span>   {/* (the consistency round 2026-11-25 — A3-22, REG-6363) the switch in the page's own box: where the row can't hold it (a phone, the pill with its count) it takes the next line at the right, as the page's */}   {/* (round 6 2026-11-22) the view switch for everyone: Table · Timeline (· Workload), 36 a segment */}
             </div>
             {/* (the restore 2026-10-31) under the pill, where the page draws it — (Projects on the move 2026-11-02, P-11) one row of 44 chips */}
-            <div className={`${styles.phoneTiles} ${sk.mobileOnly}`}><span className={styles.phoneView}><Slot kind="btn" w={views ? 106 : 71} /></span><span className={styles.phoneChipGhost}>{[172, 152, 148].map((w, i) => <Bone key={i} w={w} h={44} r="var(--om-radius-1)" />)}</span></div>
+            <div className={`${styles.phoneTiles} ${sk.mobileOnly} ${sk.sideOnly}`}><span className={styles.phoneView}><Slot kind="btn" w={92} /></span><span className={styles.phoneChipGhost}>{[172, 152, 148].map((w, i) => <Bone key={i} w={w} h={44} r="var(--om-radius-1)" />)}</span></div>
             {timeline ? <TimelineGhost /> : contractors ? <ContractorsGhost chips={insights} bySite={bySite} /> : workload ? <WorkloadGhost lead={insights} /> : (
               <>
-                <GhostTable head={56} row={64} rows={6} className={`${sk.notMobile} ${styles.deskTableGhost}`} groupBefore={ghostDivider} cols={[
+                <GhostTable head={56} row={64} rows={6} className={`${sk.notMobile} ${styles.deskTableGhost} ${sk.sideHide}`} groupBefore={ghostDivider} cols={[
                   /* (parity P-22) the page's 40 track and its first column's 12 (REG-820): the kit pads 16, so the track gives the 4 back — the name lands at 52 */
                   /* (the consistency round 2026-11-25 — A4-06, REG-6340) at rest a desk draws no tick box (they wait for the pointer): the room is kept */
                   { basis: 36, head: null, cell: { node: <Slot kind="check" className={core.ghostRest} /> } },
@@ -153,7 +153,7 @@ export function ProjectsGhost({ divider }: { /** (round 9 2026-11-24 — lane PL
                 ]} />
                 {/* (parity P-26) the phone's cards, in the project card's own classes (project-cards.module.css → the lead card's): the name and
                     its age and ⋮, the phone · client · property line, the number and dates, a rule, then the members and the stage tag */}
-                <div className={`${cardStyles.list} ${sk.mobileOnly}`}>
+                <div className={`${cardStyles.list} ${sk.mobileOnly} ${sk.sideOnly}`}>
                   {CARD_NAME_W.map((w, i) => (
                     <Fragment key={i}>
                     {line && line.at === i ? <Words as="p" className={leadCards.divider}>{line.label}</Words> : null}

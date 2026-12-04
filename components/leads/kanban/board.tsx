@@ -13,7 +13,7 @@ import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
 import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5008)
-import { displayDayNear, isOverdue, moneySGD, phoneLocal } from '@/lib/format'
+import { displayDayNear, isOverdue, moneyCard, phoneLocal } from '@/lib/format'
 import { StageChip } from '@/components/leads/stage-chip'   // (Vicky's fixes 2026-11-26, F4) the one stage chip
 import { StagePill } from '@/components/leads/lead-cards'
 import { EDGE_ZONE, edgeStep, useLiftDrag } from '@/components/om/use-lift-drag'
@@ -51,11 +51,13 @@ const avatarSlotsFor = (width: number) => (width <= 0 ? FOOT_SLOTS : Math.max(1,
 
 function KanbanCard({
   lead, now, query, unseen = false, onKebabDelete, onKebabReturn, onAssign, onDragToStage, boardRef, onNameClick, onTaskClick, pendingDrop, canDrop, onDropBlocked, canDelete = true, onOpenProject,
-  touch = false, stageOpen = false, onStageClick, nextMove,
+  touch = false, stageOpen = false, onStageClick, nextMove, picking = false,
 }: {
   /** (Leads on the move, L3 — P-06 · A-15) A touch tablet: drag gives way to the pan there (REG-379), so the card carries its stage pill and its
    *  ⋮ leads with the next move — the board moves a lead again, one press further. */
   touch?: boolean
+  /** (round 19 · LD-19) one of this card's pickers (Assign · To-dos) is open — its tools stay shown, as a table row's `data-picking` does */
+  picking?: boolean
   stageOpen?: boolean
   onStageClick?: (lead: LeadRow, anchor: HTMLElement) => void
   nextMove?: (lead: LeadRow) => NextMove | null
@@ -141,7 +143,7 @@ function KanbanCard({
   }
   const drag = useLiftDrag<string>({
     canStart: (e) => {
-      if (e.button !== 0) return false
+      if (e.button !== 0) return false   // (round 19 · CODE-09 · 11) a finger reaches the hook, which lifts it only on a 500 ms hold — a pan stays the board's scroll; a press on a control below never lifts
       const control = (e.target as HTMLElement).closest('button, input, [role="menu"]')
       return !control || control.hasAttribute('data-drag-ok')   // kebab / Assign / menus don't lift the card; the task box does (a still click opens tasks)
     },
@@ -189,6 +191,7 @@ function KanbanCard({
       data-kb-row data-kb-id={lead.id} data-kb-href={`/leads/${lead.id}`}
       data-lifted={drag.lifted !== null || undefined}
       data-unseen={unseen || undefined}
+      data-picking={picking || undefined}
       transition={spring.settle}
       {...drag.press(lead.id)}
     >
@@ -232,7 +235,7 @@ function KanbanCard({
       {/* (the calm UI build 2026-10-27 — 2-35 · T-08) the meta line skips what is empty — a "--" inside the sentence read as a glitch */}
       <div className={styles.cardMeta}>
         <span>{hitPhone(phoneLocal(lead.phone))}</span>   {/* (leads on the move, A-16 · REG-456) grouped, "9665 2018", as the table and the cards print it */}
-        {lead.budgetMinor > 0 ? <><span>·</span><span>{hit(moneySGD(lead.budgetMinor))}</span></> : null}   {/* (UX audit L8) no budget known: nothing */}
+        {lead.budgetMinor > 0 ? <><span>·</span><span>{hit(moneyCard(lead.budgetMinor))}</span></> : null}   {/* (UX audit L8) no budget known: nothing */}
         <span>·</span><span>{hit(sourceWords(lead.source))}</span>
         {lead.stage === 'On Hold' && lead.onHoldFollowUp ? <><span>·</span><span>On hold till: {hit(displayDayNear(new Date(lead.onHoldFollowUp), now))}</span>   {/* (the consistency round 2026-11-25, R1) "Fri 11 Dec" — no comma, no this year's year */}</> : null}
         {/* (UX audit L3) how long the lead has sat in this column */}
@@ -251,7 +254,7 @@ function KanbanCard({
       ) : (
         /* Same affordance as the table's TASKS cell (REG-44 → REG-90): a task-less lead can still receive tasks from the board — (the restore
            2026-10-31 — R-31) at rest again — (the consistency round 2026-11-25 — R10, REG-6356) the table's and the card's one name, "+ New to-do" */
-        <button type="button" className={styles.assignLink} aria-label={`New ${wordsFor('todo').one} for ${lead.name}`}
+        <button type="button" className={`${styles.assignLink} ${styles.restTool}`} aria-label={`New ${wordsFor('todo').one} for ${lead.name}`}
                 onClick={(e) => onTaskClick(lead, e.currentTarget)}>
           <Icon name="add" size={20} />
           {`New ${wordsFor('todo').one}`}
@@ -269,9 +272,11 @@ function KanbanCard({
         ) : null}
         {/* (the calm UI build — 2-06) one look for "assign": the grey person-plus — alone on a lead with no member, (the restore — R-32) at rest beside the avatars */}
         {lead.assignees.length === 0 ? (
+          <span className={styles.restTool}>
           <Tooltip label="Assign members">
             <IconButton icon="person_add" variant="primary" label={`Assign members to ${lead.name}`} size={24} onClick={(e) => onAssign(lead, e.currentTarget)} />
           </Tooltip>
+          </span>
         ) : (
           <>
             {shownAssignees.map((m) => (
@@ -279,10 +284,12 @@ function KanbanCard({
             ))}
             {/* Assignees the measured foot cannot hold: the table's "+n" box (table.tsx / REG-195). */}
             {restAssignees > 0 ? <span className={styles.plusBox}>+{restAssignees}</span> : null}
+            <span className={styles.restTool}>
             <Tooltip label="Assign members">
               <IconButton icon="person_add" variant="primary" label={`Assign members to ${lead.name}`} size={24}
                           onClick={(e) => onAssign(lead, e.currentTarget)} />
             </Tooltip>
+            </span>
           </>
         )}
       </div>
@@ -292,10 +299,12 @@ function KanbanCard({
 
 export function KanbanBoard({
   rows, query, now, unseenIds, stageScope = null, filtering = false, onClearSearch, onKebabDelete, onKebabReturn, onAssign, onDragToStage, onNameClick, onTaskClick, pendingDrop = null, canDrop, onDropBlocked, canDelete = true, onOpenProject,
-  openStageId = null, onStageClick, nextMove,
+  openStageId = null, onStageClick, nextMove, pickingId = null,
 }: {
   /** (Leads on the move, P-06 · A-15) a touch tablet's stage pill on each card: the open one, its press, the next move for the ⋮ */
   openStageId?: string | null
+  /** (round 19 · LD-19) the lead whose Assign or To-dos popover is open — its card keeps its tools shown */
+  pickingId?: string | null
   onStageClick?: (lead: LeadRow, anchor: HTMLElement) => void
   nextMove?: (lead: LeadRow) => NextMove | null
   rows: LeadRow[]
@@ -382,7 +391,7 @@ export function KanbanBoard({
                                     onKebabDelete={onKebabDelete} onKebabReturn={onKebabReturn} onAssign={onAssign}
                                     onDragToStage={onDragToStage} onNameClick={onNameClick} onTaskClick={onTaskClick} pendingDrop={pendingDrop}
                                     canDrop={canDrop} onDropBlocked={onDropBlocked} canDelete={canDelete} onOpenProject={onOpenProject}
-                                    touch={touch} stageOpen={openStageId === lead.id} onStageClick={onStageClick} nextMove={nextMove} />
+                                    touch={touch} picking={pickingId === lead.id} stageOpen={openStageId === lead.id} onStageClick={onStageClick} nextMove={nextMove} />
                       ))}
                     </AnimatePresence>
                     {leads.length === 0 ? (

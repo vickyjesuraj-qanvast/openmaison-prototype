@@ -16,6 +16,7 @@ import { ArticleCardView, Cover, articleWhen, eyebrowOf, whenOf } from './cards'
 import { ArticleGhost } from './article-ghost'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from './article.module.css'
+import { scrollBehavior } from '@/lib/motion'
 
 /**
  * (pending modules S25 — 1.0's /tools/market-insights/[id]) An article: the L2 header (Market Insights / its title; Back returns where it was
@@ -23,7 +24,7 @@ import styles from './article.module.css'
  * sample note for the demo's own articles, its cover and its body (sections, quotes, tables, pictures and charts), its tags (each opens
  * Market Insights searched by it — 1.0 printed them only), and more articles to read next. Nothing to press but links: an article is read.
  */
-export function ArticlePage({ data, from }: { data: ArticleData; from?: string }) {
+export function ArticlePage({ data, from, now }: { data: ArticleData; from?: string; now: number }) {
   const a = data.article
   const here = useHere(`/market-insights/${a.id}`)
   const back = from ?? '/market-insights'
@@ -36,8 +37,8 @@ export function ArticlePage({ data, from }: { data: ArticleData; from?: string }
   /* (S10's rule) Maison AI answers from the article itself: what it covers (each section a row that scrolls to it), and what to read next */
   const suggestions: MaisonSuggestion[] = [
     { label: 'What does this article cover?', answer: { title: a.title, text: a.excerpt ?? undefined,
-        rows: sections.map((s) => ({ id: s.id, label: s.text, run: () => document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })) } },
-    ...(data.more.length ? [{ label: 'What should I read next?', answer: { title: 'Read next', rows: data.more.map((m) => ({ id: m.id, label: m.title, meta: `${eyebrowOf(m)} · ${whenOf(m)}`, href: withFrom(`/market-insights/${m.id}`, back) })) } }] : []),
+        rows: sections.map((s) => ({ id: s.id, label: s.text, run: () => document.getElementById(s.id)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }) })) } },
+    ...(data.more.length ? [{ label: 'What should I read next?', answer: { title: 'Read next', rows: data.more.map((m) => ({ id: m.id, label: m.title, meta: `${eyebrowOf(m)} · ${whenOf(m, now)}`, href: withFrom(`/market-insights/${m.id}`, back) })) } }] : []),
     ...(a.tags[0] ? [{ label: `More about ${a.tags[0]}`, answer: { title: `Articles about ${a.tags[0]}`, text: 'Market Insights, searched for this tag.', link: { label: `Search “${a.tags[0]}”`, href: tagHref(a.tags[0]) } } }] : []),
   ]
   useMaisonAi(suggestions)
@@ -58,7 +59,7 @@ export function ArticlePage({ data, from }: { data: ArticleData; from?: string }
                 <Avatar name={a.author} color="var(--om-color-primary-default)" size={36} tooltip={false} />
                 <span className={styles.bylineText}>
                   <span className={styles.author}>{a.author}</span>
-                  <span className={styles.when} data-testid="insight-article-when">{articleWhen(a)}</span>
+                  <span className={styles.when} data-testid="insight-article-when">{articleWhen(a, now)}</span>
                 </span>
               </div>
             </header>
@@ -76,7 +77,7 @@ export function ArticlePage({ data, from }: { data: ArticleData; from?: string }
             <section className={styles.more} aria-labelledby="insight-more" data-testid="insight-more">
               <h2 id="insight-more" className={styles.moreTitle}>More from Market Insights</h2>
               <div className={styles.moreGrid} role="list" aria-label="More articles" data-kb-list="article">
-                {data.more.map((m) => <ArticleCardView key={m.id} a={m} here={back} />)}
+                {data.more.map((m) => <ArticleCardView key={m.id} a={m} here={back} now={now} />)}
               </div>
             </section>
           ) : null}

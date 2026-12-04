@@ -24,7 +24,7 @@
   border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); background: var(--om-color-surface-default);
   font: inherit; color: inherit; text-align: left; cursor: pointer; transition: background-color var(--motion-hover), border-color var(--motion-hover);
 }
-.sample:hover { background: var(--om-color-hover-04p); border-color: var(--om-color-on-surface-border); }
+@media (hover: hover) { .sample:hover { background: var(--om-color-hover-04p); border-color: var(--om-color-on-surface-border); } }
 .sample:focus-visible { outline: 2px solid var(--om-color-primary-default); outline-offset: 2px; }
 .sample:disabled { cursor: default; opacity: .6; }
 .sample img { width: 132px; height: 88px; flex-shrink: 0; object-fit: cover; border-radius: var(--om-radius-1); }

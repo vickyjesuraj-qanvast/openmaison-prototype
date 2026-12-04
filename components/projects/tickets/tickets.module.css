@@ -30,7 +30,7 @@
 .card { composes: card from '../../leads/detail/card.module.css'; display: grid; grid-template-columns: 1fr auto; gap: var(--om-spacing-1) var(--om-spacing-4);
   padding: var(--om-spacing-4) var(--om-spacing-5); text-align: left; cursor: pointer; font: inherit; color: inherit; width: 100%; border: 0;
   transition: box-shadow var(--motion-hover), background-color var(--motion-hover); scroll-margin-block: 120px; }
-.card:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .card:hover { background: var(--om-color-hover-04p); } }
 .card:focus-visible { outline: 2px solid var(--om-color-primary-default); outline-offset: 2px; }
 .card[data-turn='studio'] { box-shadow: inset 3px 0 0 var(--om-color-primary-default), inset 0 0 0 var(--om-border-1) var(--om-color-surface-variant); }
 .head { display: flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; flex-wrap: wrap; }

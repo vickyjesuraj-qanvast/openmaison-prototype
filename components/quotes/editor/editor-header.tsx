@@ -8,6 +8,7 @@ import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { MetaChip } from '@/components/om/meta-chip'
+import { approvalTone } from '@/components/om/approval-mark'   // (Round 19, ASK-C — REG-8000)
 import { Tooltip } from '@/components/om/tooltip'
 import { Crumbs } from '@/components/om/crumbs'
 import { PROJECT_TABS } from '@/lib/projects/tabs'
@@ -27,6 +28,8 @@ import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Inte
 export type HeaderMenuAction = 'rename' | 'duplicate' | 'revise' | 'template' | 'editTemplate' | 'xray' | 'contract' | 'pdf' | 'export' | 'print' | 'history' | 'delete' | 'preview' | 'comments' | 'confirmLink' | 'viewLink'
   /* (Yash's designs 2026-11-05) B15 — the Preview in its own window · B2 — Archive */
   | 'popout' | 'archive'
+  /* (Round 19, ASK-E — REG-8070) a variation order straight from a signed or confirmed quote */
+  | 'variation'
 export type { SendKind, SendMode }
 
 /**
@@ -44,12 +47,18 @@ function voCrumb(projectId: string, from: string | undefined): { label: string; 
 }
 
 export function EditorHeader({
-  lead, quoteId, title, number, version, status, siblings, savedLabel, saveState = null, saveWords = null, renameBlock = null, canSend, sendHint, sendQuiet = false, statusSlot,
+  lead, quoteId, title, number, version, status, siblings, declined = false, variationRow = null, reviseHelp = null, savedLabel, saveState = null, saveWords = null, renameBlock = null, canSend, sendHint, sendQuiet = false, statusSlot,
   onSwitch, onSend, onMenu, onClose, clientViewOn = false, onClientView, sendKind = 'approval', contract = null, contractHref, deleteBlock = null, variation = null, from, viewLink = null, editTemplate = false, downloadHold = null, review = false,
 }: {
   /** (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) The viewer reads this quote only because it waits on their answer: no crumb opens its lead, no quote to switch to,
       no status to change, no Send; the ⋮ keeps only what reads (Preview, the print, Version history). The bar under the tabs holds Approve · Request changes. */
   review?: boolean
+  /** (Round 19, DOC-01 — REG-8081) A variation order the client declined on its link: the tag and the pill say Declined, not With client */
+  declined?: boolean
+  /** (Round 19, ASK-E — REG-8070) The ⋮'s *Variation order* row under Revise, on a signed or confirmed quote the viewer may start one from — with its help line */
+  variationRow?: { help: string } | null
+  /** (Round 19, ASK-E) Revise's help line beside it ("Reopens the whole quote; Benjamin signs it again.") */
+  reviseHelp?: string | null
   /** (the calm UI build, 4-10) the quote prints through a template of its own that still exists — the ⋮ offers Edit template */
   editTemplate?: boolean
   /** (pending modules S02) The kebab's *Share a view-only link* — offered on a quote (not a variation order); `block` greys it with the rule in the row. */
@@ -106,13 +115,14 @@ export function EditorHeader({
   const sheet = useSheetLayout()   // ≤767 the switch list is a bottom sheet with its own heading
   /* (Dane UAT 6.03, t-6.03) The ▾ lists the lead's OTHER quotes — beside the "Version 1" chip, a list with no heading read as versions (renaming
      changes only the title). It says whose quotes they are on every width: the sheet's heading on a phone, the house group title elsewhere. */
-  const switchHeading = variation ? `${possessive(variation.projectName)} variation orders` : `${possessive(lead.name)} quotes`
+  const switchHeading = variation ? `${possessive(variation.projectName ?? lead.name)} variation orders` : `${possessive(lead.name)} quotes`
   const pick = (fn: () => void) => () => { setMenu(null); fn() }
   return (
     <header className={styles.header}>
       {/* (REG-455, owner 2026-09-16) The mock's arrow_back is gone: the header opens on the crumb, and the close X is the way out. */}
       <div className={styles.titleBlock}>
-        <Crumbs className={styles.crumb} items={review ? (variation ? [{ label: 'Projects' }, { label: variation.projectName }, { label: 'Variation orders' }] : [{ label: 'Leads' }, { label: lead.name }, { label: 'Quotes' }]) : variation ? [{ label: 'Projects', href: '/projects' }, { label: variation.projectName, href: `/projects/${variation.projectId}` }, voCrumb(variation.projectId, from)]
+        <Crumbs className={styles.crumb} items={review ? (variation?.projectName ? [{ label: 'Projects' }, { label: variation.projectName }, { label: 'Variation orders' }] : [{ label: 'Leads' }, { label: lead.name }, { label: variation ? 'Variation order' : 'Quotes' }]) : variation?.projectId && variation.projectName ? [{ label: 'Projects', href: '/projects' }, { label: variation.projectName, href: `/projects/${variation.projectId}` }, voCrumb(variation.projectId, from)]
+          : variation ? [{ label: 'Leads', href: '/leads' }, { label: lead.name, href: `/leads/${lead.id}` }, { label: 'Quotes', href: `/leads/${lead.id}/quotes` }, { label: 'Variation order' }]   /* (Round 19, ASK-E) no project yet: the lead's Quotes tab holds it */
           : [{ label: 'Leads', href: '/leads' }, { label: lead.name, href: `/leads/${lead.id}` }, { label: 'Quotes', href: `/leads/${lead.id}/quotes` }]} />   {/* (REG-536 · Projects round 5) */}
         <div className={styles.titleRow}>
           {review ? <span className={styles.staticTitle} data-testid="quote-title-static"><h1 className={styles.title}>{title || number}</h1></span> : <span className={styles.anchor}>
@@ -139,7 +149,8 @@ export function EditorHeader({
           <div className={styles.chips}>
             <span className={styles.sub} data-testid="quote-header-sub">{variation ? 'Variation order · ' : ''}{number}{usesRNames(number, version) ? '' : ` · v${version}`}</span>   {/* (UAT round 2026-11-01, wave A — item 5) a number that carries R2 says the version itself */}
             {/* (the restore 2026-10-31, R-185) the state as a tag in the title row again, beside the pill (fix-D, D-24: a variation order in the Money tab's words) */}
-            <MetaChip>{variation ? variationLabel({ status }) : quoteStatusLabel(status)}</MetaChip>
+            {/* (Round 19, ASK-C — REG-8076) waiting for approval takes the house's mark, never a grey tag; (DOC-01 — REG-8081) a declined order says so */}
+            {status === 'Sent for Approval' ? null : <MetaChip color={variation && declined ? 'red' : undefined}>{variation ? variationLabel({ status, declinedAt: declined ? 1 : null }) : quoteStatusLabel(status)}</MetaChip>}
             {contract && contractHref && !review ? (
               <Tooltip label={`Open ${contract.title}`}>
                 <Link href={contractHref} className={styles.contractLink} data-testid="quote-contract-chip"><Icon name="contract" size={16} weight={300} />Contract: {contractStatusLabel(contract.status)}<Icon name="chevron_right" size={16} weight={300} /></Link>
@@ -215,7 +226,9 @@ export function EditorHeader({
             ) : null}
             {review ? null : <DropdownItem disabled={!!renameBlock} title={renameBlock ?? undefined} onSelect={pick(() => onMenu('rename'))} testId="quote-menu-rename">{variation ? 'Rename' : 'Rename quote'}</DropdownItem>}   {/* (B14) */}
             {variation || review ? null : <DropdownItem onSelect={pick(() => onMenu('duplicate'))}>Duplicate and edit</DropdownItem>}
-            {review ? null : <DropdownItem onSelect={pick(() => onMenu('revise'))}>Revise — new version</DropdownItem>}   {/* (REG-565) keeps this version, starts the next under the same number */}
+            {review ? null : <DropdownItem onSelect={pick(() => onMenu('revise'))} help={reviseHelp ?? undefined} testId="quote-menu-revise">Revise — new version</DropdownItem>}   {/* (REG-565) keeps this version, starts the next under the same number */}
+            {/* (Round 19, ASK-E — REG-8070, Dyel's ask) a change to what the client signed: just the change, on its own link — no project needed */}
+            {variationRow && !variation && !review ? <DropdownItem onSelect={pick(() => onMenu('variation'))} help={variationRow.help} testId="quote-menu-variation">Variation order</DropdownItem> : null}
             {variation || review ? null : (
               <>
                 {/* (the calm UI build 2026-10-27, 4-10 · W-352) the Template card's Edit template and Save as template, named once, here */}
@@ -229,9 +242,9 @@ export function EditorHeader({
             {viewLink && !review ? <DropdownItem disabled={!!viewLink.block} title={viewLink.block ?? undefined} onSelect={pick(() => onMenu('viewLink'))}>Share a view-only link</DropdownItem> : null}   {/* (pending modules S02 — 1.0's live preview link) */}
             {review ? null : <DropdownDivider />}
             {/* (the pending calls build 2026-11-03, card c26) held until the quote is approved: the rule in the row, as Share a view-only link's */}
-            <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('pdf'))} testId="quote-menu-pdf">Download as PDF</DropdownItem>
-            {review ? null : <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('export'))} testId="quote-menu-export">Export</DropdownItem>}
-            <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('print'))} testId="quote-menu-print">Print</DropdownItem>
+            <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('pdf'))} help={downloadHold ? <span className={approvalTone.ink} data-testid="download-hold">{downloadHold}</span> : undefined} testId="quote-menu-pdf">Download as PDF</DropdownItem>
+            {review ? null : <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('export'))} help={downloadHold ? <span className={approvalTone.ink} data-testid="download-hold">{downloadHold}</span> : undefined} testId="quote-menu-export">Export</DropdownItem>}
+            <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('print'))} help={downloadHold ? <span className={approvalTone.ink} data-testid="download-hold">{downloadHold}</span> : undefined} testId="quote-menu-print">Print</DropdownItem>
             <DropdownItem onSelect={pick(() => onMenu('history'))}>Version history</DropdownItem>
             {review ? null : <DropdownDivider />}
             {/* (Yash's designs 2026-11-05, B2 — his "Already built 2") the lists' Archive, here too — never on a variation order */}

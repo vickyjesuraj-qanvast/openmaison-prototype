@@ -71,7 +71,7 @@ const rail = (page) => page.evaluate(() => {
 })
 const countIn = (aria, name) => { const m = new RegExp(`^${name} \\((\\d+) approvals?\\)`).exec(aria ?? ''); return m ? Number(m[1]) : 0 }
 const studioMenuIds = (page) => page.$$eval('[role="menu"] [data-testid], [role="dialog"] [data-testid]', (els) => els.map((e) => e.getAttribute('data-testid')).filter((t) => /^(studio-menu-(company|marketplace|reports)|open-settings|sign-out|open-profile)$/.test(t)))   // (Studio menu 2026-11-28, a deliberate change) Reports too
-const HELD = ['studio-menu-marketplace', 'studio-menu-reports', 'open-settings', 'sign-out']   // (Studio menu 2026-11-28, a deliberate change) every studio's studio menu, after Your profile
+const HELD = ['open-settings', 'studio-menu-reports', 'studio-menu-marketplace', 'sign-out']   // (Studio menu 2026-11-28, a deliberate change) every studio's studio menu, after Your profile — (r19 2026-12-03, a deliberate change — REG-8197) by frequency: Settings · Reports · Marketplace
 const lastRow = (page, v) => page.evaluate((x) => { if (x === null) localStorage.removeItem('om.settings.last'); else localStorage.setItem('om.settings.last', x) }, v)
 const gated = (page) => page.locator('[data-testid="access-gate"]').count().then((n) => n > 0)
 const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathname}${u.search}` !== from, { timeout: 10000 }).catch(() => {}); await settle(page, 600) }
@@ -147,7 +147,8 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
       const diff = Object.keys(BASEJ.reach).filter((k) => BASEJ.reach[k] !== NOW.reach[k] && !deliberate(k))
       ok(Object.keys(NOW.reach).length === Object.keys(BASEJ.reach).length && !diff.length, `${Object.keys(NOW.reach).length} addresses × roles × studios reach as on the base`, diff.slice(0, 8).map((k) => `${k}: ${BASEJ.reach[k]} → ${NOW.reach[k]}`).join(' | '))
       ok(NOW.reach['demo|Designer|/company/finance/commissions'].endsWith('open') && NOW.reach['uh|Designer|/company/finance/commissions'].endsWith('open'), 'a member’s own commission opens whatever the menu shows (REG-6385 kept)')
-      for (const k of ['demo|Accounting', 'demo|Marketing', 'uh|Accounting', 'uh|Marketing']) ok(JSON.stringify(NOW.docks[k]) === JSON.stringify(BASEJ.docks[k]), `the phone dock of ${k.replace('|', ' · ')} is the base’s (${(NOW.docks[k] ?? []).join(' · ')})`, JSON.stringify(BASEJ.docks[k]))
+      /* (r19 2026-12-03, a deliberate change — REG-8208) More holds places only: where it would be empty (the books' roles), the dock drops it */
+      for (const k of ['demo|Accounting', 'demo|Marketing', 'uh|Accounting', 'uh|Marketing']) ok(JSON.stringify(NOW.docks[k]) === JSON.stringify((BASEJ.docks[k] ?? []).filter((x) => !/\bMore$/.test(x.trim()))), `the phone dock of ${k.replace('|', ' · ')} is the base’s, no empty More (${(NOW.docks[k] ?? []).join(' · ')}) (r19 2026-12-03, a deliberate change)`, JSON.stringify(BASEJ.docks[k]))
     })
     const opens = (s, role, a) => (NOW ? NOW.reach : BASEJ.reach)[`${s}|${role}|${a}`]?.endsWith('open')
 
@@ -208,7 +209,7 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
         await page.locator('[data-testid="studio-block"]').click(); await settle(page, 500)
         const ids = await studioMenuIds(page)
         const note = page.locator('[data-testid="studio-menu-company-note"]')
-        ok(JSON.stringify(ids.filter((t) => t !== 'open-profile')) === JSON.stringify(HELD), `${s}: Marketplace · Reports · Settings · Sign out — one Settings row, no Company row ((Studio menu 2026-11-28, a deliberate change))`, ids.join(' · '))
+        ok(JSON.stringify(ids.filter((t) => t !== 'open-profile')) === JSON.stringify(HELD), `${s}: Settings · Reports · Marketplace · Sign out (r19 2026-12-03, a deliberate change) — one Settings row, no Company row ((Studio menu 2026-11-28, a deliberate change))`, ids.join(' · '))
         ok(setup === 0 || (await note.count() && (await note.innerText()).startsWith(`${setup} approval`)), `${s}: the Settings row says what waits there (${setup}) ((Studio menu 2026-11-28, a deliberate change))`, await note.count() ? await note.innerText() : 'no note')
         const settingsRows = await page.$$eval('[role="menu"] [role="menuitem"]', (els) => { const w = (e) => { const c = e.cloneNode(true); c.querySelectorAll('.msr, .mso').forEach((x) => x.remove()); return (c.textContent ?? '').trim() }; return els.filter((e) => /^Settings/.test(w(e))).length })
         ok(settingsRows === 1, `${s}: one "Settings" row in the studio menu`, String(settingsRows))
@@ -319,7 +320,7 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
         const avatar = await page.locator('[data-testid="phone-avatar"]').getAttribute('aria-label')
         await page.locator('[data-testid="phone-avatar"]').click(); await settle(page, 600)
         const ids = await studioMenuIds(page)
-        ok(JSON.stringify(ids.filter((t) => t !== 'open-profile')) === JSON.stringify(HELD), 'You: Marketplace · Reports · Settings · Sign out ((Studio menu 2026-11-28, a deliberate change))', ids.join(' · '))
+        ok(JSON.stringify(ids.filter((t) => t !== 'open-profile')) === JSON.stringify(HELD), 'You: Settings · Reports · Marketplace · Sign out ((Studio menu 2026-11-28, a deliberate change); (r19 2026-12-03, a deliberate change))', ids.join(' · '))
         ok(/\(Settings: \d+ approvals?\)/.test(avatar ?? '') && await page.locator('[data-testid="studio-menu-company-note"]').count() === 1, 'the avatar and You’s Settings row say what waits in Settings ((Studio menu 2026-11-28, a deliberate change): both studios)', avatar)
         await shot(page, `m-06-${s}-390-you`)
         await page.locator('[data-testid="open-settings"]').click(); await waitAway(page, '/leads')
@@ -335,7 +336,11 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
         asRole(s, role)
         const P = await ctx({ inUh: STUDIOS[s].uh, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const page = P.p
         await go(page, '/tasks')
-        await page.locator('nav[aria-label="Primary"] button[aria-haspopup="dialog"]').click(); await settle(page, 600)
+        /* (r19 2026-12-03, a deliberate change — REG-8208) the books' roles have no More (it would hold nothing): the dock and More hold no Settings */
+        const moreB = page.locator('nav[aria-label="Primary"] button[aria-haspopup="dialog"]')
+        if (await moreB.count()) { await moreB.click(); await settle(page, 600) }
+        const dockWords = await page.$$eval('nav[aria-label="Primary"] a, nav[aria-label="Primary"] button', (els) => els.map((e) => (e.textContent ?? '').trim()))
+        ok(!dockWords.some((t) => /Settings|Company/.test(t)), `${s} ${role}: no Settings on the dock (r19 2026-12-03, a deliberate change)`, dockWords.join(' · '))
         const rows = await page.$$eval('[role="dialog"][aria-label="More"] a, [role="dialog"][aria-label="More"] button', (els) => { const w = (e) => { const c = e.cloneNode(true); c.querySelectorAll('.msr, .mso').forEach((x) => x.remove()); return (c.textContent ?? '').trim() }; return els.map((e) => ({ t: w(e), href: e.getAttribute('href') })) })
         const st = rows.find((r) => /^Settings/.test(r.t))
         ok(!rows.some((r) => /^Company/.test(r.t)) && !st, `${s} ${role}: no Settings in More (the You sheet has it) ((Studio menu 2026-11-28, a deliberate change))`, rows.map((r) => r.t).join(' · '))
@@ -385,7 +390,7 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
         /* (Studio menu 2026-11-28, a deliberate change) both studios as Urban Home was: Marketplace, Reports and the menu's Settings held in the studio menu; Settings' line says what its
            ticks open (REG-7195), its ⓘ names the pages */
         ok(!top.some((r) => ['menu-row-company', 'menu-row-marketplace', 'menu-row-reports'].includes(r.id)), 'the top list leaves out Settings, Marketplace and Reports (the studio menu holds them) ((Studio menu 2026-11-28, a deliberate change))', top.map((r) => r.id).join(' · '))
-        ok(JSON.stringify(held.map((r) => r.id)) === JSON.stringify(['menu-row-marketplace', 'menu-row-reports', 'menu-row-company']), 'In the studio menu: Marketplace, Reports, Settings (the menu’s, held there) ((Studio menu 2026-11-28, a deliberate change))', held.map((r) => r.id).join(' · '))
+        ok(JSON.stringify(held.map((r) => r.id)) === JSON.stringify(['menu-row-company', 'menu-row-reports', 'menu-row-marketplace']), 'In the studio menu: Settings (the menu’s, held there), Reports, Marketplace — the menu’s own order ((Studio menu 2026-11-28, a deliberate change); (r19 2026-12-03, a deliberate change — REG-8197))', held.map((r) => r.id).join(' · '))
         ok(/Ticks: who opens its pages/.test(held.find((r) => r.id === 'menu-row-company')?.t ?? ''), '…its line says what its ticks open ((Studio menu 2026-11-28, a deliberate change): REG-7195)', held.find((r) => r.id === 'menu-row-company')?.t)
         ok(await page.locator('[data-testid="menu-row-company"] [data-testid="menu-settings-ticks-tip"]').count() === 1, 'Settings’ row carries the ⓘ naming its pages')
         if (s === 'uh') {
@@ -424,13 +429,14 @@ const waitAway = async (page, from) => { await page.waitForURL((u) => `${u.pathn
        round wrote under Settings › Menu's places — Settings', the studio menu's Settings', Finance's and a held place's */
     await step('8b · Settings › Menu’s new lines: one line at 1440 and 1280, two at most at 1024 and 768 (touch), both studios', async () => {
       const OURS = ['company', 'settings', 'finance', 'reports', 'marketplace']
-      for (const s of ['demo', 'uh']) for (const [w, h, touch, most] of [[1440, 1024, false, 1], [1280, 900, false, 1], [1024, 768, true, 2], [768, 1024, true, 2]]) {
+      /* (r19 2026-12-03, a deliberate change — REG-8334) under a finger at ≤1024 a Settings help is a 14 sentence (never under 14): three lines at most there */
+      for (const s of ['demo', 'uh']) for (const [w, h, touch, most] of [[1440, 1024, false, 1], [1280, 900, false, 1], [1024, 768, true, 3], [768, 1024, true, 3]]) {
         asRole(s, 'Owner')
         const P = await ctx({ inUh: STUDIOS[s].uh, viewport: { width: w, height: h }, ...(touch ? { isMobile: true, hasTouch: true } : {}) }); const page = P.p
         await go(page, '/settings?section=menu', 1400)
         const lines = await page.$$eval('[data-testid="menu-places"] [role="row"][data-testid^="menu-row-"]', (rs) => rs.map((r) => { const e = r.querySelector('[role="cell"] [class*="eventHelp"]'); if (!e) return null; const lh = parseFloat(getComputedStyle(e).lineHeight) || 16; return { id: r.getAttribute('data-testid').replace('menu-row-', ''), n: Math.round(e.getBoundingClientRect().height / lh), px: getComputedStyle(e).fontSize } }).filter(Boolean))
         const ours = lines.filter((l) => OURS.includes(l.id))
-        ok(ours.length >= (s === 'demo' ? 3 : 3) && ours.every((l) => l.n <= most && l.px === '12px'), `${s} ${w}: ${ours.map((l) => `${l.id} ${l.n}`).join(' · ')} — at most ${most} line${most > 1 ? 's' : ''}, the type unshrunk`)
+        ok(ours.length >= (s === 'demo' ? 3 : 3) && ours.every((l) => l.n <= most && l.px === (touch ? '14px' : '12px')), `${s} ${w}: ${ours.map((l) => `${l.id} ${l.n}`).join(' · ')} — at most ${most} line${most > 1 ? 's' : ''}, the type unshrunk`)
         if (w === 1280 || w === 768) { await page.locator('[data-testid="menu-places"]').scrollIntoViewIfNeeded(); await shot(page, `m-08b-${s}-settings-menu-${w}`) }
         await P.c.close()
       }

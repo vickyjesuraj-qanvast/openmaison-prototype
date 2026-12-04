@@ -49,10 +49,9 @@
 /* (REG-735) The bare row's title (the studio's first visit) — the tab toolbars' */
 .title { composes: title from '../om/tab-toolbar.module.css'; }
 
-/* (Leads on the move, L3 — P-05) The phone's "to call today" pill: its own line under the pill and the tools, as the Quotes to-do pills sit
-   (quotes-toolbar.module.css .todos); it steps aside while the search has the row. */
-.todo { display: inline-flex; flex-shrink: 0; }
+/* (round 19 · LD-M1) The page's rows: the "needs me" strip (needs-strip.tsx) above the toolbar row; it steps aside on a phone while the search has the row.
+   (replaces Leads on the move L3 · P-05's `.todo`, the phone-only "to call today" pill) */
+.wrap { display: flex; flex-direction: column; gap: var(--om-spacing-3); width: 100%; min-width: 0; }
 @media (max-width: 767px) {
-  .todo { order: 3; flex: 1 0 100%; }
-  .bar:has(.searchSlot [data-om-search-open]) .todo { display: none; }
+  .wrap:has(.searchSlot [data-om-search-open]) > [data-testid='needs-strip'] { display: none; }
 }

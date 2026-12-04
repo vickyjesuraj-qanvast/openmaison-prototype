@@ -37,7 +37,8 @@ function KindChip({ r }: { r: Pick<InboxRow, 'kind' | 'chatType'> }) {
   if (r.kind === 'team' || r.kind === 'lead-team') return <MetaChip>Team</MetaChip>
   /* (the consistency round 2026-11-25, A4-31) every conversation with a client is tagged Client — a lead's and a project's alike */
   if (r.kind === 'lead' || r.kind === 'client') return <MetaChip color="blue">Client</MetaChip>   // (S42 audit C-23, call C·5) a lead's conversation with its client — "Team" is the other
-  if (r.kind === 'chat') return <MetaChip>{r.chatType === 'group' ? 'Group' : r.chatType === 'studio' ? 'Studio' : 'Direct'}</MetaChip>
+  /* (round 19 · LD-34) two tags only, the filters' own words — Client and Team; a members' conversation is Team, and its line says who ("Just the two of you", a group's people, "Every member of the studio reads it"); `data-chat` keeps the kind */
+  if (r.kind === 'chat') return <MetaChip>Team</MetaChip>
   return null
 }
 /** "Germaine: the cabinet came…" — a row's second line; a group's own line reads alone. */

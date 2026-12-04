@@ -35,6 +35,11 @@ import { spring } from '@/lib/motion'
 export const LIFT_AFTER = 4
 /** the lifted clone's scale */
 export const LIFT_SCALE = 1.03
+/** (round 19, F-3 — CODE-09 · 11) ms a finger holds still on a card before it lifts — the house `useLongPress` timing. A finger never lifts on travel: a pan
+ *  that starts without the hold stays the board's scroll. A mouse or a pen lifts after LIFT_AFTER px, as before. */
+export const TOUCH_HOLD = 500
+/** px a held finger may drift before the hold is a scroll instead */
+const TOUCH_SLOP = 10
 /** px inside a scroller's edge where it scrolls under a lifted card */
 export const EDGE_ZONE = 72
 /** px a frame at the very edge */
@@ -102,6 +107,9 @@ type Session<K> = {
   left: number; top: number
   raf: number
   marked: boolean
+  /** a finger (a card's press waits for the hold instead of travel) and its hold timer */
+  touch: boolean
+  timer: number
 }
 type PointerLike = { pointerId: number; clientX: number; clientY: number; preventDefault: () => void }
 
@@ -153,7 +161,7 @@ export function useLiftDrag<K>(opts: LiftDragOptions<K>): LiftDrag<K> {
     const r = src.getBoundingClientRect()
     const ghost = src.cloneNode(true) as HTMLElement
     o.current.dress?.(ghost, r)
-    Object.assign(ghost.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, margin: '0', zIndex: '60', pointerEvents: 'none' })
+    Object.assign(ghost.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, margin: '0', zIndex: 'var(--om-z-popover)', pointerEvents: 'none' })
     ;(o.current.ghostParent?.() ?? document.body).appendChild(ghost)
     s.ghost = ghost; s.left = r.left; s.top = r.top
     s.phase = 'lifted'
@@ -165,6 +173,7 @@ export function useLiftDrag<K>(opts: LiftDragOptions<K>): LiftDrag<K> {
     return true
   }
   const finish = (s: Session<K>) => {
+    window.clearTimeout(s.timer)
     s.ghost?.remove()
     if (session.current === s) session.current = null
     setLifted(null)
@@ -209,8 +218,9 @@ export function useLiftDrag<K>(opts: LiftDragOptions<K>): LiftDrag<K> {
     window.addEventListener('pointerup', onUp, true); window.addEventListener('pointercancel', onUp, true)
   }
   /** a press that never lifted ends without a trace */
-  const quiet = (s: Session<K>) => { listen(false); if (session.current === s) session.current = null }
+  const quiet = (s: Session<K>) => { window.clearTimeout(s.timer); listen(false); if (session.current === s) session.current = null }
   const end = (s: Session<K>, how: 'drop' | 'cancel') => {
+    window.clearTimeout(s.timer)
     cancelAnimationFrame(s.raf)
     listen(false)
     if (s.marked) { markPage(false); s.marked = false }
@@ -228,6 +238,10 @@ export function useLiftDrag<K>(opts: LiftDragOptions<K>): LiftDrag<K> {
     if (!s || s.pointerId !== e.pointerId || s.phase === 'held' || s.phase === 'settling') return   // held, or on its way back: the pointer no longer carries it
     s.x = e.clientX; s.y = e.clientY
     if (s.phase === 'pressed') {
+      if (s.touch && !o.current.handle) {   // a finger lifts on the hold, never on travel: drifting past the slop first makes this a scroll
+        if (Math.hypot(s.x - s.startX, s.y - s.startY) > TOUCH_SLOP) quiet(s)
+        return
+      }
       if (Math.hypot(s.x - s.startX, s.y - s.startY) < LIFT_AFTER) return   // a press, not a drag
       if (!lift(s)) return
     }
@@ -264,8 +278,12 @@ export function useLiftDrag<K>(opts: LiftDragOptions<K>): LiftDrag<K> {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => escape.current(e)
     window.addEventListener('keydown', onKey, true)
+    /* a card lifted by a finger's hold owns the finger from then on: the board does not scroll under it (the pan had not started — the hold was still) */
+    const block = (e: TouchEvent) => { const s = session.current; if (s?.touch && s.phase === 'lifted' && e.cancelable) e.preventDefault() }
+    document.addEventListener('touchmove', block, { passive: false })
     return () => {
       window.removeEventListener('keydown', onKey, true)
+      document.removeEventListener('touchmove', block)
       const s = session.current
       if (!s) return
       cancelAnimationFrame(s.raf)
@@ -282,7 +300,17 @@ export function useLiftDrag<K>(opts: LiftDragOptions<K>): LiftDrag<K> {
       if (session.current || !o.current.canStart(e, key)) return
       session.current = {
         key, pointerId: e.pointerId, el: e.currentTarget, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY,
-        dx: 0, dy: 0, phase: 'pressed', ghost: null, left: 0, top: 0, raf: 0, marked: false,
+        dx: 0, dy: 0, phase: 'pressed', ghost: null, left: 0, top: 0, raf: 0, marked: false, touch: e.pointerType === 'touch', timer: 0,
+      }
+      const s = session.current
+      if (s.touch && !o.current.handle) {
+        s.timer = window.setTimeout(() => {   // the hold: still down, hardly moved — lift where the finger is
+          if (session.current !== s || s.phase !== 'pressed') return
+          if (!lift(s)) return
+          try { navigator.vibrate?.(8) } catch { /* no haptics here */ }
+          place(s, s.x - s.startX, s.y - s.startY)
+          o.current.onMove?.(s.x, s.y, s.key)
+        }, TOUCH_HOLD)
       }
       if (o.current.handle) {
         try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* a synthetic pointer has none; the document still hears it */ }

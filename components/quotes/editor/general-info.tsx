@@ -44,7 +44,7 @@ export type GeneralState = {
  * from the lead and the signed-in member when the quote was created (REG-403). Fields save as they change (quote-editor.tsx
  * autosaves). The status pill lives in the header (REG-404).
  */
-export function GeneralInfo({ value, lead, members, today, onChange, extra, variation = false }: {
+export function GeneralInfo({ value, lead, members, today, onChange, extra, variation = false, onProject = true }: {
   value: GeneralState
   lead: EditorLead
   members: Member[]
@@ -54,6 +54,8 @@ export function GeneralInfo({ value, lead, members, today, onChange, extra, vari
   extra?: ReactNode
   /** (fix-D, D-24 · REG-1055) a variation order is named as one: its fields read Title and Valid until, never "Quote …" */
   variation?: boolean
+  /** (Round 19, ASK-E — REG-8070) a variation order with no project yet has no schedule to add days to: the field waits for the project (it said "not there any more") */
+  onProject?: boolean
 }) {
   /* (Yash's designs 2026-11-05, B14 — his INV-054, built in 2.0 on Vicky's word; widens card c06 / REG-4736) A confirmed or signed quote's details
      stay as the client agreed them, as its lines, Terms and Notes do: every field rests in the DS disabled state and says the rule in the house
@@ -111,7 +113,7 @@ export function GeneralInfo({ value, lead, members, today, onChange, extra, vari
       {/* (S44T — UAT row 321, his UAT ask 2026-10-15) the quote's own remarks — printed wherever its template places the Remarks field */}
       {rest(<TextField label="Remarks" value={value.remarks} onChange={(v) => onChange({ remarks: v })} maxLength={500} helper={variation ? 'Shows on the printed variation order' : 'Shows on the printed quote'} disabled={!!lock} />)}
       {/* (parity map, SC-094 — 1.0's VO "timeline impact days") a variation order says how many days it adds to the schedule */}
-      {variation ? <div className={styles.pair}><VariationDaysField /><span /></div> : null}
+      {variation && onProject ? <div className={styles.pair}><VariationDaysField /><span /></div> : null}
       {extra ? <div className={styles.full}>{extra}</div> : null}
     </div>
   )

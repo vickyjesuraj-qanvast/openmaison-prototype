@@ -1,11 +1,12 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react'
 import { usePathname, useRouter } from 'next/navigation'
 import { Icon } from './icon'
 import { Tooltip } from './tooltip'
-import { snackbarRise } from '@/lib/motion'
+import { snackbarRise, spring } from '@/lib/motion'
+import { useMediaQuery } from '@/lib/breakpoint'
 import { usePageFootWatch } from './page-foot'
 import { OFFLINE_REASON, offlineWords } from '@/lib/offline-words'
 import styles from './snackbar.module.css'
@@ -23,8 +24,10 @@ type Snack = {
   hold?: boolean
   /** (row 416) On a phone and a tablet (one at a time, B-15) a held snackbar steps aside while another shows, and comes back when it goes. */
   parked?: boolean
+  /** (round 19, LD-27) When it showed — a refusal that has had its moment is cleared when the view changes or a modal opens. */
+  at: number
 }
-type SnackInput = Omit<Snack, 'id' | 'rev' | 'parked'>
+type SnackInput = Omit<Snack, 'id' | 'rev' | 'parked' | 'at'>
 const SnackbarContext = createContext<(s: SnackInput) => void>(() => {})
 const DismissContext = createContext<(key: string) => void>(() => {})
 /** (REG-712) ⌘Z presses the newest snackbar's Undo — true when there was one. */
@@ -65,6 +68,8 @@ export function useComingSoon() {
    be saved locally" from its offline queue; 2.0 keeps no queue, so the words say what is true. ─────────────────────────────────────── */
 /** The key the connection notice shows under — "Back online" replaces it in place. */
 export const CONNECTION_KEY = 'om-connection'
+/** (round 19, LD-27) `dismiss(QUIET)`: clear the snackbars that have said their word — the ones with no Undo and no hold, shown a second ago or more. A listing's view switch asks it. */
+export const QUIET = '*quiet'
 /** *(invented copy)* */
 export const OFFLINE_NOTICE = 'You’re offline. Changes you make now may not be saved.'
 /** *(invented copy)* */
@@ -146,6 +151,7 @@ export function SnackbarProvider({ children }: { children: React.ReactNode }) {
     const was = s.key !== undefined ? keyed.current.get(s.key) : undefined
     const id = was ?? nextId.current++
     const rev = nextRev.current++
+    const at = Date.now()
     if (s.key !== undefined) keyed.current.set(s.key, id)
     if (s.hold) held.current.add(id); else held.current.delete(id)
     /* (Leads on the move, B-15 — his marks 2026-10-23, a house rule) On a phone and a tablet (≤1024) ONE snackbar shows at a time: a new one
@@ -153,32 +159,52 @@ export function SnackbarProvider({ children }: { children: React.ReactNode }) {
        was already over. The desk keeps the mock's stack of three. (row 416) A held one steps aside instead, and comes back when it goes. */
     if (oneAtATime()) {
       for (const [k, v] of keyed.current) if (v !== id && !held.current.has(v)) keyed.current.delete(k)
-      setSnacks((prev) => [...prev.filter((x) => x.hold && x.id !== id).map((x) => ({ ...x, parked: true })), { ...s, id, rev }])
+      setSnacks((prev) => [...prev.filter((x) => x.hold && x.id !== id).map((x) => ({ ...x, parked: true })), { ...s, id, rev, at }])
       return
     }
     /* the same id keeps its place (and its motion) — only its words, its action and its clock change; one dropped off the stack comes back as
        new; (row 416) a held one is never dropped off the stack */
     setSnacks((prev) => {
-      if (prev.some((x) => x.id === id)) return prev.map((x) => (x.id === id ? { ...s, id, rev } : x))
+      if (prev.some((x) => x.id === id)) return prev.map((x) => (x.id === id ? { ...s, id, rev, at } : x))
       const keep = prev.filter((x) => x.hold), rest = prev.filter((x) => !x.hold)
-      return [...keep, ...rest.slice(rest.length - Math.max(0, 2 - keep.length)), { ...s, id, rev }]
+      return [...keep, ...rest.slice(rest.length - Math.max(0, 2 - keep.length)), { ...s, id, rev, at }]
     })
   }, [])
 
   /* '*' withdraws every snackbar on screen — a page's snackbars when a dialog or a sheet opens over the page (the editor); (row 416) the
      connection notice is the app's, not the page's: it stays */
+  const all = useRef<Snack[]>([])
+  useEffect(() => { all.current = snacks }, [snacks])
+  /* (round 19, LD-27) A refusal outlived its moment: "Contacted is already completed — stages don't move back" stayed through a view switch and sat over
+     the next modal. What has said its word — no Undo to press, not the held connection notice, on screen a second or more — goes when the page changes,
+     when the listing's view changes (`dismiss(QUIET)`) and when a modal opens (the page's scroll lock, which every Dialog, Drawer and Sheet takes). */
+  const quiet = useCallback(() => {
+    const now = Date.now()
+    const drop = all.current.filter((x) => !x.hold && !x.actionLabel && now - x.at >= 1000).map((x) => x.id)
+    if (!drop.length) return
+    for (const id of drop) for (const [key, v] of keyed.current) if (v === id) keyed.current.delete(key)
+    setSnacks((s) => { const rest = s.filter((x) => !drop.includes(x.id)); return rest.some((x) => !x.hold) ? rest : rest.map((x) => (x.parked ? { ...x, parked: false } : x)) })
+  }, [])
   const dismissKey = useCallback((k: string) => {
+    if (k === QUIET) { quiet(); return }
     if (k === '*') {
       for (const [key, v] of keyed.current) if (!held.current.has(v)) keyed.current.delete(key)
       setSnacks((s) => s.filter((x) => x.hold).map((x) => (x.parked ? { ...x, parked: false } : x)))
       return
     }
     const id = keyed.current.get(k); if (id !== undefined) dismiss(id)
-  }, [dismiss])
+  }, [dismiss, quiet])
 
   /* (Dane UAT 3.23) the carried snackbar, once, on the page it was meant for — after the paint, so the page's own first snackbars are not lost */
   const pathname = usePathname()
   const router = useRouter()
+  useEffect(() => { quiet() }, [pathname, quiet])   // (LD-27) a new page is a new moment
+  useEffect(() => {   // (LD-27) …and so is a modal opening: the page locks its scroll (use-scroll-lock.ts) the moment one does
+    let was = document.body.style.overflow === 'hidden'
+    const mo = new MutationObserver(() => { const now = document.body.style.overflow === 'hidden'; if (now && !was) quiet(); was = now })
+    mo.observe(document.body, { attributes: true, attributeFilter: ['style'] })
+    return () => mo.disconnect()
+  }, [quiet])
   useEffect(() => {
     const c = readCarried()
     if (!c || c.path !== pathname) return
@@ -283,9 +309,27 @@ function SnackBar({ s, onDismiss }: { s: Snack; onDismiss: (id: number) => void 
     return () => { if (c.up) { window.removeEventListener('pointerup', c.up, true); window.removeEventListener('pointercancel', c.up, true); c.up = null } }
   }, [])
 
+  /* (round 19, F-2 — CODE-14) Under a finger the bar swipes away sideways: it follows the finger, and past 40% of its width — or a fling over 600 px/s —
+     it leaves the way it was going (the Undo stays pressable: a press that doesn't move is a tap). Short of that it returns on `spring.settle`. */
+  const touch = useMediaQuery('(hover: none)')
+  const x = useMotionValue(0)
+  const bar = useRef<HTMLDivElement>(null)
   return (
     <motion.div
+      ref={bar}
       className={styles.bar}
+      style={{ x }}
+      drag={touch ? 'x' : false}
+      dragDirectionLock
+      dragElastic={1}
+      dragMomentum={false}
+      onDragEnd={(_, info) => {
+        const w = bar.current?.offsetWidth ?? 344
+        const away = Math.abs(info.offset.x) > w * 0.4 || Math.abs(info.velocity.x) > 600
+        if (!away) { animate(x, 0, spring.settle); return }
+        const dir = (info.offset.x || info.velocity.x) < 0 ? -1 : 1
+        animate(x, dir * (w + 48), { ...spring.settle, onComplete: () => onDismiss(id) })
+      }}
       data-hold={forever || undefined}
       data-testid={s.key === CONNECTION_KEY ? 'om-connection' : undefined}
       variants={snackbarRise}

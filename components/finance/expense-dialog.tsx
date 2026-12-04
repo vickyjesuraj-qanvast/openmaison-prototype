@@ -1,5 +1,6 @@
 'use client'
 
+import { DialogLead } from './dialog-lead'
 import { useRef, useState } from 'react'
 import { Button, Switch } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
@@ -228,9 +229,9 @@ export function ExpenseDialog({ open, initial, fixedProject, projects, vendors, 
   const saveLabel = busy ? 'Saving…' : initial ? (waits && initial.status !== 'approved' ? 'Save and send for approval' : 'Save') : waits ? 'Log and send for approval' : 'Log expense'
   return (
     <Dialog open={open} onClose={onClose} title={initial ? 'Edit expense' : 'Log an expense'} size="form" width={600} closeOnScrim={false}
-            subtitle={initial?.status === 'sent_back' && initial.reviewNote ? `Sent back: “${initial.reviewNote}”` : waits ? 'An Owner or an Admin approves it before it counts.' : undefined}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={save} isDisabled={busy || reading} data-testid="expense-save">{saveLabel}</Button></>}>
       <div className={money.fields} data-testid="expense-dialog">
+        <DialogLead>{initial?.status === 'sent_back' && initial.reviewNote ? `Sent back: “${initial.reviewNote}”` : waits ? 'An Owner or an Admin approves it before it counts.' : undefined}</DialogLead>   {/* (round 19, ST-23) was the head's subtitle */}
         {phone ? <>{receipts}{amountDay}{project}{whatFor}{gstSwitch}{catVendor}{whoPaid}{repeats}{issuedBy}</> : <>{project}{amountDay}{gstSwitch}{catVendor}{whatFor}{whoPaid}{repeats}{issuedBy}{receipts}</>}
         <TextField label="Note (optional)" value={f.note} onChange={(v) => set({ note: v })} maxLength={NOTE_MAX} multiline={2} />
       </div>

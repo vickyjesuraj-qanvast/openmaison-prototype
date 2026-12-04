@@ -11,6 +11,7 @@ import type { ListDivider } from '@/lib/listing-divider'
 import { listsOpenOnOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) where the listing opens — the studio's setting
 import { useJourney } from '@/components/leads/journey-context'   // (Vicky's fixes 2026-11-26, F3) the Stage column as the page sizes it
 import { stageColumnWidth, stageGive } from '@/lib/leads/stage-chip'
+import needsStrip from '@/components/leads/needs-strip.module.css'   // (round 19, LD-M1) the strip's own row, the ghost draws it in the page's class
 import { GhostBandFit } from './ghost-band-fit'   // (Vicky's fixes 2026-11-26, F1)
 
 /**
@@ -73,7 +74,7 @@ const ERR_W = [72, 210, 72, 168, 72, 240]
  *
  * How many table rows the sheet has room for. The mock draws eight because eight is what fits its frame — the real
  * listing renders every lead (36 in the base state), so the bones should reach the fold at any viewport height.
- * The first row starts TABLE_TOP down and the table ends --fab-clearance above the bottom, so at the demo's 1024
+ * The first row starts TABLE_TOP down and the table ends the page's end band (--om-page-end) above the bottom, so at the demo's 1024
  * that is 12 rows of 64 — the last one running under the fold exactly as the real table does. Read through a store,
  * not a lazy initialiser: `loading.tsx` is server-rendered, and the server snapshot (the mock's eight) keeps
  * hydration honest (quick-links.tsx does the same).
@@ -135,6 +136,16 @@ function LeadsFirstSkeleton({ label }: { label: string }) {
   )
 }
 
+/** (Round 19, LD-M1 · D's item 2) The "needs me" strip as a ghost: one row of pill bones in the page's own class (needs-strip.module.css), 36 tall
+ *  as a ScopePill is — the row that took the Tasks page's approvals line and the listing's "n to call today" pill. */
+export function NeedsStripGhost({ widths = [124, 172, 132] }: { widths?: readonly number[] } = {}) {
+  return (
+    <div className={needsStrip.strip} aria-hidden data-ghost-strip>
+      {widths.map((w, i) => <Bone key={i} w={w} h={36} r="var(--om-radius-1)" />)}
+    </div>
+  )
+}
+
 export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = false, divider = null }: { label?: string; /** (wave E, gallery-5) the listing, Tasks, Tools › Quotes and Contracts are level-1; Insights (level 2) passes false */ l1?: boolean
   /** (UX audit build) the listing's first run — no lead yet */
   first?: boolean
@@ -175,7 +186,9 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
       <div className={`${pageStyles.content} ${styles.cardsCanvas}`}>
         {/* (parity P-26, B-17) the page's row: the pill · the 280 search · Filters · Column settings (`tune`, it was missing — the search bone
             sat 48 right of the field) · the view toggle */}
-        <div className={`${styles.toolbar} ${styles.notMobile}`}>
+        <div className={`${styles.stack} ${styles.notMobile}`}>
+        <NeedsStripGhost />   {/* (round 19, LD-M1) the "needs me" strip: one pill row above the scope row (components/leads/needs-strip.tsx) */}
+        <div className={styles.toolbar}>
           <Bone w={pillWidth()} h={36} r="var(--om-radius-1)" />   {/* (round 9 2026-11-24, P17) the pill opens on "All leads · n" — (the standard page 2026-11-25) "Open leads · n" on the standard */}
           <div className={styles.toolbarRight}>
             <Bone w={280} h={36} r="var(--om-radius-1)" />
@@ -184,14 +197,16 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
             <Bone w={72} h={36} r="var(--om-radius-1)" />
           </div>
         </div>
+        </div>
         {/* ≤767 the toolbar is the pill, the search glyph and the filter glyph (1082:25269, toolbar.module.css — (parity P-19) the house
             ToolbarSearch's glyph before Filters). */}
-        <div className={`${styles.toolbar} ${styles.mobileOnly}`}>
+        <div className={`${styles.stack} ${styles.mobileOnly}`}>
+        <NeedsStripGhost />   {/* (round 19, LD-M1) the strip is the one sideways rail on a phone — it took the "n to call today" pill's line */}
+        <div className={styles.toolbar}>
           <Bone w={pillWidth()} h={36} r="var(--om-radius-1)" />   {/* (round 9, P17) the same on a phone */}
           <Bone w={36} h={36} r="var(--om-radius-1)" />
           <Bone w={36} h={36} r="var(--om-radius-1)" />
-          {/* (leads on the move, P-05) the "n to call today" pill on its own line under the row */}
-          <span className={styles.toolbarTodo}><Bone w={150} h={36} r="var(--om-radius-1)" /></span>
+        </div>
         </div>
         {/* (leads on the move, P-06) a touch tablet's table: Name · Stage · Last contact · Next follow-up on the tablet's floors, Edit and
             ⋮ frozen at the right (table.tsx TABLET_COLUMNS · TABLET_WIDTHS) */}
@@ -218,7 +233,7 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
               <span className={styles.col} style={flex(stageTab)}><Bone w={STAGE_CHIP_W[j] ?? 48} h={20} r="var(--om-radius-1)" /><Bone w={14} h={14} r={7} /></span>
               <span className={styles.col} style={{ flex: '174 0 174px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={96} h={12} /></span></span>
               <span className={`${styles.col} ${styles.upRest}`} style={{ flex: '166 0 166px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={64} h={12} /></span></span>
-              <span className={styles.frozenEnd}><Bone w={64} h={36} r="var(--om-radius-1)" /><Bone w={36} h={36} r="var(--om-radius-1)" /></span>
+              <span className={styles.frozenEnd}><Bone w={36} h={36} r="var(--om-radius-1)" /></span>   {/* (r19 triage — a bug fix) the ⋮ alone under a finger (round 19 · LD-18, REG-8144) */}
             </div>
             </Fragment>
             )

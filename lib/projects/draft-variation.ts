@@ -64,19 +64,17 @@ function touch(p: { id: string; leadId: string }) {
 }
 
 /**
- * New variation order: a quote in variation mode on the project — numbered VO-1, VO-2… per project, raised under the signed quote's
- * issuing entity and template, its GST as the contract's, no payment schedule of its own (the rebalance carries its money into the unsent
- * invoices). The editor opens on it; omissions are lines with a minus quantity. The caller has checked who may (the actions' gates).
+ * New variation order: a quote in variation mode — numbered VO-1, VO-2… per LEAD (Round 19, ASK-E: a project has exactly one lead, so a
+ * project's count simply continues the lead's — nothing is renumbered), raised under the signed quote's issuing entity and template, its GST
+ * as the contract's, no payment schedule of its own (the rebalance carries its money into the unsent invoices). The editor opens on it;
+ * omissions are lines with a minus quantity. The caller has checked who may (the actions' gates).
+ * With a project it changes that project's contract (`project_id`); without one (Dyel's ask — a signed quote on a lead that is not Won yet)
+ * it hangs off the signed quote (`from_quote_id`) and joins the project when one is made (`joinVariationsToProject`).
  */
-export async function insertVariationOrder(projectId: string, actor: DraftActor): Promise<{ id: string; number: string } | Refusal> {
-  const [row] = await db.select({ p: projects, lead: leads }).from(projects).innerJoin(leads, eq(leads.id, projects.leadId))
-    .where(and(eq(projects.id, typeof projectId === 'string' ? projectId : ''), isNull(projects.deletedAt))).limit(1)
-  if (!row) return { error: NOT_FOUND }
-  const { p, lead } = row
-  const shut = completedBlock(p.stage, 'money'); if (shut) return { error: shut }   // (Projects round 7, Q-24) a completed project's money is read-only
-  const [base] = p.quoteId ? await db.select().from(quotes).where(eq(quotes.id, p.quoteId)).limit(1) : []
+async function draftOrder(o: { lead: typeof leads.$inferSelect; p: typeof projects.$inferSelect | null; base: typeof quotes.$inferSelect | null }, actor: DraftActor): Promise<{ id: string; number: string } | Refusal> {
+  const { lead, p, base } = o
   const studio = await fetchStudio()
-  const [count] = await db.select({ n: sql<number>`count(*)` }).from(quotes).where(and(eq(quotes.projectId, p.id), eq(quotes.kind, 'variation')))
+  const [count] = await db.select({ n: sql<number>`count(*)` }).from(quotes).where(and(eq(quotes.leadId, lead.id), eq(quotes.kind, 'variation')))
   const seq = Number(count?.n ?? 0) + 1
   /* (pending modules S19) an order read from a contractor's quote keeps the id its read was charged against (`quote:<id>`, AI credits) */
   const ask = typeof actor.id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(actor.id) ? actor.id : null
@@ -84,19 +82,65 @@ export async function insertVariationOrder(projectId: string, actor: DraftActor)
   const id = ask && !taken ? ask : randomUUID(), now = new Date()
   const number = `VO-${seq}`
   await db.insert(quotes).values({
-    id, leadId: p.leadId, number, title: `Variation order ${seq}`, amountMinor: 0, visibility: 'Private', status: 'Draft', createdAt: now, updatedAt: now,
+    id, leadId: lead.id, number, title: `Variation order ${seq}`, amountMinor: 0, visibility: 'Private', status: 'Draft', createdAt: now, updatedAt: now,
     preparedBy: actor.memberId, createdBy: actor.memberId, propertyType: base?.propertyType ?? lead.propertyType, siteAddress: base?.siteAddress ?? lead.propertyAddress ?? null,
     nric: base?.nric ?? lead.icNumber ?? null, customerId: base?.customerId ?? lead.customerId ?? null, client2Name: base?.client2Name ?? null, client2Nric: base?.client2Nric ?? null,
     templateId: base?.templateId ?? null, templateVersion: base?.templateVersion ?? null, clientViewJson: base?.clientViewJson ?? null,
     validUntil: validUntil(now), projectRef: base?.projectRef ?? projectRef(lead.propertyType, now, seq), itemsDensity: DEFAULT_DENSITY,
     gstEnabled: base ? base.gstEnabled : studio.gstRegistered, issuingEntity: base?.issuingEntity ?? null, clientSignatureRequired: false, termsHtml: '', notesHtml: '',
-    kind: 'variation', projectId: p.id,
+    kind: 'variation', projectId: p?.id ?? null, fromQuoteId: base?.id ?? null,
     confirmToken: newShareToken(),   // (pending modules S04) the approval link's own key — never the order's id
   })
   /* the line money part one writes — `number` is the order's (the project's number it once carried was always overwritten by it) */
-  await logProjectEvent(db, p.leadId, p.id, 'project_vo_created', { name: p.name, id, title: `Variation order ${seq}`, number }, actor.eventActorId === undefined ? {} : { actorId: actor.eventActorId })
-  touch(p)
+  if (p) await logProjectEvent(db, p.leadId, p.id, 'project_vo_created', { name: p.name, id, title: `Variation order ${seq}`, number }, actor.eventActorId === undefined ? {} : { actorId: actor.eventActorId })
+  if (p) touch(p); else { revalidateLead(lead.id); revalidatePath(`/leads/${lead.id}/quotes`) }
   return { id, number }
+}
+
+export async function insertVariationOrder(projectId: string, actor: DraftActor): Promise<{ id: string; number: string } | Refusal> {
+  const [row] = await db.select({ p: projects, lead: leads }).from(projects).innerJoin(leads, eq(leads.id, projects.leadId))
+    .where(and(eq(projects.id, typeof projectId === 'string' ? projectId : ''), isNull(projects.deletedAt))).limit(1)
+  if (!row) return { error: NOT_FOUND }
+  const { p, lead } = row
+  const shut = completedBlock(p.stage, 'money'); if (shut) return { error: shut }   // (Projects round 7, Q-24) a completed project's money is read-only
+  const [base] = p.quoteId ? await db.select().from(quotes).where(eq(quotes.id, p.quoteId)).limit(1) : []
+  return draftOrder({ lead, p, base: base ?? null }, actor)
+}
+
+export const VO_NEEDS_AGREED = 'A variation order changes a quote the client has signed or confirmed'
+
+/**
+ * (Round 19, ASK-E — Dyel's ask) A variation order straight from a Signed or Confirmed quote, with no project needed. When the lead already
+ * has a live project it is that project's order (the Money tab's own, based on this quote); else it waits on the lead as a Draft and joins the
+ * project when one is made. The caller has checked who may (`createVariationFromQuote`, app/leads/quotes-actions.ts).
+ */
+export async function insertVariationFromQuote(quoteId: string, actor: DraftActor): Promise<{ id: string; number: string } | Refusal> {
+  const [base] = await db.select().from(quotes).where(and(eq(quotes.id, typeof quoteId === 'string' ? quoteId : ''), isNull(quotes.deletedAt))).limit(1)
+  if (!base || base.kind !== 'quote') return { error: 'This quote is not there any more' }
+  if (base.status !== 'Signed' && base.status !== 'Confirmed') return { error: VO_NEEDS_AGREED }
+  const [lead] = await db.select().from(leads).where(eq(leads.id, base.leadId)).limit(1)
+  if (!lead) return { error: 'This lead is not there any more' }
+  const [p] = await db.select().from(projects).where(and(eq(projects.leadId, base.leadId), isNull(projects.deletedAt))).limit(1)
+  if (p) { const shut = completedBlock(p.stage, 'money'); if (shut) return { error: shut } }
+  return draftOrder({ lead, p: p ?? null, base }, actor)
+}
+
+/**
+ * (Round 19, ASK-E) A project was just made for the lead (Won → its step): every variation order on the lead with no project joins it, so the
+ * contract starts at the signed quote plus the approved orders. Nothing is renumbered (the client's link and copy stay true); Activity says
+ * "VO-1 joined {project}". Answers the orders that joined and which were already approved, so the caller can rebalance the payments.
+ */
+export async function joinVariationsToProject(p: { id: string; leadId: string; name: string; number: string }, o: { actorId?: string | null } = {}): Promise<{ id: string; number: string; approved: boolean; by: string | null; via: string | null }[]> {
+  const rows = await db.select({ id: quotes.id, number: quotes.number, status: quotes.status, by: quotes.confirmedBy, via: quotes.confirmedVia }).from(quotes)
+    .where(and(eq(quotes.leadId, p.leadId), eq(quotes.kind, 'variation'), isNull(quotes.projectId), isNull(quotes.deletedAt))).orderBy(asc(quotes.createdAt))
+  const out: { id: string; number: string; approved: boolean; by: string | null; via: string | null }[] = []
+  for (const r of rows) {
+    await db.update(quotes).set({ projectId: p.id }).where(eq(quotes.id, r.id))
+    await logProjectEvent(db, p.leadId, p.id, 'project_vo_joined', { name: p.name, id: r.id, number: r.number }, o.actorId === undefined ? {} : { actorId: o.actorId })
+    out.push({ id: r.id, number: r.number, approved: r.status === 'Confirmed' || r.status === 'Signed', by: r.by, via: r.via })
+  }
+  if (out.length) touch(p)
+  return out
 }
 
 /**

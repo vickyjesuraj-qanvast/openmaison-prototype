@@ -62,7 +62,7 @@ const PHONE_SORTS: readonly [QuoteSortKey, string][] = [['status', 'Status'], ['
 export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', onCreate, onFilter, onColumns, filterCount, onMenu, bare = false, todos = [], createInHeader = false, newLast = false, sort }: QuotesToolbarProps) {
   const [menu, setMenu] = useState<'more' | null>(null)
   const opens = useOpens()
-  const sheet = useSheetLayout()   // (REG-354) the mobile canvas' one-row toolbar
+  const sheet = useSheetLayout({ sideways: false })   // (REG-354) the mobile canvas' one-row toolbar
   /* (Quotes on the move, K4 — A-04 · P-11) A touch tablet folds Create Quote into its glyph as the phone does (the row is one line there, and the
      labelled button alone cost the to-do chips their words at 768); the chips keep their words. */
   const touchTablet = useMediaQuery(TOUCH_TABLET)
@@ -109,10 +109,11 @@ export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', on
       <h2 className={styles.title}>All quotes</h2>   {/* (the restore 2026-10-31, R-199 — the calm UI build's 1-30 had left a spacer on Tools › Quotes) the list's title on both lists again, sentence case */}
       {/* (UX audit Q4 · Q5) What waits today, before the tools — REG-666's to-do pills, the libraries' way; on a phone their own line under the row. */}
       {!bare && todos.some((t) => t.count > 0) ? (
+        /* (Round 19, DOC-18 — REG-8087) the chips rest outlined, as Filters does; the purple tint is a pressed chip's alone */
         <span className={styles.todos} data-testid="quote-todos" data-compact={compact || undefined}>
           {todos.filter((t) => t.count > 0).map((t) => (
             <Tooltip key={t.key} label={t.label} disabled={!compact}>
-              <ScopePill tone="attention" icon={t.icon} menu={false} label={t.label} short={compact ? String(t.count) : undefined} compact={compact} selected={t.selected} onClick={t.onClick} />
+              <ScopePill tone={t.selected ? 'attention' : 'default'} icon={t.icon} menu={false} label={t.label} short={compact ? String(t.count) : undefined} compact={compact} selected={t.selected} onClick={t.onClick} />
             </Tooltip>
           ))}
         </span>

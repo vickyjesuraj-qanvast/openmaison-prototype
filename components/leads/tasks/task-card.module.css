@@ -69,7 +69,7 @@
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-1) var(--om-spacing-3); min-height: 28px; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .due { display: inline-flex; align-items: center; gap: var(--om-spacing-1); font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 .due[data-tone='late'] { color: var(--om-color-tertiary-red-default); }
-.due[data-tone='today'] { color: var(--om-color-primary-default); }
+.due[data-tone='today'] { color: var(--om-color-on-surface-default); }   /* (round 19 · LD-31) one dueChip look at every width: body ink for today (the desk row's), red only for overdue */
 .who { display: inline-flex; align-items: center; gap: var(--om-spacing-1); }
 .plus { font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-secondary); }
 /* Assign and the comments' count are presses inside the meta line: 44 tall, the line kept at its 28 (the extra given back as margin) */
@@ -89,3 +89,6 @@
 .ghostList { display: none; }
 @media (max-width: 767px) { .ghostList { display: flex; } }
 .ghostRing { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* (round 19 · LD-30) The divider before the done to-dos on a phone's cards — the Leads cards' own (components/leads/lead-cards.module.css) */
+.divider { composes: divider from '../lead-cards.module.css'; }

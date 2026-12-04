@@ -66,7 +66,7 @@
 .card[data-client] .colUpdated { grid-column: 9; }
 .card[data-client] .colApproval { grid-column: 10; }
 .clientLink { font: var(--om-type-body-m); color: var(--om-color-primary-default); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: var(--om-radius-1); }   /* primary at rest: it is a link (REG-422) */
-.clientLink:hover { color: var(--om-color-on-primary-variant); text-decoration: underline; }
+@media (hover: hover) { .clientLink:hover { color: var(--om-color-on-primary-variant); text-decoration: underline; } }
 .clientLink:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }   /* the phone card prints the client on the title's second line instead of a column */
 
 /* ---- Rows 1244×64 (910:36324) ---- */
@@ -84,7 +84,7 @@
    "hover state is inconsistent compared to lead listing where there is underline and highlight on the names and font emphasis"):
    14 bold at rest, primary + underline on row hover, a button that opens the record. */
 .title { font: var(--om-type-heading-h5); color: var(--om-color-on-surface-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; max-width: 100%; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; border-radius: var(--om-radius-1); text-decoration: none; text-underline-offset: 2px; text-decoration-thickness: 1px; transition: color var(--motion-hover); }
-.row:hover .title, .title:hover { color: var(--om-color-primary-default); text-decoration: underline; }
+@media (hover: hover) { .row:hover .title, .title:hover { color: var(--om-color-primary-default); text-decoration: underline; } }
 .title:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 /* Contained like its .title sibling: a Title track under ~153px used to let this nowrap line paint across the column
    rule onto Status. It clips (no ellipsis — text-overflow does not reach a flex container's items); at the mocked
@@ -173,7 +173,7 @@
    the scroll, so the row gains a band past its last cell — the float lands on empty space. A mouse keeps the mock.
    (Quotes on the move, K4 — P-11 · A-02, supersedes the 150px band on THIS table) 768–1024 on a touch pointer the row's ⋮ is a FROZEN
    cell at the right instead: the trail track (48, ACTIONS_TRAIL.kebab) holds it, the head draws its empty cell over it, both carry the
-   row's fill and a 1px left rule, and the mirrored frozen shadow while columns still hide under them (`data-at-end` off). View is
+   row's fill and a 1px left rule, and the mirrored frozen shadow while columns still hide under them (`data-at-end-x` off). View is
    dropped — the title opens, and so does the menu's first row. The desk keeps the mock's parked pair (REG-430 · REG-733). */
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
   .card, .card[data-no-approval], .card[data-client], .card[data-client][data-no-approval] { grid-template-columns: var(--tracks); }
@@ -194,7 +194,7 @@
   .actionsInner > .float:first-child { display: none; }   /* View is dropped: the title opens */
   .float { box-shadow: none; background: transparent; }
   .actions button[class*='icon-button'] { border-color: transparent; }   /* (REG-389) a bare glyph in a column that always shows it — not a stack of outlined squares */
-  .frame[data-overflow]:not([data-at-end]) .hActions, .frame[data-overflow]:not([data-at-end]) .actions { box-shadow: var(--om-shadow-frozen-column-mirrored); }
+  .frame[data-overflows-x]:not([data-at-end-x]) .hActions, .frame[data-overflows-x]:not([data-at-end-x]) .actions { box-shadow: var(--om-shadow-frozen-column-mirrored); }
 }
 
 /* The phone card's own pieces (quotes-table.tsx): the name line, the title at the number's end, the chip row — none of them on a desk or a tablet. */
@@ -238,8 +238,9 @@
     border-radius: var(--om-radius-2);
     cursor: pointer; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;   /* a hold selects; the browser's own callout must not */
   }
-  .row:hover { background: var(--om-color-surface-default); }   /* a finger has no hover; the fill only muddied the card */
-  .row[data-selected], .row[data-selected]:hover { background: var(--om-color-primary-variant); border-color: var(--om-color-primary-default); }
+  @media (hover: hover) { .row:hover { background: var(--om-color-surface-default); } }   /* a finger has no hover; the fill only muddied the card */
+  .row[data-selected] { background: var(--om-color-primary-variant); border-color: var(--om-color-primary-default); }
+  @media (hover: hover) { .row[data-selected]:hover { background: var(--om-color-primary-variant); border-color: var(--om-color-primary-default); } }
   .cell { padding: 0; border-top: 0; border-right: 0; min-width: 0; min-height: 0; }
   .cell.colSel { display: none; }   /* (A-20) the hold selects; the bulk bar still comes up */
   .cell.colTitle { grid-column: 1 !important; grid-row: 1 / span 2 !important; padding: 0; }
@@ -275,7 +276,7 @@
 }
 
 /* Row hover is the DS primary tint on every table (REG-449, owner 2026-09-16: "keep it consistent with the primary tint color that we have from our DS"); a selected row hovered steps to primary-variant-hover so the hover still reads. */
-.row[data-selected]:hover { background: var(--om-color-primary-variant-hover); }
+@media (hover: hover) { .row[data-selected]:hover { background: var(--om-color-primary-variant-hover); } }
 /* (REG-820) The first column after the selection box starts where the listing's does — 16 in, the 24 box, 12 — at 52 (REG-614); with its
    own 16 it sat at 56, so a thumbnail here stood 4px right of every other table's. Whichever column the member put first. */
 @media (min-width: 768px) { .cell.colSel + .cell, .head .colSel + .hCell { padding-left: var(--om-spacing-3); } }
@@ -365,3 +366,23 @@
 @media screen and (hover: hover) and (min-width: 1025px) and (max-width: 1499px) {
   .ghostValidRest.ghostValidRest { display: none; }
 }
+
+/* ---- (Round 19, ASK-E — REG-8073) a variation order listed under its quote: the table core's quiet divider shape across every track, on the card's
+   own white, its words held at the frame's left edge while the rows scroll sideways; the state is the DS outlined Tag the rows use. ---- */
+.voLine { composes: divider from '../../om/table-core.module.css'; }
+.voLine.voLine { background: var(--om-color-surface-default); min-height: 44px; }
+.voInner { position: sticky; left: 0; flex: none; max-width: 100%; display: flex; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-2) var(--om-spacing-4) var(--om-spacing-2) 80px; }
+.voOpen { border: 0; background: none; padding: 0; cursor: pointer; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: var(--om-radius-1); }
+@media (hover: hover) { .voOpen:hover { color: var(--om-color-primary-default); text-decoration: underline; } }   /* (r19 landing) a pointer's paint only — CODE-12 */
+.voOpen:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+@media screen and (max-width: 767px) { .voInner { padding-left: var(--om-spacing-4); flex-wrap: wrap; row-gap: var(--om-spacing-1); } }
+@media (hover: none) { .voOpen { min-height: 44px; display: inline-flex; align-items: center; } }
+
+/* (Round 19, DOC-17 — REG-8088) the empty follow-up reads "—" at rest, in the add's own place; the tool replaces it while it shows (a mouse: the row's hover, keyboard focus,
+   an open picker) and under a finger it stays where it was, so the dash is not drawn there. */
+.cell.colDue:has(.dueDash) { position: relative; }
+.dueDash { position: absolute; left: var(--om-spacing-4); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); pointer-events: none; transition: opacity var(--motion-hover); }
+@media (hover: hover) and (min-width: 768px) {
+  [role='row']:is(:hover, :has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]), [data-picking], :has([aria-expanded='true'])) .dueDash { opacity: 0; }
+}
+@media (hover: none), (max-width: 767px) { .dueDash { display: none; } }

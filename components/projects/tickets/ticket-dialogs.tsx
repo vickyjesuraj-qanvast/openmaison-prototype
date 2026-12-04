@@ -92,7 +92,7 @@ export function NewTicketDialog({ open, categories, team, client, project, onClo
   return (
     /* (the calm UI build 2026-10-27, 3-37 · 1-11) "New issue" — the client's word on both sides. (Dane's Tickets review, merged 2026-10-28 — his
        changes 7 · 10) the rail's form names its client once a project is picked; ≤767 room under the last field, the foot's shadow gone at the end */
-    <Dialog open={open} onClose={() => { reset(); onClose() }} footShadowUntilEnd title={`New ${wordsFor('issues').one}`} subtitle={client ? `For ${client} — they see it on their page and can answer there.` : 'The project’s client sees it on their page and can answer there.'} size="modal" width={600}
+    <Dialog open={open} onClose={() => { reset(); onClose() }} title={`New ${wordsFor('issues').one}`} subtitle={client ? `For ${client} — they see it on their page and can answer there.` : 'The project’s client sees it on their page and can answer there.'} size="modal" width={600}
             footer={<><Button variant="secondary" appearance="outlined" onPress={() => { reset(); onClose() }}>Cancel</Button><Button onPress={() => { void save() }} isDisabled={busy} data-testid="new-ticket-save">{busy ? 'Saving…' : `Add ${wordsFor('issues').one}`}</Button></>}>
       <div className={`${styles.form} ${styles.newForm}`} data-testid="new-ticket">
         {project ? <TextField label="Project" mode="select" searchable options={project.options} value={project.value} onChange={project.onChange} required error={tried && !project.value ? MSG.required : undefined} /> : null}

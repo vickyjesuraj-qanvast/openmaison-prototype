@@ -1,0 +1,649 @@
+[
+ {
+  "id": "CODE-01",
+  "module": "House pieces › scroll ends",
+  "surface": "every Dialog / Drawer / Sheet / hand-rolled modal foot (SurfaceFoot)",
+  "widths": [
+   "desk",
+   "tablet",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "major",
+  "title": "A pinned foot keeps its shadow at the end of the scroll on 19 of 21 surfaces",
+  "what": "The foot shadow comes from useOverflow, which answers \"does the body overflow\", not \"is there more below\". The end-aware mode (`untilEnd`) is opt-in and only two surfaces pass it: the ticket Drawer (projects/tickets/ticket-parts.tsx:163) and New issue (projects/tickets/ticket-dialogs.tsx:95). Measured on a phone: the To-do panel scrolled to its end (scrollTop 367 = max 367) still carries data-shadow and box-shadow rgba(0,0,0,.25) 0 -12px 24px -12px over \"Attach files\". The same holds in the house Sheet (sheet.tsx:128 calls useOverflow() with no option at all) and in the 18 hand-rolled shells that call useOverflow (lead form, review sheet, import wizard, five filter modals, attach files, template dialogs, Return Lead, Move stage, Create quote, folders move dialog, assign popover, file comments).",
+  "why": "The shadow says \"more below\" when there is nothing below: a studio user keeps scrolling a finished sheet, and the end never reads as the end — the team's ask (d).",
+  "fix": "Flip the default: `useOverflow({ untilEnd = true })` in components/om/use-overflow.ts:17 and delete the `footShadowUntilEnd` props (dialog.tsx:65, drawer.tsx:52). Better, replace useOverflow with the one `useScrollEdges` hook in the proposal (data-at-end on the scroller; `.foot` reads it), so every SurfaceFoot answers the same way with no prop.",
+  "rule": "The team's ask (d); Calm screens: \"nothing hidden without a count\" (a false cue is the opposite)",
+  "decided": "REG-322 says the shadow shows \"only while the body above it actually scrolls\"; Dane's Tickets review (2026-10-26) added the end-aware mode as an opt-in. Recommend making it the rule everywhere.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/CODE/drawer-phone-at-end.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/CODE/drawer-phone-after-drags.jpg"
+  ],
+  "code": "components/om/use-overflow.ts:17"
+ },
+ {
+  "id": "CODE-02",
+  "module": "Quotes · Contracts · signing on touch",
+  "surface": "page-level sticky feet (confirm page, quote Preview, Items touch foot, signing page) and the phone dock",
+  "widths": [
+   "phone",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "major",
+  "title": "Page feet pinned to the screen cast their shadow all the time, even resting at the page's end",
+  "what": "Six sticky page feet draw `--om-shadow-modal-footer` unconditionally: quotes/confirm/confirm-page.module.css:76 (.bar) and :50 (.ghostBar), quotes/preview/quote-preview.module.css:91 (.foot), quotes/editor/items/items-touch-foot.module.css:3 (.foot), contracts/sign/sign-phone.module.css:37 (.bar) and :113 (.ghostBar). The phone dock frame (shell/mobile-nav.module.css:18) draws 0 -2px 32px rgba(0,0,0,.06) at rest on every page. Being `position: sticky; bottom: 0`, these feet come to rest in their own place at the page's end and still shadow the card above them.",
+  "why": "The client signing a contract and the studio confirming a quote read a \"more below\" cue on the very last card — the one place they need to see that they have read everything.",
+  "fix": "Read the window scroller's end through the same `useScrollEdges` (data-at-end on <html>), and draw these shadows only under `:root:not([data-at-end])`. The dock keeps a hairline at the end and its shadow only while content runs under it.",
+  "rule": "The team's ask (d)",
+  "decided": null,
+  "shots": [],
+  "code": "components/quotes/confirm/confirm-page.module.css:76"
+ },
+ {
+  "id": "CODE-03",
+  "module": "House pieces › scroll ends",
+  "surface": "every scroller that marks its edges",
+  "widths": [
+   "desk",
+   "tablet",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "major",
+  "title": "Six different mechanisms decide where a scroller stands; none is shared by heads, feet and rails",
+  "what": "Vertical feet: useOverflow (state, 21 files). Sideways tables: useOverflowX (data-at-end attribute, 12 files). Rails: useEdgeFade (data-more-start / data-more-end, 13 files). Page headers: useWindowScrolled (scrollY > 0, shell/use-window-scrolled.ts). Sticky heads: useStuck (om/use-stuck.ts). And 23 inline `onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', …)}` handlers in tables and sheets (leads/table.tsx:614, tasks-table.tsx:313, quotes-table.tsx:197, contracts-table.tsx:149, files-table.tsx:128, projects-table.tsx:98, members-table.tsx:164, meetings-table.tsx:130, xray-table.tsx:81, qanvast-table.tsx:52, report-table.tsx:35, credits-table.tsx:89, imports-view.tsx:185, insights-view.tsx:345, project-insights-view.tsx:201, library-gallery.tsx:915, payments-section.tsx:512, areas-section.tsx:675, review-sheet.tsx:142, deleted-sheet.tsx:223-224 (+ data-scrolled-y), deleted-files-sheet.tsx:125, library-deleted-sheet.tsx:130).",
+  "why": "Each piece answers a different question (overflows? moved? at end?), so heads, feet and fades disagree on the same screen, and every new container copies one more handler.",
+  "fix": "One hook, `useScrollEdges(ref, { axis })`, generalising useEdgeFade: it writes data-at-start / data-at-end (per axis) from scroll + ResizeObserver; heads, feet, frozen columns and fades read the attributes in CSS. Retire useOverflow, useOverflowX's atEnd, useWindowScrolled and the 23 inline handlers onto it.",
+  "rule": "House pieces: \"never hand-roll\"; one fact, one mechanism",
+  "decided": null,
+  "shots": [],
+  "code": "components/om/edge-fade.ts:12"
+ },
+ {
+  "id": "CODE-04",
+  "module": "Shell › every page",
+  "surface": "page end clearance (--fab-clearance)",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "layout",
+  "severity": "minor",
+  "title": "The space after a page's last item is set page by page and lands anywhere from 16 to 130 px",
+  "what": "`--fab-clearance` (88 desk, 150 + safe area on a phone, globals.css:29/41) is applied by 25 stylesheets one page at a time; the rest end where their content ends. Measured from the last item to the top of the phone dock (390×844, Owner, Demo Studio): /leads 80 · /finance 80 · /settings 80 · /chat 80 · /quotes 95 · /contracts 95 · /projects 96 · /meetings 97 · /dashboard 98 · /tasks 130. At a desk on pages that scroll: /dashboard 32 · /settings 68 · /chat 96 · /finance 98 · /meetings 112 · /tasks 116.",
+  "why": "The end of a page reads differently on every page; on some the last row sits 16 px above the Maison AI button, on others 66.",
+  "fix": "One end-gap rule on the shell, not the page: the page column (app-shell .content or PageReveal) pads its bottom by `--om-end-gap` = 48 at a desk, and on a phone max(48, dock + Maison AI button + 16) = the existing 150 clearance; pages drop their own copies.",
+  "rule": "The team's ask (d): \"every scrollable container needs breathing room after its last item\"",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/CODE/endgap-phone-tasks.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/CODE/endgap-phone-settings.jpg"
+  ],
+  "code": "app/globals.css:29"
+ },
+ {
+  "id": "CODE-05",
+  "module": "House pieces › scroll ends",
+  "surface": "Sheet body, PortalMenu, bell list, global search, Settings list",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "layout",
+  "severity": "minor",
+  "title": "Scroll containers inside overlays end on 0–24 px, with no rule",
+  "what": "Dialog body 24 (dialog.module.css:54) · Drawer body 24 (drawer.module.css:17) · house Sheet body 0 (sheet.module.css:40; a menu sheet 8 via .menuBody, plus the safe area) · anchored menus 4 (leads/menus.module.css:14, padding spacing-1) · global search list 8 (global-search.module.css:25) · Settings list 16 (company/settings-list.module.css:27) · the bell's list 0 (notifications-panel.module.css:31, `padding: 0 16px`) · the phone More sheet list 16 (mobile-nav.module.css:161).",
+  "why": "A long list in a sheet or a menu stops flush with its last row, so a finger cannot tell the end from a list cut by the screen.",
+  "fix": "Two values only: a list scroller (menus, sheets of rows, the bell, search) ends on 8 + its last row's own padding; a content scroller (dialog, drawer, sheet with a form, page) ends on `--om-end-gap` (24 in an overlay above a foot, 48 on a page). One class, `.endGap`, from the scroll-edge module.",
+  "rule": "The team's ask (d)",
+  "decided": null,
+  "shots": [],
+  "code": "components/om/sheet.module.css:40"
+ },
+ {
+  "id": "CODE-06",
+  "module": "House pieces › Drawer on a phone",
+  "surface": "every Drawer at ≤767 (To-do panel, comments, the bell on touch, tickets, milestones …) — 35 uses in 33 files",
+  "widths": [
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "bug",
+  "severity": "major",
+  "title": "Behind a side panel shown as a phone sheet, the page scrolls — a finger at the sheet's end drags the page with it",
+  "what": "At ≤767 the Drawer becomes a bottom sheet over a scrim, but it never calls useScrollLock and its body has no `overscroll-behavior: contain` (drawer.tsx:54-61; drawer.module.css:17). Measured on the To-do panel (/tasks?open=…, 390×844, CDP touch): body.style.overflow unset, the body's overscroll-behavior \"auto\"; a drag on the scrim moved the page 0 → 21 px; two upward drags inside the sheet after its end moved the page behind 21 → 1984 px. It also keeps `aria-modal` off and its focus trap off (`useDialogFocus(open, panel, { trap: false })`, drawer.tsx:57) while drawing a modal scrim.",
+  "why": "The list behind the scrim jumps while the person reads a to-do; closing the sheet lands them somewhere else on the page — the \"scroll chains to the page\" pain testers reported.",
+  "fix": "When `sheet` is true the Drawer is modal: useScrollLock(open && sheet), aria-modal, trap: true, and `overscroll-behavior: contain` on .body. Put the containment on the house bodies once (dialog.module.css .body, drawer.module.css .body, sheet.module.css .body already has it).",
+  "rule": "useScrollLock's own contract: \"the page behind a modal must never scroll\" (components/om/use-scroll-lock.ts:5-9)",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/CODE/drawer-phone-open.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/CODE/drawer-phone-after-drags.jpg"
+  ],
+  "code": "components/om/drawer.tsx:57"
+ },
+ {
+  "id": "CODE-07",
+  "module": "House pieces › Dialog body",
+  "surface": "Dialog .body and Drawer .body; globals.css",
+  "widths": [
+   "phone",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "gesture",
+  "severity": "minor",
+  "title": "The house Dialog and Drawer bodies never contain their scroll, though 40+ hand-rolled bodies do",
+  "what": "globals.css:387-388 still carries the heading \"Modal surfaces never chain their scroll to the page (pairs with useScrollLock). Scoped to the actual scroll containers…\" with no rule under it. The house Dialog body (dialog.module.css:54) and Drawer body (drawer.module.css:17) have no overscroll-behavior, while the lead form, filter modals, Move stage, Return Lead, import wizard, folders dialog and the house Sheet (sheet.module.css:40) each declare `overscroll-behavior: contain` themselves.",
+  "why": "On a phone the overscroll of a Dialog sheet's body reaches the root: Chrome on Android can start its pull-to-refresh from the top of a form sheet (useScrollLock hides the body's overflow but does not stop the overscroll gesture). Not verified on a device — Playwright cannot show the browser's refresh.",
+  "fix": "Add `overscroll-behavior: contain` to .body in dialog.module.css and drawer.module.css (the house rule then holds for 274 Dialogs, 76 ConfirmDialogs and 35 Drawers), and delete the orphan comment.",
+  "rule": null,
+  "decided": null,
+  "shots": [],
+  "code": "app/globals.css:387"
+ },
+ {
+  "id": "CODE-08",
+  "module": "House pieces › bottom sheets",
+  "surface": "house Sheet (37 uses), Dialog form/modal sizes on a phone (274 Dialog uses), Drawer on a phone (35), 16 hand-rolled sheets with their own grabber",
+  "widths": [
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "gesture",
+  "severity": "major",
+  "title": "Every bottom sheet wears a grabber, and none can be dragged down to close",
+  "what": "The grabber is declared \"decoration — the sheet is dismissed by the close, the scrim or Esc, so nothing is dragged\" (sheet.module.css:24-25; dialog.module.css:136-138). No sheet has a drag handler (no `drag=\"y\"`, no touch handler on any sheet or grabber in the codebase).",
+  "why": "On iOS and Android a grabber is the promise of a swipe down. Testers pull it and nothing happens; they hunt for the 24 px close at the top of a tall sheet instead — the gesture pain the team reported.",
+  "fix": "One drag-to-dismiss in the house pieces (proposal §3): drag the grabber or the head (and the body when it is scrolled to its top) down; past 30% of the sheet's height or a 600 px/s fling it closes through the same onClose (so a form with typed input asks first, as the scrim does); otherwise it springs back on spring.settle. Dialog, Drawer and Sheet adopt it; the 16 hand-rolled sheets move onto Dialog or take the same hook.",
+  "rule": "Canvas 1d…3k draw the grabber (REG-353); nothing decides it must be inert",
+  "decided": "No REG decides against swiping; the \"decoration\" wording is only in the code comments.",
+  "shots": [],
+  "code": "components/om/sheet.module.css:24"
+ },
+ {
+  "id": "CODE-09",
+  "module": "Leads › board",
+  "surface": "/leads?view=kanban on a touch tablet (1024×768 and 768–1024 touch)",
+  "widths": [
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "gesture",
+  "severity": "major",
+  "title": "A finger panning the Leads board lifts a card for a moment before the board scrolls",
+  "what": "The board hands touch back to the browser at ≤1024 (`.card { touch-action: auto }`, board.module.css:234) so a finger can pan, but its canStart (leads/kanban/board.tsx:142-146) still accepts a touch pointer, and the house lift starts after only 4 px (use-lift-drag.ts:35 LIFT_AFTER) — less than the browser's pan slop. Measured with CDP touch on 1024×768: 40 px into a sideways pan the \"Audit-Doc Tan\" card's clone floated over the board, its place dimmed, then the browser took the gesture, the board scrolled 0 → 461 and the clone sprang back. The To-dos board already refuses a touch pointer (tasks-board.tsx:270 `e.pointerType === 'touch'`).",
+  "why": "Every swipe across the board flashes a card into the air and back — it reads as a broken drag, and a studio owner on an iPad can't tell whether the lead moved.",
+  "fix": "Refuse `pointerType === 'touch'` in the Leads board's canStart as the To-dos board does (one line), and give touch its own path: a long press (the house useLongPress, 500 ms) lifts the card (proposal §3).",
+  "rule": "One gesture per board (useLiftDrag \"one drag for the boards\")",
+  "decided": "REG-269 / REG-379: drag-to-stage gives way to the pan on touch — the flash is not part of that decision.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/CODE/board-tablet-midpan.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/CODE/board-tablet-afterpan.jpg"
+  ],
+  "code": "components/leads/kanban/board.tsx:142"
+ },
+ {
+  "id": "CODE-10",
+  "module": "House pieces › overlays",
+  "surface": "every Dialog, Sheet, Drawer and step screen on a phone",
+  "widths": [
+   "phone",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "gesture",
+  "severity": "major",
+  "title": "The system Back gesture leaves the page instead of closing the open sheet",
+  "what": "No house overlay listens for Back: there is no CloseWatcher and no history entry for a sheet anywhere in components/om. Only the signing page's quote layer does it (contracts/sign/quote-layer.tsx:55-59: pushState on open, popstate closes).",
+  "why": "On Android (back button or edge swipe) and in an installed web app, Back is how people close a sheet. Here it navigates away from the record under the sheet; what was typed in the sheet goes with it.",
+  "fix": "A `useCloseOnBack(open, onClose)` in components/om/surface.ts, called by Dialog, Sheet and Drawer (sheet mode): CloseWatcher where the browser has it, else a pushState marker + popstate as quote-layer.tsx does; closing by any other way pops the marker. The topmost surface takes it, as Esc does.",
+  "rule": "\"Esc closes the topmost layer\" (REG-4 R3) — Back is the phone's Esc",
+  "decided": null,
+  "shots": [],
+  "code": "components/contracts/sign/quote-layer.tsx:55"
+ },
+ {
+  "id": "CODE-11",
+  "module": "Leads › board · To-dos › board",
+  "surface": "Kanban boards on touch",
+  "widths": [
+   "tablet",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "gesture",
+  "severity": "minor",
+  "title": "A finger can't carry a card on any board — there is no touch way to drag",
+  "what": "Both boards give the gesture to the browser on touch (board.module.css:200 and :234; tasks-board.module.css:150; tasks-board.tsx:270). On an iPad, a lead moves stage only from its stage pill; a to-do only from its panel.",
+  "why": "The board is the one place a studio expects to drag with a finger; on an iPad it looks draggable and isn't.",
+  "fix": "Long-press to lift (useLongPress 500 ms, the same timing that already selects a card on a phone), then the house lift follows the finger; a pan that starts without the hold stays the board's scroll. The Leads board's phone column snap stays.",
+  "rule": null,
+  "decided": "REG-269 / REG-379 chose the pan over the drag on touch. Recommend revisiting: a hold resolves the conflict both decisions were avoiding.",
+  "shots": [],
+  "code": "components/leads/kanban/board.module.css:227"
+ },
+ {
+  "id": "CODE-12",
+  "module": "House pieces › touch",
+  "surface": ":hover rules across the app; house IconButton, table core rows, Segmented",
+  "widths": [
+   "tablet",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "gesture",
+  "severity": "minor",
+  "title": "383 hover rules still paint under a finger, so the last thing tapped stays tinted",
+  "what": "Of 492 :hover rules in app/ and components/, 383 sit outside `@media (hover: hover)` (153 files). House pieces among them: icon-button.module.css:17, 24, 33, 35 (every IconButton), table-core.module.css:66 and :70 (every table row's purple-variant fill), segmented.module.css:21. Other house pieces guard theirs (chips.module.css:15, select-trigger.module.css:17, leads/menus.module.css:26) and the date picker undoes its own under (hover: none) (date-picker.module.css:197-204). Top files: items-table (21), date-picker (12), dashboard cards (12), leads table (9).",
+  "why": "iOS and Android hold :hover on the last tapped element: a tapped row stays purple and an icon button stays grey after its sheet closes — it reads as still selected.",
+  "fix": "Wrap hover rules in `@media (hover: hover)` (start with icon-button, table-core and segmented — they reach every screen), and add a `hover-guard` check to design:lint that ratchets the 383 down.",
+  "rule": "The house's own touch rule (wave E tablet-16 in leads/menus.module.css:24)",
+  "decided": null,
+  "shots": [],
+  "code": "components/om/table-core.module.css:66"
+ },
+ {
+  "id": "CODE-13",
+  "module": "Files · Quotes · Portal › viewers",
+  "surface": "paper viewer, file viewer, portal photo viewer",
+  "widths": [
+   "phone",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "Three copies of the pinch-and-pan gesture",
+  "what": "quotes/confirm/paper-viewer.tsx:16-19 (MAX_SCALE 4, DOUBLE_TAP 2.5, 320 ms / 28 px), leads/files/use-pinch-swipe.ts:6-8 (the same constants, copied) and portal/project/photo-viewer.tsx:10 (MAX_ZOOM 4, its own pointer-based pinch and swipe) each implement pinch, double-tap and pan; the floor plan (plan-canvas.tsx) and the visualizer stage (stage.tsx) add two more.",
+  "why": "The same pinch behaves slightly differently by viewer (touch events vs pointer events, swipe thresholds), and a fix to one never reaches the others.",
+  "fix": "One `usePinchPan(ref, { max: 4, doubleTap: 2.5, onSwipe })` in components/om, used by the three viewers; the canvases keep their own (they edit, not view).",
+  "rule": null,
+  "decided": null,
+  "shots": [],
+  "code": "components/leads/files/use-pinch-swipe.ts:6"
+ },
+ {
+  "id": "CODE-14",
+  "module": "House pieces › snackbar",
+  "surface": "the snackbar host",
+  "widths": [
+   "phone",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "gesture",
+  "severity": "polish",
+  "title": "A snackbar can't be swiped away",
+  "what": "The snackbar answers a press and pauses on hover (snackbar.tsx:256-297) but has no swipe; on a phone it waits out its timer over the content above the dock or a sheet's foot.",
+  "why": "Material and iOS both let a finger flick a toast away; here it covers the next row until it times out.",
+  "fix": "Sideways drag past 40% of its width (or a fling) dismisses it with its exit; the Undo stays pressable.",
+  "rule": null,
+  "decided": null,
+  "shots": [],
+  "code": "components/om/snackbar.tsx:256"
+ },
+ {
+  "id": "CODE-15",
+  "module": "Projects › tabs",
+  "surface": "Tabs › a tab's count on touch",
+  "widths": [
+   "phone",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "usability",
+  "severity": "minor",
+  "title": "Tapping a tab's count shows a tooltip instead of opening the tab",
+  "what": "CountTap (om/tabs.tsx:113-120) swallows a finger's tap on the count badge and shows a bubble (\"what it counts\"); a tap beside it opens the tab.",
+  "why": "The badge is a third of a short tab's width; most taps that land on it mean \"open this tab\" — the person taps twice.",
+  "fix": "A tap anywhere on a tab opens it; say what the count means in the tab's own content (its list head \"Title · n\"), or on a long press.",
+  "rule": null,
+  "decided": "The project page 2026-11-24, P9 (a finger's tap on a count explains it). Recommend revisiting for the reason above.",
+  "shots": [],
+  "code": "components/om/tabs.tsx:113"
+ },
+ {
+  "id": "CODE-16",
+  "module": "Shell › phone keyboard",
+  "surface": "SaveBar, sheet feet, composers, quick add on an iPhone",
+  "widths": [
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "responsive",
+  "severity": "major",
+  "title": "On an iPhone the keyboard covers every pinned foot — nothing lifts it",
+  "what": "KeyboardRoom (shell/keyboard-room.tsx:6-17) only wakes when the window gets shorter — Android with `interactive-widget=resizes-content` (app/layout.tsx:38). iPhone Safari keeps the window and overlays the keys, and only one piece reads `visualViewport`: the Maison AI dock (maison-ai/dock/maison-dock.tsx:363), which passes `lift` to its Sheet (sheet.tsx:123-125). The save bar (save-bar.module.css:6, `bottom: 0`), every sheet's SurfaceFoot, the notes composer and the To-dos quick add rest under the keys while a field is focused. Read from the code; Playwright cannot raise an iOS keyboard — verify on a device.",
+  "why": "A designer filling a sheet on an iPhone types the last field and can't see or reach Save until they dismiss the keyboard; the composer's Send hides under the keys.",
+  "fix": "One `useKeyboardInset()` in the shell writes `--om-keyboard` = innerHeight − visualViewport.height − offsetTop (0 on Android, where the page already resizes); every pinned foot and sheet rests at `bottom: max(var(--om-inset-bottom), var(--om-keyboard))` (proposal §4). The dock's own code moves onto it.",
+  "rule": "Phone standard: \"nothing floats over what you need\" (REG-7203)",
+  "decided": null,
+  "shots": [],
+  "code": "components/shell/keyboard-room.tsx:46"
+ },
+ {
+  "id": "CODE-17",
+  "module": "Shell › bottom offsets",
+  "surface": "snackbar, Maison AI button, bulk bar, upload toast, AI sheet, save bar, sheets",
+  "widths": [
+   "phone",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "Five separate variables say what sits at the screen's bottom, and each floating piece reads its own subset",
+  "what": "`--app-mobile-dock-height` (globals.css:27), `--bottom-dock` (written by quote-editor.tsx:253/278 and contract-editor.tsx:247), `--page-foot` / `--page-foot-pinned` (om/page-foot.ts:86-89), `--sheet-foot` (om/sheet.tsx:77) and `--fab-clearance` (globals.css:29). The snackbar reads four; the upload toast only `--bottom-dock` (leads/files/upload-toast.module.css:7); the AI sheet `--bottom-dock` (leads/ai-sheet.module.css:2); the schedule's phone dock and the invoice phone foot only the dock height (projects/schedule/schedule.module.css:381, money/invoice-paper.module.css:159).",
+  "why": "Each new pinned thing is a new chance for two floating pieces to overlap (the snackbar over a foot, the toast over a bar) — the class of bug fixed one at a time in B-19, B-21, W6, REG-7203 and REG-7818.",
+  "fix": "One computed `--om-inset-bottom` on <html> = max(dock, page foot, sheet foot, keyboard) + safe area, written by one watcher (page-foot.ts grows into it); every floating piece rests at `calc(var(--om-inset-bottom) + 16px)`.",
+  "rule": null,
+  "decided": null,
+  "shots": [],
+  "code": "components/om/page-foot.ts:86"
+ },
+ {
+  "id": "CODE-18",
+  "module": "Leads · Tasks · Files · Folders › hand-rolled modals",
+  "surface": "10 hand-rolled overlay panels at a desk",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "Hand-rolled modals cap their height at 100vh − 96 while the house Dialog uses 100dvh − 48",
+  "what": "lead-form.module.css:14, move-stage/wizard.module.css:14, om/filters-modal.module.css:17, import-wizard.module.css:13, om/folders/move-dialog.module.css:14, tasks/template-dialogs.module.css:12, tasks/attach-files-modal.module.css:16, return/return-lead-wizard.module.css:20, return/return-details-modal.module.css:17, tasks/manage-tags-dialog.module.css:8 — against dialog.module.css:24 `calc(100dvh - 48px)`. (Each is overridden with dvh at ≤1024, so this is a desk difference.)",
+  "why": "On a 13\" laptop window (~800 tall) the lead form and Move stage get 48 px less body than any house dialog and scroll sooner; the two families sit at different distances from the window's edges.",
+  "fix": "Move these shells onto Dialog (see the hand-rolled-shell finding); until then use the Dialog's `calc(100dvh - 48px)`.",
+  "rule": "Modal standard: height to content, viewport-capped, one margin",
+  "decided": null,
+  "shots": [],
+  "code": "components/leads/lead-form.module.css:14"
+ },
+ {
+  "id": "CODE-19",
+  "module": "Shell › page foot watcher",
+  "surface": "om/page-foot.ts on phones and touch tablets",
+  "widths": [
+   "phone",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "performance",
+  "severity": "polish",
+  "title": "The page-foot watcher polls every second for the life of the page",
+  "what": "page-foot.ts:105 runs `setInterval(later, 1000)` whenever the phone/touch query matches; each tick runs querySelectorAll('[data-page-foot]') and getComputedStyle up each foot's ancestor chain (heldOf / pinnedOf, :36-57), on every page, idle or not.",
+  "why": "Steady work on battery-powered tablets and phones for a case (a foot that slides in) that happens a few times a visit.",
+  "fix": "Measure on transitionend / animationend of a [data-page-foot] (captured on <body>) and on the existing scroll / resize / mutation observers; drop the interval.",
+  "rule": null,
+  "decided": null,
+  "shots": [],
+  "code": "components/om/page-foot.ts:105"
+ },
+ {
+  "id": "CODE-20",
+  "module": "House pieces › motion",
+  "surface": "Dialog, Drawer, Sheet, menus, the AI sheet",
+  "widths": [
+   "desk",
+   "tablet",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "motion",
+  "severity": "minor",
+  "title": "Each overlay family opens and closes on its own curve, and some exits end out of step",
+  "what": "Dialog: scale .96 + y 8 → 1, 200 ms decelerate; exit scale .98, 140 ms (lib/motion.ts:45-49). Drawer: slides its width and starts at opacity 0.6, 200/140 (drawer.tsx:63-67) — it appears 60% opaque at frame one. Sheet: y 100% → 0, 280 ms; exit 180 ms with no fade, while its scrim (overlayFade, no easing named) leaves in 140 ms (lib/motion.ts:51-55, 63-67) — the scrim is gone 40 ms before the sheet. Menus: 150/100. The Leads AI sheet springs in on spring.settle and tweens out in 150 ms (leads/ai-sheet.tsx:165-167). The drawer's phone scrim and sheet use the same overlayFade/bottomSheet pair.",
+  "why": "Siblings opened one after another feel like different apps; the scrim clearing before the sheet lands reads as a flicker on a phone.",
+  "fix": "The one motion table in the proposal (§2): enter on decelerate, exit on accelerate at ~70% of the enter; scrim and panel share durations; no opacity jump on the drawer; no springs on overlays (springs only for things a hand moved).",
+  "rule": "lib/motion.ts: \"a coherent scale\"",
+  "decided": null,
+  "shots": [],
+  "code": "lib/motion.ts:51"
+ },
+ {
+  "id": "CODE-21",
+  "module": "House pieces › menus",
+  "surface": "PortalMenu with align=\"right\" (row ⋮ menus)",
+  "widths": [
+   "desk",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "motion",
+  "severity": "polish",
+  "title": "Right-aligned menus grow out of their left corner, away from the ⋮ that opened them",
+  "what": "PortalMenu sets `transformOrigin` to \"top left\" or \"bottom left\" whatever `align` says (portal-menu.tsx:76 and :81); the open animation scales from 0.96 (anchoredSurface).",
+  "why": "Every row's ⋮ opens a menu that appears to come from 200 px to its left — a small but constant tell on the most-used menu.",
+  "fix": "`${above ? 'bottom' : 'top'} ${align === 'right' ? 'right' : 'left'}`.",
+  "rule": null,
+  "decided": null,
+  "shots": [],
+  "code": "components/om/portal-menu.tsx:81"
+ },
+ {
+  "id": "CODE-22",
+  "module": "Shell › page reveal",
+  "surface": "PageReveal, CSS transitions",
+  "widths": [
+   "desk",
+   "tablet",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "motion",
+  "severity": "polish",
+  "title": "72 of 435 transitions use raw durations, the page reveal among them",
+  "what": "page-reveal.module.css:5 (opacity .36 s) and :15 (.3 s) — the one transition every page plays; items-table.module.css:40-41, 550-551, 594 and areas.module.css:160-161 (transform 160ms ease); settings.module.css:26 (150 ms, no easing); credits-card.module.css:15 and credit-token.module.css:13 (280 ms); visualizer stage.module.css:78 (300 ms). 363 of 435 use the --motion-* tokens; JS motion is clean (29 token reads, raw values only on the marketing site).",
+  "why": "The page reveal is the most-seen motion in the app and it isn't on the scale.",
+  "fix": "Add `--motion-reveal` (page in) to globals.css beside --motion-modal and use the tokens in these nine stylesheets.",
+  "rule": null,
+  "decided": "The reveal's 650 ms minimum ghost hold on cold loads is REG-217 / REG-238 (kept).",
+  "shots": [],
+  "code": "components/shell/page-reveal.module.css:5"
+ },
+ {
+  "id": "CODE-23",
+  "module": "Shell › reduced motion",
+  "surface": "scrollIntoView / scrollTo with behavior smooth",
+  "widths": [
+   "desk",
+   "tablet",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "accessibility",
+  "severity": "minor",
+  "title": "34 smooth scrolls ignore \"reduce motion\"",
+  "what": "The globals rule (globals.css:379-385) sets `scroll-behavior: auto !important`, which does not reach a script's explicit `behavior: 'smooth'`. 34 calls pass it unconditionally — e.g. leads/detail/info-column.tsx:259, leads/move-stage/wizard.tsx:508, contracts/editor/doc-editor.tsx:168 and :257, contracts/sign/signing-page.tsx:53, quotes/editor/items/items-section.tsx:703 and :1740, leads/import-wizard.tsx:272, quotes/confirm/paper-viewer.tsx:99, quotes/editor/quote-editor.tsx:516. The portal and the To-dos table already ask (portal-choices.tsx:24, tasks-table.tsx:226).",
+  "why": "People who asked for less motion still get long animated jumps through a contract or a quote.",
+  "fix": "`scrollBehavior()` in lib/motion.ts returning 'auto' under reduced motion; replace the 34 literals.",
+  "rule": null,
+  "decided": null,
+  "shots": [],
+  "code": "components/leads/detail/info-column.tsx:259"
+ },
+ {
+  "id": "CODE-24",
+  "module": "House pieces › layering",
+  "surface": "z-index across app/ and components/",
+  "widths": [
+   "desk",
+   "tablet",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "The layer order is a set of 45 literal numbers, not a scale anyone can read",
+  "what": "305 z-index declarations, 45 distinct values. The overlay layers are written as bare numbers in ~30 files: rail 70 · bulk bar / dock frame 80 · save bar 84 · dock 85 · Maison dock 86 · Maison AI button 90 · upload toast 91 · floor plan 92 · popovers 95 · drawer scrim 99 · drawer 100 · record popups 105 · dialog 110 · sheet 115 · nested dialog 120 · shortcuts 125 · menus / pickers / search / bell 130 · snackbar 135 · tooltip 140 · skip link 200. Comments carry the order (leads/menus.module.css:2, save-bar.module.css:4); dialog.module.css:14 records a dialog that opened under a phone sheet until it was given `nested`.",
+  "why": "A new surface picks a number by reading comments; a confirm opened from a sheet without `nested` lands under it (110 < 115).",
+  "fix": "`--om-z-*` tokens (proposal §5) and a design:lint rule that refuses a literal z-index ≥ 50; Dialog takes the layer above whatever opened it without a prop.",
+  "rule": null,
+  "decided": null,
+  "shots": [],
+  "code": "components/om/dialog.module.css:14"
+ },
+ {
+  "id": "CODE-25",
+  "module": "House pieces › dialogs",
+  "surface": "hand-rolled overlay shells",
+  "widths": [
+   "desk",
+   "tablet",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "major",
+  "title": "Twenty overlays keep their own copy of the dialog shell, and the copies have drifted",
+  "what": "These draw SurfaceHead / SurfaceFoot (REG-725) but each owns its overlay, panel, phone-sheet rules, grabber, height caps and foot-shadow wiring: leads/lead-form, review-sheet, deleted-sheet, import-wizard, filters-modal, tasks/tasks-filters-modal, quotes/quotes-filters-modal, contracts/contracts-filters-modal, files/files-filters-modal, files/deleted-files-sheet, tasks/attach-files-modal, tasks/template-dialogs, return/return-details-modal, return/return-lead-wizard, move-stage/wizard, projects/projects-filters-modal, projects/tickets/tickets-filters-modal, quotes/create-quote-modal, company/templates/library-deleted-sheet, om/folders/move-dialog (+ om/filters-modal). Drift found: vh vs dvh caps; overscroll containment present in the copies but missing in the original; 16 of them draw their own grabber; each wires useOverflow itself.",
+  "why": "Every rule the team asks for (end-aware shadow, swipe down, keyboard lift, Back) has to be built twenty-one times, or the sheets behave differently from each other — what testers felt as \"inconsistent sheets\".",
+  "fix": "Give Dialog the two slots these need — `rail` (a left rail: filters, Move stage, import steps) and `steps` (a body that swaps under AnimatePresence) — and move the shells onto it, filters first (seven near-identical files).",
+  "rule": "AGENTS.md: \"never copy a house piece's stylesheet or hand-roll a dialog\"",
+  "decided": null,
+  "shots": [],
+  "code": "components/om/filters-modal.module.css:11"
+ },
+ {
+  "id": "CODE-26",
+  "module": "House pieces › design lint",
+  "surface": "npm run design:lint (read, not updated)",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "polish",
+  "title": "The design lint passes on its baseline, which still holds 40 raw colours, 101 raw type, 39 raw radii and 40 inline styles",
+  "what": "`npm run design:lint` → ✓ on every rule; the ratchet allows raw-colour 40, raw-type 101, raw-radius 39, inline-style 40, icon-button-overlay 1. The raw colours cluster in the visualizer (9 files) and the shell (rail, mobile nav, rail credits); the raw radii in the list tables (quotes-table:74-75, contracts-table:55-56, files-table:43-44, templates-table:36-37 …).",
+  "why": "Not a visible bug today; each is a place a token change will not reach (dark mode, a brand refresh).",
+  "fix": "A fix round on the radii first (the table thumbs and tags are one pattern), then `--update` to ratchet down — by Vicky, per the house rule.",
+  "rule": null,
+  "decided": null,
+  "shots": [],
+  "code": "scripts/design-lint.mjs:13"
+ },
+ {
+  "id": "CODE-27",
+  "module": "House pieces › touch",
+  "surface": "rows, cards, IconButtons and links under a finger",
+  "widths": [
+   "phone",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "gesture",
+  "severity": "minor",
+  "title": "Under a finger, a press answers with the browser's own grey flash, or with nothing",
+  "what": "No app-wide `-webkit-tap-highlight-color` rule (one DS class sets it transparent, vendor/openmaison-react/dist/styles.css). The DS Buttons draw their own pressed state (25 [data-pressed] rules in the DS), but the house pieces and pages have 27 `:active` rules in 22 files and 2 `[data-pressed]` rules — the IconButton, table rows, list cards, menu rows and sheet rows have none.",
+  "why": "The same tap gives a grey box on a card (iOS), a blue-grey flash on Android, and no feedback at all on a DS button's neighbour — touch feels unresponsive and uneven.",
+  "fix": "`-webkit-tap-highlight-color: transparent` on html, and one house pressed state under `(hover: none)`: rows, cards and menu rows take `--om-color-hover-08p` on :active for the tap's length (no transition in, 150 ms out); IconButton the same on its circle.",
+  "rule": null,
+  "decided": null,
+  "shots": [],
+  "code": "app/globals.css:110"
+ },
+ {
+  "id": "CODE-28",
+  "module": "Quotes › editor",
+  "surface": "useStuck (Items section heads, section tops)",
+  "widths": [
+   "desk",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "performance",
+  "severity": "polish",
+  "title": "Every sticky head measures itself on every scroll of the page",
+  "what": "useStuck (om/use-stuck.ts:11-30) adds one capture-phase scroll listener per instance on the document and reads two getBoundingClientRect per frame; each Items section in the quote editor runs its own (the section top and the column heads), so a 12-section quote runs ~24 layout reads per scrolled frame.",
+  "why": "Scroll jank on the longest page in the app, on the slowest devices (a touch tablet).",
+  "fix": "A zero-height sentinel before each sticky element watched by one shared IntersectionObserver (rootMargin = the sticky offset) — the same sentinel the scroll-edge hook uses; no per-frame reads.",
+  "rule": null,
+  "decided": null,
+  "shots": [],
+  "code": "components/om/use-stuck.ts:24"
+ },
+ {
+  "id": "CODE-29",
+  "module": "Shell › keyboard focus",
+  "surface": "every page with the sticky page header (and a tab strip)",
+  "widths": [
+   "desk",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "accessibility",
+  "severity": "minor",
+  "title": "Keyboard focus can land under the sticky page header and stay hidden",
+  "what": "Nothing sets `scroll-padding-top` on the page; only three places add their own `scroll-margin-top` (leads/detail/info-column.module.css:108, contracts/sign/signing-page.module.css:68, trial-tools.module.css:29). Measured at 1440: with a row's action just under the header, `focus()` on /finance's \"Pay\" and on a /tasks row's \"Select …\" box did not scroll — the browser counts them as on screen — and elementFromPoint at the target is the page header (header bottom 76, the tab strip to ~124; target top 56–58).",
+  "why": "A keyboard user tabbing up a list loses the focus ring under the header (WCAG 2.2 \"Focus not obscured\"); the same happens to a field the browser reveals for the phone's keyboard under the phone bar.",
+  "fix": "One `--om-sticky-top` written by PageHeader / PageHeaderL2 / the tab strip (they already know their stuck height) and `html { scroll-padding-top: calc(var(--om-sticky-top) + 16px); scroll-padding-bottom: calc(var(--om-inset-bottom) + 16px) }`; drop the three local scroll-margins.",
+  "rule": null,
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/CODE/focus-under-header-finance.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/CODE/focus-under-header-tasks.jpg"
+  ],
+  "code": "components/shell/page-header.module.css:7"
+ },
+ {
+  "id": "CODE-30",
+  "module": "House pieces › scroll edges",
+  "surface": "page headers, dialog heads, dialog feet",
+  "widths": [
+   "desk",
+   "tablet",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "Heads and feet answer the scroll by different rules",
+  "what": "A page header takes its shadow once the page has scrolled (useWindowScrolled, REG-331); a dialog / drawer / sheet head never takes one — its 1px rule is always on (surface-parts.tsx:9-16, REG-725); the foot shows its shadow while the body overflows, from the first frame, even before anything has moved under it (REG-322).",
+  "why": "Inside one sheet the top edge says nothing while the bottom edge says \"more\" — and on a page the opposite. The calm rule is one cue per edge: shadow only while content is actually under that edge.",
+  "fix": "With useScrollEdges: a head shows its shadow when the scroller is not at its start, a foot when it is not at its end; the head's 1px rule stays (the owner's pick), the shadow joins it only while scrolled.",
+  "rule": null,
+  "decided": "REG-725 (the dialog head's rule always — owner's pick of three), REG-322 (the foot's shadow while the body scrolls), REG-331 (page header on scroll). Recommend one rule for both edges.",
+  "shots": [],
+  "code": "components/om/surface-parts.tsx:18"
+ }
+]

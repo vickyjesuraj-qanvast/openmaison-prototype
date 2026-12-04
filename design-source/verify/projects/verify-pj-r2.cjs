@@ -100,7 +100,9 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     console.log('Schedule')
     await go(`/projects/${benjamin}/schedule`)
     ok(await rows().count() === 7, 'seven milestones, Hacking & demolition … Handover & defect check')
-    ok(handEnd - sharedHandover === 7 && new RegExp(`Handover moves to ${dayLabel(handEnd)}, 7 days later\\.`).test(await p.locator('[data-testid="schedule-summary"]').innerText()), `the summary: "Handover moves to ${dayLabel(handEnd)}, 7 days later." (the consistency round 2026-11-25, a deliberate change: digits)`)   /* (Urban Home's sheet 2026-11-21, a deliberate change) days, never weeks — lib/projects/schedule-model.ts `spanWord` */
+    /* (r19 2026-12-03, a deliberate change — PRJ-15: a day of another year carries its year, "Sat 9 Jan ’27", the `…Near` rule) */
+    const yrOf = (n) => new Date(n * 864e5).getUTCFullYear(), handNear = `${dayLabel(handEnd)}${yrOf(handEnd) !== yrOf(TODAY) ? ` ’${String(yrOf(handEnd)).slice(2)}` : ''}`
+    ok(handEnd - sharedHandover === 7 && new RegExp(`Handover moves to ${handNear}, 7 days later\\.`).test(await p.locator('[data-testid="schedule-summary"]').innerText()), `the summary: "Handover moves to ${handNear}, 7 days later." (the consistency round 2026-11-25, a deliberate change: digits)`)   /* (Urban Home's sheet 2026-11-21, a deliberate change) days, never weeks — lib/projects/schedule-model.ts `spanWord` */
     /* (the consistency round 2026-11-25, a deliberate change — A1-06) what moved is each row's own ("Ends Thu 10 Dec · was Thu 3 Dec", "+7 days"): the
        summary keeps its headline */
     ok(!/moved with it/.test(await p.locator('[data-testid="schedule-summary"]').innerText()) && new RegExp(`Ends ${dayLabel(carpEnd)}`).test(await p.locator('[data-testid="schedule-timeline"]').innerText()), '…and what moved is said by the rows (Carpentry’s “Ends …”)')
@@ -348,11 +350,15 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     await p.locator('[data-notifications-tile]').click(); await p.waitForTimeout(1200)
     /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-20) what is due rests under the bell's last line, "Due · n · Show": opened first */
     { const fold = p.getByTestId('notifications-due-fold'); if (await fold.count() && (await fold.getAttribute('aria-expanded')) !== 'true') { await fold.click(); await p.waitForTimeout(400) } }
+    /* (r19 2026-12-03, a deliberate change — REG-8190 · SH-05) the bell's Due chip holds the reminders, and a derived row is its record's own name — "overdue"
+       is said once, in its red meta, never as an "Overdue:" lead */
+    { const due = p.getByTestId('notifications-chips').getByRole('radio', { name: /^Due · / }); if (await due.count()) { await due.click(); await p.waitForTimeout(400) } }
+    const elecRow = p.locator('[data-testid="notifications-panel"] [data-testid="notification-row"][data-derived]').filter({ hasText: 'Electrical & plumbing' }).first()
     const bell = await p.locator('[data-testid="notifications-panel"]').innerText()
-    ok(/Overdue: Electrical & plumbing/.test(bell), 'the bell: "Overdue: Electrical & plumbing"')
+    ok(await elecRow.count() === 1 && /overdue/.test(await elecRow.innerText()) && !/Overdue:/.test(await elecRow.innerText()), 'the bell: "Electrical & plumbing", overdue')
     /* (REG-1072) one day count for the bell and the row: the bell's "N days late" is the row's "N days late" (fix-B, B-22), at any hour */
     const elec = TODAY - endOf('P-2026-001', 'Electrical & plumbing')
-    const lateRow = p.locator('[data-testid="notification-row"]').filter({ hasText: 'Overdue: Electrical & plumbing' }).first()
+    const lateRow = elecRow   // (r19 2026-12-03, a deliberate change — SH-05) the row's title is the milestone's own name
     /* (round 6 2026-11-22, a deliberate change — REG-5951) the bell's Due rows in the to-dos' words: the day and "· late" ("Due Tue 27 Oct · late");
        how many days late is the Schedule row's own (below) */
     const elecDay = dayLabel(endOf('P-2026-001', 'Electrical & plumbing'))
@@ -377,7 +383,7 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     { const fold = q.locator('[data-testid="phone-done-fold"]'); const folded = await fold.count() ? Number((await fold.innerText()).match(/Done · (\d+)/)?.[1] ?? 0) : 0
       ok(await q.locator('[data-testid="phone-milestone"]').count() + folded === 7, 'a phone: the same seven rows (the done ones folded into one)')
       if (folded) { await fold.tap(); await q.waitForTimeout(400); ok(await q.locator('[data-testid="phone-milestone"]').count() === 7, '…all seven, the fold opened') } }
-    ok(/days? · 2 of 7 done/.test(await q.locator('[data-testid="schedule-summary"]').innerText()), 'the summary\'s one line')
+    ok(/days? (to go|past) · 2 of 7 done/.test(await q.locator('[data-testid="schedule-summary"]').innerText()), 'the summary\'s facts, each with its noun ("n days to go · 2 of 7 done")')   // (r19 2026-12-03, a deliberate change — PRJ-34: the phone's facts in two short lines, "32 days" says "to go")
     ok(await q.locator('[data-testid="add-milestone"]').isVisible(), 'New milestone docked at the foot')   // (the calm UI build 2026-10-27, a deliberate change) was Add milestone
     ok(await q.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll at 390')
     await q.screenshot({ path: path.join(dir, 'phone-390.png') })

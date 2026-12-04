@@ -1,7 +1,7 @@
 /* Quote X-Ray — setup (REG-529): an intro card you can dismiss, the setup card beside Recent comparisons (360). Cards on the
    table-card frame (r8, surface-variant stroke); every value is a token.
    (the calm UI build 2026-10-27, 6-10) The intro card on a first run only; otherwise one line with How it works (`.lede`), its points in a drawer. */
-.content { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6) var(--om-spacing-6) var(--fab-clearance); }   /* (REG-639) the page ends clear of the FAB and the dock */
+.content { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); }   /* (REG-639) the page ends clear of the FAB and the dock */
 .intro { display: flex; align-items: flex-start; gap: var(--om-spacing-4); padding: var(--om-spacing-5) var(--om-spacing-6); border-radius: var(--om-radius-2); background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); }
 .introText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--om-spacing-3); }
 .introTitle { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
@@ -68,7 +68,7 @@
   .recents { width: 100%; }
 }
 @media (max-width: 767px) {
-  .content { padding: var(--om-spacing-4) var(--om-spacing-4) var(--fab-clearance); gap: var(--om-spacing-4); }
+  .content { padding: var(--om-spacing-4); gap: var(--om-spacing-4); }
   .intro { padding: var(--om-spacing-4); }
   .card { padding: var(--om-spacing-4); gap: var(--om-spacing-4); }
   .grid { grid-template-columns: 1fr; gap: var(--om-spacing-4); }

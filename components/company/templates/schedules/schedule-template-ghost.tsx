@@ -1,6 +1,6 @@
 import { Bone, GhostSheet } from '@/components/shell/skeleton'
 import { GhostField, Line, Slot, Words, cycle } from '@/components/shell/ghost-kit'
-import { EditorHeadGhost } from '@/components/shell/editor-head-ghost'
+import { LibraryHeadGhost } from '../library-head-ghost'
 import page from '@/components/contracts/editor/contract-editor.module.css'
 import lib from '../editors/library-editor.module.css'
 import styles from './schedules.module.css'
@@ -16,7 +16,7 @@ export function ScheduleTemplateGhost() {
       <div className={page.page}>
         {/* (the restore 2026-10-31) the header's tags are back — (the close-out round 2026-10-31, C-123) the name and its
             pencil are the header's; no name row under it */}
-        <EditorHeadGhost crumb={170} title={204} chips={[88]} />   {/* (the restore 2026-10-31, R-232) the milestone count's tag again */}
+        <LibraryHeadGhost name={204} chips={[88]} />   {/* (the restore 2026-10-31, R-232) the milestone count's tag again */}
         <div className={lib.body}>
           <div className={lib.card}>
             <div className={lib.cardHead}><Words className={lib.cardTitle}>Milestones</Words><Words className={lib.cardHelp}>Gap = days between one milestone and the next. Use a minus number to overlap.</Words></div>

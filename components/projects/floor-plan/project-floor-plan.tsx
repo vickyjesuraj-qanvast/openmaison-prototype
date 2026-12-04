@@ -1,5 +1,6 @@
 'use client'
 
+import { scrollBehavior } from '@/lib/motion'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button, Switch } from '@/components/ds'
@@ -117,7 +118,7 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
   /* a mark named in the address (the bell) comes into view in the rail */
   useEffect(() => {
     const id = params.get('mark'); if (!id) return
-    const t = window.setTimeout(() => document.querySelector(`[data-mark-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), GHOST_MIN_MS + 50)
+    const t = window.setTimeout(() => document.querySelector(`[data-mark-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }), GHOST_MIN_MS + 50)
     return () => window.clearTimeout(t)
   }, [params])
 

@@ -5,7 +5,7 @@
   min-height: 36px; margin: 0; padding: 0 var(--om-spacing-1) 0 0; border: 0; background: none; cursor: pointer;
   border-radius: var(--om-radius-1); color: var(--om-color-on-surface-secondary); font: var(--om-type-subheading-m);
 }
-.head:hover { color: var(--om-color-on-surface-default); }
+@media (hover: hover) { .head:hover { color: var(--om-color-on-surface-default); } }
 .head:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .heading { margin: 0; font: inherit; }
 .title { margin: 0; font: inherit; color: inherit; }

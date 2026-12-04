@@ -1,0 +1,24 @@
+/* (Round 19 — the whole-app audit 2026-12-03, SH-M2 · SH-24; REG-8195) **The rail panel** — the one frame for everything the rail opens that is more
+   than a short list: Search (560), the bell (400), the studio menu (320) and AI credits (400). Full height beside the rail (8 from the window's top,
+   foot and the rail), its width `--rail-panel-w`, and a head 68 high with the page header's own 16 / 24 padding and its 1px INSIDE rule — so the rule
+   falls at y 75, the same line as every PageHeader (components/shell/page-header.module.css). The frame's hairline is a ring (no border), so the head
+   starts at the window's y 8, as the page header does. */
+.panel {
+  box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;
+  width: var(--rail-panel-w, 400px); max-width: calc(100vw - 96px);
+  background: var(--om-color-surface-default); border-radius: var(--om-radius-1);
+  box-shadow: 0 0 0 var(--om-border-1) var(--om-color-surface-variant), var(--om-elevation-level-3);
+}
+.head {
+  flex: 0 0 auto; box-sizing: border-box; display: flex; align-items: center; gap: var(--om-spacing-2);
+  min-height: 68px; padding: var(--om-spacing-4) var(--om-spacing-6);
+  box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant);
+}
+.title { flex: 1; min-width: 0; margin: 0; font: var(--om-type-heading-h3); color: var(--om-color-on-surface-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.actions { display: flex; align-items: center; gap: var(--om-spacing-1); flex: 0 0 auto; }
+/* a sub-panel's head: the way back leads the title */
+.back { flex: 0 0 auto; margin-left: calc(-1 * var(--om-spacing-2)); }
+/* the body: scrolls inside the frame; 24 of room after its last item (the end-room rule, ASK-D) */
+.body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.body::after { content: ''; display: block; height: var(--om-spacing-6); }
+@media (hover: none) { .head { padding-inline: var(--om-spacing-4); } }

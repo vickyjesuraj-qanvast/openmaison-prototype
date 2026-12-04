@@ -23,7 +23,7 @@
 .row { display: grid; grid-template-columns: 1fr auto; gap: var(--om-spacing-1) var(--om-spacing-3); padding: var(--om-spacing-3) var(--om-spacing-4); border: 0; border-bottom: var(--om-border-1) solid var(--om-color-surface-variant);
   background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; min-height: 64px; transition: background-color var(--motion-hover); }
 .row:last-child { border-bottom: 0; }
-.row:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .row:hover { background: var(--om-color-hover-04p); } }
 .row[aria-current='true'] { background: var(--om-color-primary-variant); }
 .rowName { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rowTime { font: var(--om-type-body-xs); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
@@ -92,7 +92,7 @@
 .dBox { composes: box from '../../portal/client-access-panel.module.css'; }
 .dRow { composes: row from '../../portal/client-access-panel.module.css'; }
 .dRowLink { composes: row from '../../portal/client-access-panel.module.css'; color: inherit; text-decoration: none; transition: background var(--motion-hover); }
-.dRowLink:hover { background: var(--om-color-primary-variant); }
+@media (hover: hover) { .dRowLink:hover { background: var(--om-color-primary-variant); } }
 .dRowLink:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
 .dRow + .dRow, .dRowLink + .dRowLink { border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
 .dText { composes: text from '../../portal/client-access-panel.module.css'; }

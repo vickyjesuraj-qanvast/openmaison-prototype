@@ -219,7 +219,7 @@ const projectSeeds = (html) => {
               await nm.scrollIntoViewIfNeeded().catch(() => {}); await nm.tap(); await p.waitForTimeout(500)
               const tip = p.locator('[role="tooltip"]').last()
               const tt = (await tip.count()) ? (await tip.innerText()).trim() : ''
-              ok(tt === n[i].t, `${w} ${where}: a tap on the cut “${n[i].t}” shows it whole (“${tt}”)`)
+              ok(tt === n[i].t || (tt.includes(n[i].t) && /grades — .*; the client picks$/.test(tt)), `${w} ${where}: a tap on the cut “${n[i].t}” shows it whole (“${tt}”) — in the pair's own tooltip, which names both grades (r19 2026-12-03, a deliberate change — REG-8102)`)
               await p.mouse.click(5, 5).catch(() => {}); await p.waitForTimeout(250)
             }
           }

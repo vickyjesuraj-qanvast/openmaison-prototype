@@ -78,15 +78,18 @@ const setting = (k) => { const v = sql(`select value from settings where key='${
     const costBefore = setting('cost_rules')
     await docs.getByTestId('document-numbers-credit').getByLabel('Prefix').fill('CRN')
     await docs.getByTestId('document-numbers-po').getByLabel('Digits').fill('4')
-    await docs.getByTestId('document-numbers-save').click(); await p.waitForTimeout(1500)
+    await p.getByTestId('document-numbers-save').click(); await p.waitForTimeout(1500)   // (r19 2026-12-03, a deliberate change — REG-8361) the card saves from the page header's one pair
     const cn = setting('credit_note_rules'), cost = setting('cost_rules')
     ok(cn?.numbering?.prefix === 'CRN' && cost?.numbering?.digits === 4 && cost?.poLimitMinor === costBefore?.poLimitMinor && cost?.poApproval === costBefore?.poApproval, 'one Save: credit_note_rules.numbering and cost_rules.numbering written, the cost rules kept')
     ok(/^CRN-/.test(await docs.getByTestId('cn-number-example').innerText()) && /\d{4}$/.test(await docs.getByTestId('po-number-example').innerText()), 'the examples follow')
     /* a prefix two documents share is refused on the field */
     await docs.getByTestId('document-numbers-receipt').getByLabel('Prefix').fill('INV'); await p.waitForTimeout(300)
-    ok(/Another document has this prefix/.test(await docs.innerText()) && await docs.getByTestId('document-numbers-save').isDisabled(), 'RCT as INV: the field says why, Save waits')
+    /* (r19 2026-12-03, a deliberate change — REG-8361, Needs Vicky 28) Save is no longer disabled on a clash: the field says why, and a press says why and writes nothing */
+    const rct0 = setting('receipt_rules')
+    await p.getByTestId('document-numbers-save').click(); await p.waitForTimeout(1200)
+    ok(/Another document has this prefix/.test(await docs.innerText()) && JSON.stringify(setting('receipt_rules')) === JSON.stringify(rct0), 'RCT as INV: the field says why, a Save press writes nothing (r19 2026-12-03, a deliberate change)')
     await shot('03-document-numbers-clash-1440')
-    await docs.getByRole('button', { name: 'Discard' }).click(); await p.waitForTimeout(300)
+    await p.getByRole('button', { name: 'Discard' }).first().click(); await p.waitForTimeout(300)
 
     console.log('An old address lands on the new place')
     await go('/settings?section=projects#invoice-paper'); await p.waitForTimeout(1200)

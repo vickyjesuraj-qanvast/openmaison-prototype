@@ -4,11 +4,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import { AnimatePresence, motion } from 'motion/react'
 import { Button, TextArea } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
-import { useOverflow } from '@/components/om/use-overflow'
 import { TextField } from '@/components/om/text-field'
 import { Chips } from '@/components/om/chips'
 import { AssigneeField } from './assignee-field'
-import { Dialog, SurfaceFoot, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
+import { Dialog } from '@/components/om/dialog'
 import { Dropzone, FileTile, LinkButton, SectionRow } from './move-stage/fields'
 import { findDuplicateLead } from '@/app/leads/actions'
 import { displayCustomValue, validateCustomValue, type CustomFieldDef, type CustomValues } from '@/lib/leads/custom-fields-model'
@@ -19,7 +18,7 @@ import { sourceWords } from '@/lib/studios/partner-words'   // (round 18, REG-79
 import { SOURCES, DISTRICTS, STYLE_OPTIONS, KEY_COLLECTION_OPTIONS, CONDITION_OPTIONS, isCommercialType, stageLabel } from '@/lib/leads/enums'
 import { livePropertyTypes } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655) the studio's own property types
 import { usePropertyTypes } from '@/components/leads/property-types-context'
-import { bottomSheet, modalPanel, overlayFade, ease, duration } from '@/lib/motion'
+import { ease, duration } from '@/lib/motion'
 import { usePhoneLayout } from '@/components/leads/log/use-move-layout'
 import { MSG, hasErrors } from '@/lib/forms'
 import { groupDigits, inputDate, phoneDigits, phoneTyped } from '@/lib/format'
@@ -28,10 +27,8 @@ import type { LeadRow } from '@/lib/leads/queries'
 import { NAME_MAX, PROJECT_TYPES, ROOMS } from '@/lib/projects/model'
 import styles from './lead-form.module.css'
 import { validateLeadForm, type LeadFormData, type LeadFormErrors } from '@/lib/leads/lead-input'
-import { useScrollLock } from '@/components/om/use-scroll-lock'
 import { CORE_FIELDS, DOCUMENT_ACCEPT, FILL_FIELDS, fieldList, readLeadDocument, unreadWords, type DocumentRead, type FillField } from '@/lib/leads/document-fill'
 import { readLeadMessage } from '@/lib/leads/message-fill'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { IconButton } from '@/components/om/icon-button'
 import { TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
@@ -218,7 +215,6 @@ export function LeadFormModal({
   /** Host clock for the date picker's "today"; falls back to the clock at mount. */
   now?: number
 }) {
-  useScrollLock(!!form)   // the page never scrolls behind this surface
   const open = form !== null
   const [wasOpen, setWasOpen] = useState(false)
   const [data, setData] = useState<LeadFormData>(emptyForm)
@@ -311,7 +307,6 @@ export function LeadFormModal({
      focus returns to whatever opened it on close. Esc rides the shared layer policy — the source / property-type
      PortalMenu and the date picker each render after this panel and own Esc first, which is what the hand-rolled
      `!e.defaultPrevented` listener this replaces was reaching for. */
-  const panel = useRef<HTMLDivElement>(null)
   /* (REG-353) ≤767 this modal is the canvas' bottom sheet: it rises off the bottom edge and wears the grabber. (held calls 2026-10-24, K-9) A phone
      held sideways is a phone: the same sheet and the phone's short new lead there (lead-form.module.css carries the same two queries). */
   const sheet = usePhoneLayout()
@@ -319,12 +314,9 @@ export function LeadFormModal({
      2026-08-28). Nothing typed, nothing asked. A save in flight is never cut short. */
   const dirty = open && seedKey !== '' && (files.length > 0 || JSON.stringify({ d: data, c: custom, p: project ? proj : null }) !== seedKey)
   const requestClose = () => { if (submittingRef.current) return; if (dirty) setAskDiscard(true); else onClose() }
-  useEscapeLayer(open, panel, requestClose)
   /** (Leads on the move, P-08) ≤767 a new lead is a name and a mobile, the rest folded under More details; (B-21) ≤1024 Edit is a short list. */
   const phoneCreate = sheet && form?.mode === 'create' && !trial
   const touchEdit = touch && form?.mode === 'edit'
-  useDialogFocus(open, panel)
-  const [scrollRef, bodyScrolls] = useOverflow()   // the footer's shadow follows the body's scroll (REG-322)
 
   const set = <K extends keyof LeadFormData>(k: K) => (v: LeadFormData[K]) =>
     setData((d) => ({ ...d, [k]: v }))
@@ -755,28 +747,24 @@ export function LeadFormModal({
 
   return (
     <>
-    <AnimatePresence>
-      {open && form ? (
-        <motion.div
-          className={styles.overlay}
-          variants={overlayFade} initial="initial" animate="animate" exit="exit"
-          /* (REG-321, user 2026-09-02) No scrim dismiss here: the lead form holds the lead's own details, so only the X, Cancel
-             or Escape close it — a stray click outside must never throw a half-filled form away. */
-        >
-          <motion.div ref={panel} className={`${surfaceClasses.panel} ${styles.panel}`} variants={sheet ? bottomSheet : modalPanel} role="dialog" aria-modal tabIndex={-1}
-                      aria-label={form.mode === 'create' ? 'New lead' : project ? 'Edit details' : 'Edit lead'}
-                      data-short-list={touchEdit || undefined} data-phone-create={phoneCreate || undefined}>
-            {sheet ? <span className={surfaceClasses.grabber} aria-hidden /> : null}
-            {/* (REG-725) the house head and foot (components/om/dialog.tsx), on the house panel — (leads on the move, B-21) a section's screen
-                leads with the way back to the list and names the section */}
-            {touchEdit && section ? (
-              <SurfaceHead title={section === 'project' ? 'Project' : SECTION_LABEL[section]} eyebrow={title} onClose={requestClose} className={styles.heading}
-                           leading={<IconButton icon="arrow_back" label="Back to the details" size={24} variant="bare" iconSize={24} onClick={() => setSection(null)} data-testid="edit-section-back" />} />
+    {/* (round 19, F-6) The house Dialog: 600 wide, no scrim dismiss (REG-321 — the lead's own details are never thrown away by a stray press), the phone's bottom
+        sheet with its grabber and, held sideways, the same sheet (K-9); a short list's section screen leads with the way back and names the section (B-21). */}
+    <Dialog open={open && !!form} onClose={requestClose} size="modal" capped width={600} closeOnScrim={false} bare sheetSideways
+            title={touchEdit && section ? (section === 'project' ? 'Project' : SECTION_LABEL[section]) : title}
+            eyebrow={touchEdit && section ? title : undefined}
+            leading={touchEdit && section ? <IconButton icon="arrow_back" label="Back to the details" size={24} variant="bare" iconSize={24} onClick={() => setSection(null)} data-testid="edit-section-back" /> : undefined}
+            ariaLabel={form?.mode === 'create' ? 'New lead' : project ? 'Edit details' : 'Edit lead'}
+            panelData={{ 'data-short-list': touchEdit || undefined, 'data-phone-create': phoneCreate || undefined }}
+            bodyProps={{ className: styles.body }}
+            footer={phoneCreate ? (
+              /* (P-08) one filled button: Add lead — ✕ in the head is the way out, and it asks before anything typed goes */
+              <Button onPress={() => { void submit() }} isDisabled={submitting} className={styles.addLead} data-testid="add-lead">Add lead</Button>
             ) : (
-              <SurfaceHead title={title} onClose={requestClose} className={styles.heading} />   /* (parity P-09) one title grammar on a project */
-            )}
-
-            <div ref={scrollRef} className={styles.body}>
+              <>
+                <Button variant="secondary" appearance="outlined" onPress={requestClose} isDisabled={submitting}>Cancel</Button>
+                <Button onPress={() => { void submit() }} isDisabled={submitting} data-testid={project ? 'details-save' : undefined}>{form?.mode === 'create' ? 'Add lead' : 'Save'}</Button>
+              </>
+            )}>
               {touchEdit ? (
                 section ? (
                   section === 'project' ? projectSection : sectionBody(section)
@@ -852,23 +840,7 @@ export function LeadFormModal({
                   {projectSection}
                 </>
               )}
-            </div>
-
-            <SurfaceFoot shadow={bodyScrolls} className={styles.footer}>
-              {phoneCreate ? (
-                /* (P-08) one filled button: Add lead — ✕ in the head is the way out, and it asks before anything typed goes */
-                <Button onPress={() => { void submit() }} isDisabled={submitting} className={styles.addLead} data-testid="add-lead">Add lead</Button>
-              ) : (
-                <>
-                  <Button variant="secondary" appearance="outlined" onPress={requestClose} isDisabled={submitting}>Cancel</Button>
-                  <Button onPress={() => { void submit() }} isDisabled={submitting} data-testid={project ? 'details-save' : undefined}>{form.mode === 'create' ? 'Add lead' : 'Save'}</Button>
-                </>
-              )}
-            </SurfaceFoot>
-          </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+    </Dialog>
     {dialogs}
     {open ? docPicker : null}
     </>

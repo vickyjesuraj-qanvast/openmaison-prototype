@@ -322,3 +322,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) { .tools, .rowMore { transition: none; } }
+
+/* (Round 19 — the audit's SH-16, REG-8209) Under a finger a card's ⋮ takes a 44 touch box — the house `::before` target, never a bigger drawn size
+   (the 24 icon button stays 24; `::after` belongs to the DS) */
+@media (hover: none) {
+  .cardMenu button { position: relative; }
+  .cardMenu button::before { content: ''; position: absolute; inset: -10px; }
+}

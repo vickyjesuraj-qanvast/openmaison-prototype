@@ -9,7 +9,7 @@ import { money2 } from '@/lib/quotes/math'
 import { clientDay, type NeedItem } from '@/lib/portal/model'
 import type { BeforeStep } from '@/lib/portal/needs'
 import type { PortalData, PortalHome as Home } from '@/lib/portal/home'
-import { CLIENT_STATE_LABEL, dayLabel, shortTitle } from '@/lib/projects/schedule-model'
+import { CLIENT_STATE_LABEL, dayLabel, dayMonth, dayOf, shortTitle } from '@/lib/projects/schedule-model'
 import { resumeWords } from '@/lib/portal/schedule-model'
 import type { PortalMoneyHome } from '@/lib/projects/payments-portal'
 import type { PortalUpdate } from '@/lib/portal/updates'
@@ -122,7 +122,9 @@ function homeLede(h: Home, now: number): string {
       return `${at}. ${shortTitle(s.now.title)} is paused${resume ? ` — ${resume.charAt(0).toLowerCase()}${resume.slice(1)}` : ''}.${s.handover !== null ? ` Handover is planned for ${dayLabel(s.handover)}.` : ''}`
     }
     const going = s.now?.state === 'in_progress' ? `${shortTitle(s.now.title)} is under way` : 'Work is under way'
-    return `${at}. ${going}${s.handover !== null ? `; handover is planned for ${dayLabel(s.handover)}` : ''}.`
+    /* (round 19, PRJ-02) the Home names its snapshot — the schedule as shared, with the day it was shared */
+    const said = s.sharedAt ? ` As shared on ${dayMonth(dayOf(new Date(s.sharedAt)))}.` : ''
+    return `${at}. ${going}${s.handover !== null ? `; handover is planned for ${dayLabel(s.handover)}` : ''}.${said}`
   }
   if (h.stage === 'in_progress' && h.project?.targetEndDate && !h.schedule?.hasMilestones) return `${at}. Work is under way; handover is planned for ${clientDay(h.project.targetEndDate, now)}.`
   if (h.stage === 'in_progress') return `${at}. Work is under way.`

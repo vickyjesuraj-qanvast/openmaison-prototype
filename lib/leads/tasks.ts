@@ -7,9 +7,10 @@ import { db } from '@/lib/db'
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { isAccounting, isMarketing } from '@/lib/settings/roles'
 import { unreadCount } from '@/lib/notifications/queries'
+import { notifications } from '@/lib/db/schema'   // (Round 19, SH-11) the shortcuts note's unread count
 import { isOverdue } from '@/lib/format'
 import { leadAssignees, leadFiles, leadTasks, members, tags, taskAssignees, taskAttachments, taskComments, taskTags, taskTemplates, templateTasks, type LeadFile, type LeadTask, type Member, type Tag, type TaskComment, type TaskTemplate, leads } from '@/lib/db/schema'
-import { withYou } from '@/lib/db/session'   // (pending modules S43A) "you" = this request's member
+import { withYou, sessionMemberId } from '@/lib/db/session'   // (pending modules S43A) "you" = this request's member
 import { projects } from '@/lib/db/schema'   // (fix-A, A-20) a lead's project, for the Tasks page
 import { fetchFolders } from '@/lib/company/folders'
 import { fetchStudio } from '@/lib/settings/queries'   // (gaps build, package C — M-03)
@@ -171,6 +172,12 @@ export async function countOverdueTasks(): Promise<number> {
   return rows.filter((r) => isOverdue(r.dueAt, now) && (!r.leadId || !visible || visible.has(r.leadId))).length
 }
 
+/** (Round 19, SH-11 — REG-8198) The signed-in member's unread shortcuts notes (R64's `shortcuts_ready`): the rail's `notifications:keys`, which a device with no mouse takes off the bell's count (`components/shell/bell-count.ts`). */
+async function unreadKeysNote(): Promise<number> {
+  const [row] = await db.select({ n: sql<number>`count(*)` }).from(notifications).where(and(eq(notifications.memberId, await sessionMemberId()), eq(notifications.kind, 'shortcuts_ready'), isNull(notifications.readAt)))
+  return Number(row?.n ?? 0)
+}
+
 /** What the rail draws on its items (REG-466): the Tasks item's overdue count, keyed by href; nothing when there is nothing to say. */
 /** (pending modules S22) Read once per request: the shell's layout and the Dashboard ask for the same counts — one read, one set of numbers. */
 export const railBadges = cache(railBadgesUncached)
@@ -182,6 +189,7 @@ async function railBadgesUncached(): Promise<Record<string, number>> {
      prerender answers by bailing out to a dynamic page — never a failed count */
   const soft = (p: Promise<number>): Promise<number> => p.catch((e: unknown) => { unstable_rethrow(e); console.error('[rail] a badge count could not be read —', e instanceof Error ? e.message : e); return 0 })
   const [overdue, pending, unread, proposed, asks] = await Promise.all([soft(countOverdueTasks()), soft(countPendingTemplates()), soft(unreadCount()), soft(countProposalsToReview()), soft(countCreditAsks())])   // (REG-501) Company: templates awaiting approval · (REG-604) the bell · (REG-652) proposed items · (REG-703) asks for AI credits
+  const keysNote = await soft(unreadKeysNote())   // (Round 19, SH-11) how much of the bell's unread is the shortcuts note — a touch device draws none of it
   const fresh = await soft(countUnseenLeads())   // (pending modules S46C · H2) the Leads item: the leads nobody has opened yet
   const toApprove = await soft(countQuotesToApprove())   // (UX audit Q4) quotes waiting for this approver — the Tools item
   const attention = await soft(import('@/lib/projects/queries').then((m) => m.countProjectsNeedingAttention()))   // (REG-919) the Projects item: projects that need attention
@@ -193,13 +201,13 @@ async function railBadgesUncached(): Promise<Record<string, number>> {
   const me = await fetchViewer()
   const role = me.role
   if (isAccounting(role)) return {
-    ...(overdue > 0 ? { '/tasks': overdue } : {}), ...(unread > 0 ? { notifications: unread } : {}),
+    ...(overdue > 0 ? { '/tasks': overdue } : {}), ...(unread > 0 ? { notifications: unread, ...(keysNote > 0 ? { 'notifications:keys': Math.min(keysNote, unread) } : {}) } : {}),
     ...(money > 0 ? { 'company:finance': money } : {}),
   }
   /* (S44O — call C6) Marketing's rail is Tasks, Leads, Company (Integrations · Reports) and the bell — no count for what they can't open */
   /* (the menu, 2026-11-19 — REG-5460…) the Contractors place's dot — read only when the studio's menu shows it to this member: what waits on them there */
   const crew = !isAccounting(role) && !isMarketing(role) && placeShows(await loadMenu(), 'contractors', role) ? await soft(import('@/lib/projects/contractors').then((m) => m.countCrewWaitingOn())) : 0
-  if (isMarketing(role)) return { ...(overdue > 0 ? { '/tasks': overdue } : {}), ...(fresh > 0 ? { '/leads': fresh } : {}), ...(unread > 0 ? { notifications: unread } : {}) }   // (S46C · H2) the leads are their desk
+  if (isMarketing(role)) return { ...(overdue > 0 ? { '/tasks': overdue } : {}), ...(fresh > 0 ? { '/leads': fresh } : {}), ...(unread > 0 ? { notifications: unread, ...(keysNote > 0 ? { 'notifications:keys': Math.min(keysNote, unread) } : {}) } : {}) }   // (S46C · H2) the leads are their desk
   /* (One Settings landing 2026-11-28, REG-7170 — the review: "a count is what waits on you") a template waiting for approval waits on whoever may
      publish it — an Owner, an Admin, the backup approver (`isApprover(…, 'publish')`, REG-590) — never on a Designer, who sees no count for it */
   const templates = pending > 0 && (await import('@/lib/settings/queries').then((m) => m.isApprover(me.id, role, 'publish')).catch(() => false)) ? pending : 0
@@ -212,7 +220,7 @@ async function railBadgesUncached(): Promise<Record<string, number>> {
     ...(crew > 0 ? { contractors: crew } : {}),   // (the menu, 2026-11-19) Contractors — only what waits on you
     /* (One Settings 2026-11-27 — C10) Company's one count splits: Settings' dot (`/company`, the key stays) is templates, the Price book and AI
        credits asks; the money waiting on an Owner's or an Admin's OK is Finance's own dot (`company:finance`) */
-    ...(overdue > 0 ? { '/tasks': overdue } : {}), ...(templates + proposed + asks > 0 ? { '/company': templates + proposed + asks } : {}), ...(unread > 0 ? { notifications: unread } : {}),
+    ...(overdue > 0 ? { '/tasks': overdue } : {}), ...(templates + proposed + asks > 0 ? { '/company': templates + proposed + asks } : {}), ...(unread > 0 ? { notifications: unread, ...(keysNote > 0 ? { 'notifications:keys': Math.min(keysNote, unread) } : {}) } : {}),
     ...(templates > 0 ? { 'company:templates': templates } : {}), ...(proposed > 0 ? { 'company:price-book': proposed } : {}), ...(asks > 0 ? { 'company:plan': asks } : {}),   // the Company panel's rows
     ...(money > 0 ? { 'company:finance': money } : {}),   // (simplify S-16) "n to approve" on the panel's Finance row — (One Settings) the Finance place's dot
   }

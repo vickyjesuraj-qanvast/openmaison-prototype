@@ -9,6 +9,7 @@ import { doorOf } from '@/lib/menu/todo-door'   // (the consistency round 2026-1
 import { NOTIFICATION_RULES_KEY, parseRules, reachChannels } from '@/lib/notifications/model'
 import { KNOBS_KEY, parseKnobs } from './knobs'
 import { DEMO_NAMES, PERSONAS, URBAN_HOME, URBAN_HOME_KEY, URBAN_HOME_KNOBS, URBAN_HOME_MENU } from './personas'
+import { applyUrbanHomeFacts } from './urban-home-facts'
 
 /*
  * (the studio switch 2026-11-24 — lane PU) MAKING THE PROTOTYPE'S PERSONA STUDIOS (lib/studios/personas.ts). Urban Home Design is the demo's
@@ -101,6 +102,7 @@ async function applyUrbanHome(c: Client, at: Date): Promise<void> {
       : { sql: `INSERT INTO portal_addresses (slug, created_at, created_by, retired_at) VALUES (?, ?, NULL, NULL)`, args: [URBAN_HOME.portalSlug, sec] },
   ], 'write')
   await readClosedNotices(c, { config: parseMenu(URBAN_HOME_MENU), facts: { hasProject: true }, knobs: parseKnobs(URBAN_HOME_KNOBS) }, sec)   // (the studio knobs 2026-11-27) its page is a knob: the doors read Schedule first
+  await applyUrbanHomeFacts(c, at)   // (round 19, ST-07 — REG-8369) its own email, website, socials, UEN and address: a reset keeps them
 }
 
 /** (the consistency round 2026-11-25 — REG-6386, A2-09) A studio made with its own menu starts with its members' bells read where that menu keeps

@@ -36,7 +36,8 @@
    past its day and ours to fix. */
 .row[data-alert] .icon, .row[data-alert] .name { color: var(--om-color-tertiary-red-default); }
 /* (simplify S-20) An approval waiting on you: the primary of LEAD STAGES' current row, on the icon only — the words stay the row's own. */
-.row[data-approve] .icon { color: var(--om-color-primary-default); }
+/* (Round 19, PRJ-M2) an approval row's glyph wears the approval tone (`approvalTone.ink`, row.tsx) — purple is for the action, the place and what's on */
+.approvalLine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-1) var(--om-spacing-2); }
 /* An open row's own button, at the row's end — the DS text button, held to the row's 36. */
 .rowAction { display: inline-flex; flex-shrink: 0; margin: calc(-1 * var(--om-spacing-2)) calc(-1 * var(--om-spacing-1)) calc(-1 * var(--om-spacing-2)) 0; }
 .rowActions { display: inline-flex; align-items: center; flex-shrink: 0; gap: var(--om-spacing-1); }

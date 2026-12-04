@@ -78,7 +78,7 @@ const frame = (page) => page.evaluate(() => {
     rows: list ? [...list.querySelectorAll('[data-testid="settings-row"]')].map((a) => a.getAttribute('data-row')) : [],
     groups: list ? [...list.querySelectorAll('[role="group"] > [role="presentation"]')].map((e) => e.textContent.trim()) : [],
     head: list?.querySelector('h2')?.textContent ?? null,
-    search: vis(list?.querySelector('input[type="search"], input')),
+    search: vis(list?.querySelector('[data-om-search-glyph], input[type="search"], input')),   // (r19 2026-12-03, a deliberate change — REG-8312) the head's search is a glyph that unfolds the field
     h1, tabs: tablists.map((t) => [t.getAttribute('aria-label'), t.querySelectorAll('[role="tab"]').length]),
     strip: tablists.some((t) => t.getAttribute('aria-label') === 'Settings sections'),
     twice: [...document.querySelectorAll('h2')].filter((e) => vis(e) && e.getBoundingClientRect().width > 1 && h1.includes(e.textContent.trim())).length,   // a title kept for assistive tech (visually hidden) is not said twice
@@ -88,7 +88,8 @@ const frame = (page) => page.evaluate(() => {
     l1: !!document.querySelector('header[data-om-l1-header]'),
     listPage: vis(document.querySelector('[data-testid="settings-list-page"]')),
     named: [...document.querySelectorAll('h2.visually-hidden')].map((e) => e.textContent.trim()),   // a module head's title, kept for assistive tech
-    counts: [...document.querySelectorAll('[data-testid="settings-row-count"]')].filter(vis).map((e) => [e.closest('[data-row]')?.getAttribute('data-row'), e.textContent.trim()]),
+    /* (r19 2026-12-03, a deliberate change — REG-8320) the count is a badge beside its row (a door of its own where it has one): [row, the number, the row's name with the words] */
+    counts: [...document.querySelectorAll('[data-testid="settings-row-count"]')].filter(vis).map((e) => { const r = e.parentElement?.querySelector('[data-row]'); return [r?.getAttribute('data-row'), e.textContent.trim(), r?.getAttribute('aria-label') ?? ''] }),
     over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     last: (() => { try { return localStorage.getItem('om.settings.last') } catch { return null } })(),
   }
@@ -126,7 +127,7 @@ const P320 = { viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: 
       const pane = sheet ? [...sheet.querySelectorAll('[aria-hidden][data-variant="pane"]')].find(vis) : null
       const page = sheet ? [...sheet.querySelectorAll('[aria-hidden][data-variant="page"]')].find(vis) : null
       const b = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { l: Math.round(r.left), w: Math.round(r.width) } }
-      const counts = [...((pane ?? page)?.querySelectorAll('[data-ghost-row]') ?? [])].filter((r) => r.querySelector('[class*="__count"]')).map((r) => r.getAttribute('data-ghost-row'))
+      const counts = [...((pane ?? page)?.querySelectorAll('[data-ghost-row]') ?? [])].filter((r) => r.parentElement?.querySelector('[class*="__count"]')).map((r) => r.getAttribute('data-ghost-row'))   // (r19 2026-12-03, a deliberate change — REG-8320) the badge sits beside the row
       const list = pane ?? page
       return { sheet: !!sheet, pane: b(pane), page: !!page, rows: list?.querySelectorAll('[data-ghost-row]').length ?? 0, counts, l1: !!sheet?.hasAttribute('data-om-l1-header'),
         current: list?.querySelector('[data-ghost-row][aria-current="page"]')?.getAttribute('data-ghost-row') ?? null, text: (list?.innerText ?? '').replace(/\s+/g, ' '), inert: !!list?.hasAttribute('inert') }
@@ -187,24 +188,27 @@ const P320 = { viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: 
     await step('3 · the search: rows and cards by today’s words and old ones; ↓ · Enter opens the card and focuses it; Esc clears; nothing found', async () => {
       const { c, p } = await open(DESK, '/company/profile')
       const box = p.getByRole('searchbox', { name: 'Search settings' })
+      /* (r19 2026-12-03, a deliberate change — REG-8312) the search rests as a glyph in the list's head: a press unfolds the field */
+      const unfold = async () => { const g = p.locator('[data-testid="settings-head"] [data-om-search-glyph]'); if (await g.isVisible().catch(() => false)) { await g.click(); await p.waitForTimeout(200) } }
+      const fillBox = async (v) => { await unfold(); await box.fill(v) }
       const hits = () => p.locator('[data-testid="settings-hit"]').evaluateAll((els) => els.map((e) => ({ id: e.getAttribute('data-hit'), href: e.getAttribute('data-href'), row: e.closest('[role="group"]')?.getAttribute('aria-label'), active: e.getAttribute('aria-selected') === 'true' })))
-      await box.fill('lead sources'); await p.waitForTimeout(250)
+      await fillBox('lead sources'); await p.waitForTimeout(250)
       let h = await hits()
       ok(h[0]?.id === 'set-sources' && h[0]?.row === 'Lead management', 'today’s words find the card under its row (Lead sources › Lead management)', JSON.stringify(h.slice(0, 3)))
       ok(!(await p.locator('[data-testid="settings-row"]').count()), 'results replace the groups while typing')
       await shot(p, '3-search-lead-sources-1440')
-      await box.fill('accounts'); await p.waitForTimeout(250)
+      await fillBox('accounts'); await p.waitForTimeout(250)
       h = await hits()
       ok(h.some((x) => x.id === 'settings-studio' && x.row === 'Roles & access'), 'an old word finds its row (“accounts” → Roles & access)', JSON.stringify(h.slice(0, 4)))
-      await box.fill('quotes & pricing'); await p.waitForTimeout(250)
+      await fillBox('quotes & pricing'); await p.waitForTimeout(250)
       h = await hits()
       ok(h[0]?.id === 'settings-quotes' && h[0]?.row === 'Quote rules', 'the module’s old name finds it by its list name (“quotes & pricing” → Quote rules)', JSON.stringify(h.slice(0, 3)))
-      await box.fill('company details'); await p.waitForTimeout(250)
+      await fillBox('company details'); await p.waitForTimeout(250)
       h = await hits()
       ok(h.some((x) => x.id === 'co-details' && x.row === 'Profile'), 'a card by its name (“company details” → Profile)', JSON.stringify(h.slice(0, 3)))
-      await box.fill('zzqqxx'); await p.waitForTimeout(250)
+      await fillBox('zzqqxx'); await p.waitForTimeout(250)
       ok(await p.getByTestId('settings-search-empty').isVisible() && /Nothing matches/.test(await p.getByTestId('settings-search-empty').innerText()), 'nothing found says so')
-      await box.fill('lead sources'); await p.waitForTimeout(250)
+      await fillBox('lead sources'); await p.waitForTimeout(250)
       await box.press('ArrowDown'); await p.waitForTimeout(100)
       h = await hits()
       ok(h[1]?.active && !h[0]?.active, '↓ walks the results', JSON.stringify(h.slice(0, 2)))
@@ -217,11 +221,11 @@ const P320 = { viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: 
       ok(`${at.pathname}${at.search}${at.hash}` === '/settings?section=leads#lead-sources' && focus === 'lead-sources', 'Enter opens the row at the card, and the card has the focus', JSON.stringify([p.url(), focus]))
       await shot(p, '3-search-opened-card-1440')
       /* a card on the row already open: only the hash moves, the focus lands on it */
-      await box.fill('untouched'); await p.waitForTimeout(250)
+      await fillBox('untouched'); await p.waitForTimeout(250)
       await p.locator('[data-testid="settings-hit"][data-hit="set-untouched"]').click(); await p.waitForTimeout(700)
       const f2 = await p.evaluate(() => [location.hash, document.activeElement?.id || document.activeElement?.getAttribute('data-testid')])
       ok(f2[0] === '#untouched-leads' && f2[1] === 'untouched-leads', 'a card on the open row: brought into view and focused, no navigation', JSON.stringify(f2))
-      await box.fill('stages'); await p.waitForTimeout(200); await box.press('Escape'); await p.waitForTimeout(200)
+      await fillBox('stages'); await p.waitForTimeout(200); await box.press('Escape'); await p.waitForTimeout(200)
       ok((await box.inputValue()) === '' && (await p.locator('[data-testid="settings-row"]').count()) === 17, 'Esc clears the search, the groups come back')
       await c.close()
     })
@@ -400,8 +404,8 @@ const P320 = { viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: 
         ;({ c, p } = await open(DESK, '/company/templates/quotes', cookie))
         f = await frame(p)
         ok(f.rows.length === 17 && f.current[0] === 'templates', `${studio} · Owner: 17 rows, Templates marked`, JSON.stringify(f.rows.length))
-        const counts = await p.locator('[data-testid="settings-row-count"]').allInnerTexts()
-        ok(counts.every((t) => /^\d+ (approval|approvals|ask|asks)$/.test(t)), `${studio} · Owner: what waits in a row says so in the panel’s words`, JSON.stringify(counts))
+        const counts = (await frame(p)).counts
+        ok(counts.length > 0 && counts.every(([, n, name]) => /^\d+$/.test(n) && new RegExp(`\\(${n} (approval|approvals|ask|asks)\\)$`).test(name)), `${studio} · Owner: what waits in a row — its number on the badge, the panel’s words in the row’s name (r19 2026-12-03, a deliberate change — REG-8320)`, JSON.stringify(counts))
         await shot(p, `10-${studio === 'Demo Studio' ? 'demo' : 'uh'}-owner-templates-1440`)
         await c.close()
       }
@@ -431,12 +435,13 @@ const P320 = { viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: 
       /* what waits in a row: the page's counts (the Company panel's words, quiet), and the ghost gives each its room on the same rows */
       for (const [name, o, url] of [['1440', DESK, '/company/templates/quotes'], ['768', UP, '/company/templates/quotes'], ['390', PHONE, '/settings']]) {
         const { c: c3, p: p3 } = await open(o, url); const f3 = await frame(p3)
-        const ink = await p3.locator('[data-testid="settings-row-count"]').first().evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e.closest('a')).color]).catch(() => null)
+        /* (r19 2026-12-03, a deliberate change — REG-8320) the count wears the approval tone's disc, not the row's ink */
+        const ink = await p3.locator('[data-testid="settings-row-count"]').first().evaluate((e) => { const pill = e.querySelector('span') ?? e; const row = e.parentElement?.querySelector('[data-row]'); return [getComputedStyle(pill).backgroundColor, row ? getComputedStyle(row).backgroundColor : null, getComputedStyle(pill).color, row ? getComputedStyle(row).color : null] }).catch(() => null)
         await shot(p3, `11-counts-${name}`); await c3.close()
         const g3 = await ghostOf(o, url)
         const rowsWith = f3.counts.map(([r]) => r).sort()
-        ok(f3.counts.length > 0 && f3.counts.every(([, w]) => /^\d+ (approval|approvals|ask|asks)$/.test(w)), `${name} ${url}: each row says what waits there, in the panel's words`, JSON.stringify(f3.counts))
-        ok(!!ink && ink[0] !== ink[1], `${name}: the count in the quiet secondary ink, not the row's`, JSON.stringify(ink))
+        ok(f3.counts.length > 0 && f3.counts.every(([, n, w]) => /^\d+$/.test(n) && new RegExp(`\\(${n} (approval|approvals|ask|asks)\\)$`).test(w)), `${name} ${url}: each row says what waits there — the number on its badge, the panel's words in its name (r19 2026-12-03, a deliberate change)`, JSON.stringify(f3.counts))
+        ok(!!ink && ink[0] !== 'rgba(0, 0, 0, 0)' && ink[0] !== ink[1] && ink[2] !== ink[3], `${name}: the count on the approval tone's disc, not the row's ground or ink (r19 2026-12-03, a deliberate change — REG-8320)`, JSON.stringify(ink))
         ok(JSON.stringify(g3.counts.sort()) === JSON.stringify(rowsWith), `${name} ${url}: the ghost gives the same rows their count`, JSON.stringify([g3.counts, rowsWith]))
       }
       const gd = await ghostOf(DESK, '/settings')

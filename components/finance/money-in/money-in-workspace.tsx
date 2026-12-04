@@ -21,7 +21,7 @@ import { CreditsTable } from '@/components/company/plan/credits-table'
 import type { TableColumnDef } from '@/components/om/table-columns'
 import { withFrom } from '@/lib/nav'
 import { displayDate, displayDateNear, isoDayOf } from '@/lib/format'
-import { money2 } from '@/lib/quotes/math'
+import { money2s as money2 } from '@/lib/finance/money-voice'   // (round 19, ST-19) one money voice on the lists
 import { buildTable, downloadBlob, type ExportFormat } from '@/lib/leads/export'
 import { MONEY_IN_KINDS, moneyInHref, moneyInKindOf, type MoneyInKind } from '@/lib/finance/sections'
 import { ENTITY_PARAM, entityChip, entityMenu, entityOf, entityPillLabel, matchesEntity } from '@/lib/finance/entity-scope'
@@ -29,7 +29,8 @@ import { signedMoney } from '@/lib/projects/money'
 import { dueIn } from '@/lib/projects/invoices-kinds'
 import { methodLabel } from '@/lib/projects/payments-model'
 import type { MoneyInCredit, MoneyInData, MoneyInInvoice, MoneyInPayment, MoneyInVariation } from '@/lib/finance/money-in'
-import { CREDIT_STATUS, INVOICE_STATUS, PAYMENT_STATUS, exportSheet, rowWords, statusOf, statusOptions, type AnyRow, type Tone } from './money-in-model'
+import { openFirst } from '@/lib/listing-divider'
+import { CREDIT_STATUS, INVOICE_STATUS, PAYMENT_STATUS, exportSheet, isOpenRow, rowWords, statusOf, statusOptions, type AnyRow, type Tone } from './money-in-model'
 import { FinanceFrame } from '../finance-frame'
 import { ProjectCell, RowMenu, projectLines, recordLink, type Next, type RowAction } from '../cost-tables'
 import { FinanceCards, cardLine, type FinanceCard } from '../finance-cards'
@@ -83,7 +84,9 @@ const DEFS: Record<MoneyInKind, readonly TableColumnDef[]> = {
    and ⋮ frozen right (finance.module.css `.endFrozen`; at 768 the Total was cut and the verb off the frame) */
 const TABLET: Record<MoneyInKind, Record<string, string>> = {
   /* (Cut 9 2026-11-07, f1 — REG-5376) Status holds its longest pill whole (16 · 138 · 8, finance.module.css `.endFrozen`: a 132 cell squeezed the pill to 92 and its words ran out of both sides); Invoice and Project give up the difference, so the Total stays in the frame (P-18) */
-  invoices: { invoice: 'minmax(130px, 200fr)', project: 'minmax(98px, 240fr)', status: 'minmax(162px, 210fr)', total: 'minmax(116px, 130fr)', next: 'minmax(146px, 150fr)' },
+  /* (r19 regression 2026-12-03, bug fix) the one money voice's space ("S$ 25,097.69", REG-8332) made the Total 3 px wider than its floor and it ran under the
+     frozen verb at 768: Total takes 4 from Invoice (whose number already cuts), and its right padding is 8 (finance.module.css), as Status's */
+  invoices: { invoice: 'minmax(126px, 200fr)', project: 'minmax(98px, 240fr)', status: 'minmax(162px, 210fr)', total: 'minmax(120px, 130fr)', next: 'minmax(146px, 150fr)' },
   payments: { receipt: 'minmax(140px, 170fr)', project: 'minmax(110px, 240fr)', amount: 'minmax(116px, 130fr)', status: 'minmax(140px, 200fr)', next: 'minmax(132px, 150fr)' },
   variations: { vo: 'minmax(150px, 260fr)', project: 'minmax(120px, 240fr)', change: 'minmax(112px, 140fr)', status: 'minmax(172px, 240fr)', next: 'minmax(80px, 100fr)' },
   credits: { credit: 'minmax(150px, 240fr)', project: 'minmax(120px, 240fr)', amount: 'minmax(116px, 130fr)', status: 'minmax(132px, 170fr)', next: 'minmax(80px, 100fr)' },
@@ -148,7 +151,10 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
   const q = query.trim().toLowerCase()
   const searched = q ? scoped.filter((r) => rowWords(kind, r, projectOf(r.projectId)).some((w) => w.toLowerCase().includes(q))) : scoped
   const statuses = statusOptions(kind, searched)
-  const shown = status === 'all' ? searched : searched.filter((r) => statusOf(kind, r) === status)
+  const picked = status === 'all' ? searched : searched.filter((r) => statusOf(kind, r) === status)
+  /* (round 19, ST-05 — REG-8330) the open rows first, one quiet divider before the done ones ("Done · 7"); nothing to divide on a credit note list */
+  const ordered = kind === 'credits' ? { rows: picked, divider: null } : openFirst(picked, (r) => isOpenRow(kind, r), 'Done')
+  const shown = ordered.rows
   const statusLabel = status === 'all' ? 'All' : statuses.find((x) => x.value === status)?.label ?? 'All'
 
   /* where a row opens: its project's Money on it, with the way back here (kind and entity kept) */
@@ -325,7 +331,9 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
 
   const placeholder = kind === 'invoices' ? 'Search invoices, projects, clients' : kind === 'payments' ? 'Search receipts, invoices, projects' : kind === 'variations' ? 'Search variation orders, projects' : 'Search credit notes, invoices, projects'
   const search = <SearchBar appearance="outlined" size="md" placeholder={placeholder} aria-label={placeholder} value={query} onChange={setQuery} />
-  const kindChips = <Chips label="Kind" options={MONEY_IN_KINDS.map((k) => ({ value: k.key, label: k.label }))} value={kind} onChange={(v) => pickKind(v as MoneyInKind)} testId="money-in-kinds" />
+  const openOf = (k: MoneyInKind): number => ((k === 'invoices' ? data.invoices : k === 'payments' ? data.payments : k === 'variations' ? data.variations : data.credits) as AnyRow[])
+    .filter((r) => matchesEntity(r.entity, scope, options) && isOpenRow(k, r)).length   // (ST-28) "Invoices · 4": what is open, as the tab badge counts what waits
+  const kindChips = <Chips label="Kind" options={MONEY_IN_KINDS.map((k) => ({ value: k.key, label: openOf(k.key) > 0 ? `${k.label} · ${openOf(k.key)}` : k.label }))} value={kind} onChange={(v) => pickKind(v as MoneyInKind)} testId="money-in-kinds" />
   /* (the calm UI build 2026-10-27, 5-10) the pill keeps its name on a phone — "Status: All ▾", never a bare "All ▾" */
   const statusPill = (
     <>
@@ -377,8 +385,8 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
             const noResults = all.length && (q || status !== 'all' || scope) ? <TabSearchEmpty noun={NOUN[kind]} searching={!!q} onClearAll={() => { setQuery(''); setStatus('all'); pickEntity('all') }} /> : undefined
             const attrs = (r: AnyRow) => ({ 'data-row': r.id, 'data-project': r.projectId, 'data-status': statusOf(kind, r) })
             return cards
-              ? <FinanceCards title={title} testId={`money-in-table-${kind}`} rows={shown} rowKey={(r) => r.id} card={cardOf} rowAttrs={attrs} help={tableHelp} empty={tableEmpty} noResults={noResults} />
-              : ((set) => <div className={`${money.contents} ${fin.endFrozen}`}><CreditsTable table={set.table} title={title} testId={`money-in-table-${kind}`} defs={set.defs} rows={shown} rowKey={(r) => r.id} cell={cell} rowAttrs={attrs} help={tableHelp} empty={tableEmpty} noResults={noResults} /></div>)(tabletSet(`finance-money-in-${kind}`, defs, tablet, TABLET[kind]))
+              ? <FinanceCards divider={ordered.divider} title={title} testId={`money-in-table-${kind}`} rows={shown} rowKey={(r) => r.id} card={cardOf} rowAttrs={attrs} help={tableHelp} empty={tableEmpty} noResults={noResults} />
+              : ((set) => <div className={`${money.contents} ${fin.endFrozen}`}><CreditsTable divider={ordered.divider} table={set.table} title={title} testId={`money-in-table-${kind}`} defs={set.defs} rows={shown} rowKey={(r) => r.id} cell={cell} rowAttrs={attrs} help={tableHelp} empty={tableEmpty} noResults={noResults} /></div>)(tabletSet(`finance-money-in-${kind}`, defs, tablet, TABLET[kind]))
           })()}
         </div>
       </div>

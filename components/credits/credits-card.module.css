@@ -38,3 +38,6 @@
 @media (max-width: 767px) {
   .links { margin: 0; }
 }
+
+/* (Round 19 — SH-M2, REG-8195) the card inside the rail panel: its body keeps the card's 16 of room */
+.panelBody.panelBody { padding: var(--om-spacing-4) var(--om-spacing-6) 0; }

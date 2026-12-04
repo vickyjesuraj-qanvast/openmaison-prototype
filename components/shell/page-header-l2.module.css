@@ -23,7 +23,8 @@
   box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant);   /* the 1px INSIDE bottom stroke, on the plate so it sits under the content */
 }
 /* (REG-331) Level-1 joins the stroke only while the page is scrolled under the header (and only where no sticky tab strip follows). */
-.header[data-scrolled]::after { box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant), var(--om-elevation-level-1); }
+:global(html[data-scroll-edges]:not([data-at-start])) .header[data-owns-shadow]::after {   /* (round 19, F-1) the page writes where it stands on <html> (scroll-edges.ts), as the level-1 header reads it */
+  box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant), var(--om-elevation-level-1); }
 .header::after { transition: box-shadow var(--motion-toggle); }
 
 /* Back arrow (icon arrow_back 24/Light on-surface) — a routed link, 24×24 inside the 40px row. */
@@ -35,7 +36,7 @@
   border-radius: var(--om-radius-1);
   transition: background-color var(--motion-hover);
 }
-.back:hover { background: var(--om-color-hover-08p); }   /* "Link icon 20px" hover (interaction-states.md), as every bare icon on the page */
+@media (hover: hover) { .back:hover { background: var(--om-color-hover-08p); } }   /* "Link icon 20px" hover (interaction-states.md), as every bare icon on the page */
 
 /* Frame 114390: crumb (12/400/16 secondary) over the title row (H g12 centred); fills the remaining width. */
 .titleBlock { flex: 1; min-width: 0; display: flex; flex-direction: column; }

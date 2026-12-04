@@ -106,7 +106,8 @@ const TOUCH = (width, height) => ({ viewport: { width, height }, isMobile: true,
       ok(await p.getByTestId('status-hold-reason').count() === 0, 'Progress draws no note under it (the reason, the resume day, who reads it)')
       const text = (await p.locator('main, body').first().innerText()).replace(/\s+/g, ' ')
       const n = HOLD_REASON ? text.split(HOLD_REASON).length - 1 : -1
-      ok(n === 2, `the reason "${HOLD_REASON.slice(0, 40)}…" is said twice — the brief and the Needs row (${n})`)
+      /* (r19 2026-12-03, a deliberate change — REG-8257) the brief names the hold without its reason ("…when {client}'s project resumes"): the reason is said once, in the Needs row */
+      ok(n === 1, `the reason "${HOLD_REASON.slice(0, 40)}…" is said once — the Needs row (${n}) (r19 2026-12-03, a deliberate change)`)
       ok((await words(p.getByTestId('need-hold'))).includes(HOLD_REASON.slice(0, 20)), 'the Needs row says it, with its Resume')
       await shot(p, 'c15a-10-1440-aisha-overview')
       await c.close()

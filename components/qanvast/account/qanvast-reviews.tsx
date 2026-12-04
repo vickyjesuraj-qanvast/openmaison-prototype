@@ -32,6 +32,7 @@ import { ReviewsGhost } from './account-ghost'
 import { RequestReviewsDialog } from './request-reviews-dialog'
 import { REVIEW_VIEWS, W, type ReviewViewKey } from './words'
 import styles from './account.module.css'
+import { scrollBehavior } from '@/lib/motion'
 
 /**
  * (pending modules S41b-5 — 1.0's `deployment/qanvast` Qanvast Ops › Reviews & Rankings: reviews/page.tsx (Reviews · Rankings) and
@@ -455,7 +456,7 @@ function suggestions(d: ReviewsPage | RankingPage | FeedbackPage | null): Maison
   if (!d) return []
   if (d.view === 'reviews') {
     const waiting = d.list.reviews.filter((r) => !r.response)
-    const jump = (id: string) => () => document.getElementById(`review-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const jump = (id: string) => () => document.getElementById(`review-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
     return [
       { label: 'Which reviews are waiting for a reply?', answer: waiting.length
         ? { title: plural(waiting.length, 'review'), rows: waiting.map((r) => ({ id: r.id, label: r.reviewer, meta: `${r.rating} ★ · ${r.title}`, run: jump(r.id) })) }

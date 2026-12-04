@@ -82,7 +82,7 @@
 /* (the Projects polish 2026-11-26, R6) a name that opens its record reads in ink, as the Members view's names, the listing's and the Schedule's do —
    the primary only under the pointer; purple stays for the row's action (Assign, Add a contractor) */
 .siteName.siteName, .whoName.whoName { color: var(--om-color-on-surface-default); }
-.siteName.siteName:hover, .whoName.whoName:hover { color: var(--om-color-primary-default); }
+@media (hover: hover) { .siteName.siteName:hover, .whoName.whoName:hover { color: var(--om-color-primary-default); } }
 /* (the calm UI build 2026-10-27, 3-15 · T-12) a contractor's name wraps to a second line rather than "AquaFlow Plumbing Wo…" */
 .whoName.whoName { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .siteSub { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }

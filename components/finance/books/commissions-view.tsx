@@ -12,7 +12,7 @@ import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { GHOST_MIN_MS } from '@/components/shell/page-reveal'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import type { TableColumnDef } from '@/components/om/table-columns'
-import { money2 } from '@/lib/quotes/math'
+import { money2s as money2 } from '@/lib/finance/money-voice'   // (round 19, ST-19) one money voice on the lists
 import { EMPTY, displayDate, displayDateNear, possessive } from '@/lib/format'
 import { methodLabel } from '@/lib/finance/model'
 import { SCOPE_LABEL, owedOldestFirst, pctWords, ruleWords, type CommissionAsk, type CommissionLine, type CommissionPayoutRecord } from '@/lib/finance/commission'
@@ -31,6 +31,7 @@ import fin from '../finance.module.css'
 import { WAITING_WHY } from '@/lib/finance/todo'   // (parity map, MO-098) the words a row reads where an Owner's or an Admin's button would be
 import { useRememberShape } from '@/lib/ghost-shape'   // (S43D, F2-01)
 import { commissionAsksShape } from '@/lib/finance/sections'
+import { scrollBehavior } from '@/lib/motion'
 
 /**
  * (gaps build F2 — F2-Q4…Q8, 1.0 G-318 · G-492) Finance › Commissions. Owners and Admins: the studio's totals, the members' asks for another rate
@@ -115,7 +116,7 @@ export function CommissionsView({ data, open }: { data: CommissionsData; open: s
       const ask = data.asks.find((a) => a.id === open)
       const key = ask && ask.status !== 'open' ? `${ask.projectId}:${ask.memberId}` : open
       setFocus(key)
-      document.querySelector(`[data-ask="${CSS.escape(key)}"],[data-line="${CSS.escape(key)}"],[data-member="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      document.querySelector(`[data-ask="${CSS.escape(key)}"],[data-line="${CSS.escape(key)}"],[data-member="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
     }, GHOST_MIN_MS + 200)
     return () => window.clearTimeout(t)
   }, [open, data.asks])

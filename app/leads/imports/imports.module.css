@@ -16,7 +16,7 @@
 .emptyBody ul { margin: 0; padding-left: 21px; list-style: disc; }
 .emptyBtns { composes: buttons from '../../../components/om/empty-card.module.css'; }
 
-.content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); padding-bottom: var(--fab-clearance); }
+.content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); }
 .toolbar { display: flex; align-items: center; gap: var(--om-spacing-4); }
 .sectionTitle { flex: 1; font: var(--om-type-heading-h4); color: var(--om-color-on-surface-default); }
 .toolRight { display: flex; align-items: center; gap: var(--om-spacing-3); }
@@ -51,7 +51,7 @@
   text-decoration: none;
   transition: color var(--motion-hover);
 }
-.link:hover { color: var(--om-color-on-primary-variant); }
+@media (hover: hover) { .link:hover { color: var(--om-color-on-primary-variant); } }
 .noMatch { padding: var(--om-spacing-6); text-align: center; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
 .none { color: var(--om-color-on-surface-secondary); }   /* a row with no skipped records: "—" */
 
@@ -67,7 +67,7 @@
 }
 
 @media (max-width: 767px) {
-  .content { padding: var(--om-spacing-4); padding-bottom: var(--fab-clearance); }
+  .content { padding: var(--om-spacing-4); }
   .toolbar { flex-wrap: wrap; row-gap: var(--om-spacing-3); }
   .sectionTitle { flex: 1 1 100%; }
   .toolRight { flex: 1 1 100%; flex-wrap: wrap; }   /* (REG-306) at 320 the filter / view controls drop under the search */
@@ -158,4 +158,4 @@
 
 /* Row hover is the DS primary tint on every table (REG-449, owner 2026-09-16: "keep it consistent with the primary tint color that we have from our DS"); a selected row hovered steps to primary-variant-hover so the hover still reads.
    (REG-727) A flex row: the core's row fills reach only its subgrid rows, so the frozen Date cell takes the fill here. */
-.row:hover, .row:hover .pin { background: var(--om-color-primary-variant); }
+@media (hover: hover) { .row:hover, .row:hover .pin { background: var(--om-color-primary-variant); } }

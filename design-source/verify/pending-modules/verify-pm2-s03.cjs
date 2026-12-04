@@ -224,7 +224,7 @@ function makePdf(text) {
     ok(await p.locator('[data-testid="contract-open-signed-copy"]').count() === 1, 'the signed banner offers the signed copy')
     await go(p, `/leads/${SERENA}/contracts`)
     /* (the restore 2026-10-31, a deliberate change) R-219: the Signed copy column is a default again — its cell opens the kept file (the row's ⋮ › Signed copy stays a second door) */
-    const cell = p.locator('[data-testid="contract-signed-copy-cell"]', { hasText: 'Scanned signed copy.pdf' })
+    const cell = p.locator('[data-testid="contract-signed-copy-cell"][data-file-name="Scanned signed copy.pdf"]')   // (r19 2026-12-03, a deliberate change) DOC-20: the cell says the kind of file ("PDF"); the file's name is its data-file-name and the tooltip
     await cell.click(); await p.waitForURL(new RegExp(`/files/${signedFile}`), { timeout: 15000 }).catch(() => {}); await settle(p, 1200)
     ok(p.url().includes(`/files/${signedFile}`), 'the Signed Copy cell opens the kept file')
     /* Files refuses to trash it */

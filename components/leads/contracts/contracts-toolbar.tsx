@@ -68,7 +68,7 @@ export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onCol
   const noBundle = bundleBlock !== undefined ? bundleBlock : bundleCount < 2 ? 'needs two documents ready to go' : null
   const [menu, setMenu] = useState<'new' | 'more' | null>(null)
   const opens = useOpens()
-  const sheet = useSheetLayout()   // (REG-354) the mobile canvas' one-row toolbar
+  const sheet = useSheetLayout({ sideways: false })   // (REG-354) the mobile canvas' one-row toolbar
   /* (Contracts on the move, C4 — A-07 · P-08; the Quotes toolbar's rule, K4 — A-04) A touch tablet folds New Contract into its glyph as the
      phone does (the row is one line there, and the labelled button alone cost the to-do chip its words at 768); the chip keeps its words. */
   const touchTablet = useMediaQuery(TOUCH_TABLET)
@@ -141,7 +141,7 @@ export function ContractsToolbar({ query, onQuery, onNew, onWho, onFilter, onCol
       <div className={styles.actions}>
         {bare ? null : (<>
         {newLast ? null : create}
-        <ToolbarSearch query={query} onQuery={onQuery} placeholder="Search client, title, quote number…" label="Search contracts" />
+        <ToolbarSearch query={query} onQuery={onQuery} placeholder="Search contracts" label="Search contracts" />   {/* (Round 19, DOC-19 — REG-8104) the old placeholder ("Search client, title, quote number…") was cut mid-word at 1440; the field finds by all three still */}
         <span className={styles.filterWrap}>
           <Tooltip label="Filters" shortcut="filters">
             <IconButton icon="filter_list" data-kb="filters" data-kb-label="Filters" label={filterCount ? `Filters (${filterCount} active)` : 'Filters'} onClick={onFilter} selected={filterCount > 0} />

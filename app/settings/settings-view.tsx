@@ -577,7 +577,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   return (
     <PageReveal skeleton={<SettingsGhost />}>
     {listAsPage ? <SettingsListPage from={from} origin={origin} backTo={backTo} skeleton={null} reveal={false} /> : (
-    <CompanyShell reveal={false} title={row.label} row={row.key} activeHref={settingsHref(section)} from={from} crumb={origin ? '' : 'Settings'} origin={origin} backLabel={backTo} skeleton={null} onSoon={comingSoon}>
+    <CompanyShell reveal={false} title={row.label} row={row.key} actions={section === 'finance' && canManage && documentNumbers ? <span id="settings-head-save" style={{ display: 'contents' }} /> : undefined} /* (round 19, ST-18 — REG-8361) Document numbers' one Discard · Save stands in the header */ activeHref={settingsHref(section)} from={from} crumb={origin ? '' : 'Settings'} origin={origin} backLabel={backTo} skeleton={null} onSoon={comingSoon}>
           <LeaveGuard dirty={!readOnly && (numDirty || rateEdited || floorEdited)} what={leaveWhat} onSave={saveBeforeLeaving} onDiscard={discardBeforeLeaving} />
           {section === 'studio' ? (
             <StudioSettings studioName={short} team={team} backupName={backupNames.length ? (backupNames.length > 1 ? `${backupNames.slice(0, -1).join(', ')} and ${backupNames[backupNames.length - 1]}` : backupNames[0]!) : null} visibility={whoSeesLeads} costs={costCard} readOnly={readOnly} roleTable={roleTable} editsRoles={editsRoles}

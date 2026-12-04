@@ -12,7 +12,7 @@
 .cell.cName { left: 40px; clip-path: inset(0 -6px 0 0); transition: box-shadow var(--motion-toggle); }
 .head .cSel, .head .cName { z-index: 3; }
 .cell.cName[data-editing] { clip-path: none; }   /* the ✕ / ✓ box hangs below the cell (.confirm): the shadow's clip would cut it off and its clicks fell to the next row (REG-430) */
-.table[data-scrolled] .cName { box-shadow: var(--om-shadow-frozen-column); }
+.table[data-scroll-edges]:where(:not([data-at-start-x])) .cName { box-shadow: var(--om-shadow-frozen-column); }
 .head, .row, .totalRow { display: grid; grid-template-columns: var(--pay-tracks, 40px 319px minmax(120px, 1fr) 140px 140px 188px); align-items: center; }   /* --pay-tracks: the user's dragged widths (REG-427) */
 .head { height: 48px; }
 .head .cell { font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); }
@@ -42,8 +42,9 @@
 /* The row's delete (1271:38624): a 36 Icon Button — white, 1px tertiary-red, r4, delete 20 red — 24 from the row's right edge,
    centred, shown on hover (the keyboard reaches it through its own focus). */
 .del.del { position: absolute; right: var(--om-spacing-6); top: 50%; transform: translateY(-50%); opacity: 0; pointer-events: none; border-color: var(--om-color-tertiary-red-default); background: var(--om-color-surface-default); color: var(--om-color-tertiary-red-default); transition: opacity var(--motion-hover); }
-.del.del:hover { background: var(--om-color-tertiary-red-variant2); color: var(--om-color-tertiary-red-default); }
-.row:hover .del, .del:focus-visible { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .del.del:hover { background: var(--om-color-tertiary-red-variant2); color: var(--om-color-tertiary-red-default); } }
+.del:focus-visible { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .row:hover .del { opacity: 1; pointer-events: auto; } }
 
 /* Inline edit (1271:37609 / 37797): the cell becomes the 2px primary box filling the row's 48, square, 14/400 whatever the
    cell's weight, with ✕ / ✓ hanging 2 under the row's bottom edge at its right. */
@@ -61,7 +62,7 @@
    Doubled classes: the icon button's own sheet must not win the tie whatever the order. */
 .cancelBtn.cancelBtn, .okBtn.okBtn { box-shadow: var(--om-elevation-level-2); }
 .cancelBtn.cancelBtn { background: var(--om-color-surface-default); }
-.cancelBtn.cancelBtn:hover { background: linear-gradient(var(--om-color-hover-04p), var(--om-color-hover-04p)) var(--om-color-surface-default); }
+@media (hover: hover) { .cancelBtn.cancelBtn:hover { background: linear-gradient(var(--om-color-hover-04p), var(--om-color-hover-04p)) var(--om-color-surface-default); } }
 
 /* The over-balance error (1271:38240): 14/500 tertiary-red under the table, 20 above "Add a Payment" (the body's gap). */
 .error { margin: 0; font: var(--om-type-body-m); font-weight: 500; color: var(--om-color-tertiary-red-default); }

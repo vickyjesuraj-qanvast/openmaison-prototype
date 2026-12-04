@@ -40,7 +40,7 @@ let pass = 0, fail = 0
 const ok = (cond, name, extra) => { if (cond) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, extra === undefined ? '' : JSON.stringify(extra).slice(0, 500)) } }
 const as = (member) => sql(`update members set is_you = (id = '${member}')`)
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const houseDate = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MON[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}` }
+const houseDate = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ` ’${String(d.getFullYear()).slice(2)}` : ''}` }   // (r19 2026-12-03, a deliberate change — REG-8204: Market Insights' dates never carry this year's year, `displayDateNear`)
 const TODAY = 'hge-qh-2026-marina'
 /* one transparent pixel — a picture the Visualizer's welcome takes (E-14) */
 const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='

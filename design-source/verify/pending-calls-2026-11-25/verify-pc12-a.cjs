@@ -121,8 +121,10 @@ const MEETING_TONE = { Upcoming: 'default', 'Needs notes': 'red', Live: 'green',
         await d.setViewportSize({ width: w, height: 1000 }); await go(d, '/quotes'); await away(d)
         const tags = await tagsIn(d, '[role="row"] [data-col="status"]')
         const shown = tags.filter(Boolean)
-        ok(shown.length >= 5 && shown.every((t) => t.appearance === 'outlined' && QUOTE_TONE[t.text] === t.color), `${w}: every status an outlined Tag in its tone`, shown.filter((t) => QUOTE_TONE[t.text] !== t.color))
-        ok(shown.some((t) => t.text === 'Waiting for approval' && t.color === 'yellow'), `${w}: "Waiting for approval" in amber, as an invoice's and a VO's`)
+        const wordOf = (t) => t.text.replace(/^approval(?=Waiting)/, '')   // the mark's glyph is a ligature word in the text
+        const toneOf = (t) => QUOTE_TONE[wordOf(t)] ?? (/^Waiting for /.test(wordOf(t)) ? 'yellow' : undefined)   // (r19 2026-12-03, a deliberate change) ASK-C: a quote waiting for approval is the house's mark — "Waiting for you" / "Waiting for Dane" / "Waiting for approval" — in the same amber; "for you" is filled
+        ok(shown.length >= 5 && shown.every((t) => (t.appearance === 'outlined' || wordOf(t) === 'Waiting for you') && toneOf(t) === t.color), `${w}: every status a Tag in its tone`, shown.filter((t) => toneOf(t) !== t.color))
+        ok(shown.some((t) => /^Waiting for /.test(wordOf(t)) && t.color === 'yellow'), `${w}: a waiting quote's mark in amber, as an invoice's and a VO's`)   // (r19 2026-12-03, a deliberate change) ASK-C
         ok(shown.every((t) => t.whole && t.inCell), `${w}: every status and its chevron whole in the 200 column`, shown.filter((t) => !(t.whole && t.inCell)))
       }
       await d.setViewportSize({ width: 1440, height: 1024 }); await go(d, '/quotes'); await away(d)

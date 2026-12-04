@@ -101,7 +101,7 @@
    - a row grows to hold them (the house table's 64 is its floor, as a touch tablet's already is) — every row after the head, one step over the
      house `.row`; */
 .ink { color: var(--om-color-on-surface-default); }
-.ink:hover, [role='row']:hover .ink { color: var(--om-color-primary-default); }
+@media (hover: hover) { .ink:hover, [role='row']:hover .ink { color: var(--om-color-primary-default); } }
 .wrapLine.wrapLine { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
 .grows [role='row'] + [role='row'] { height: auto; min-height: 64px; }
 /* (Projects on the move 2026-11-02, P-18 — PM-27 · PM-32) A money table under a finger at a tablet's width (a phone held sideways too — a phone
@@ -117,6 +117,8 @@
   /* (Cut 9 2026-11-07, f1 — REG-5376) these sets' first screen is tight: a status pill may run to 8 from its cell's edge (the next cell's own 16 still clears it), so its floor
      holds the whole pill without pushing the amount under the frozen verb */
   .endFrozen [role='table'] > [role='row'] > [data-col='status'] { padding-right: var(--om-spacing-2); }
+  /* (r19 regression 2026-12-03, bug fix) …and the Total beside the frozen verb: the money voice's space (REG-8332) needs the room the 24 held */
+  .endFrozen [role='table'] > [role='row'] > [data-col='total'] { padding-right: var(--om-spacing-2); }
   /* (the pending pass 2026-11-03 — PK4's P-18 #6) …and the house's scroll shadow, as every frozen column: the 1px edge at rest, the mirrored
      shadow while there is table under it (CreditsTable writes `data-overflow` · `data-at-end`, the marks the Quotes, Contracts, Files and
      Meetings tables' frozen ⋮ read) */
@@ -141,6 +143,7 @@
 .toolbar { display: flex; align-items: center; gap: var(--om-spacing-3); flex-wrap: wrap; }
 .search { width: 280px; max-width: 100%; }
 .toolEnd { margin-left: auto; display: flex; align-items: center; gap: var(--om-spacing-2); }
+@media (hover: none) and (max-width: 1024px) { .search.search input { font: var(--om-type-body-l); } }   /* (round 19, ST-11) the ≤1024 scale under a finger: the search types at 16, as ToolbarSearch and the Settings list do */
 @media (max-width: 767px) { .search { width: 100%; } .toolEnd { margin-left: 0; flex: 1 1 100%; } }   /* (the consistency round 2026-11-25, the landing) on a phone the search (right at a desk, REG-6375) takes its own full row — page and ghost alike, its words whole */
 
 /* the read file's band in the bill dialog */
@@ -186,4 +189,18 @@
 .rowKebab { display: inline-flex; transition: opacity var(--motion-hover); }
 @media (hover: hover) {
   [role='row']:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .rowKebab:not([data-open]) { opacity: 0; }
+}
+
+/* (round 19, ST-05 — REG-8330) the list's quiet divider is a row of the table, but never a 64 one — the `.grows` floor is for the records */
+.grows [role='row'][data-divider][data-divider] { min-height: 40px; height: 40px; }
+
+/* (round 19, ST-21 — REG-8334) A phone held sideways has no height to spare: the status pill, the kinds and the search glyph share ONE row (the search glyph at its end);
+   the glyph's own box covers the row while it is open. The page header scrolls with the page, only the tab strip pins (the shell's rule). */
+@media (hover: none) and (orientation: landscape) and (max-height: 500px) {
+  .phoneTools.phoneTools { flex-direction: row; align-items: center; gap: var(--om-spacing-3); }
+  .phoneTools.phoneTools > .phoneBar { display: contents; }
+  .phoneTools.phoneTools > .phoneBar > .phoneLead { order: 1; }
+  .phoneTools.phoneTools > .kindRail { order: 2; flex: 1 1 0; }
+  .phoneTools.phoneTools > .phoneBar > .phoneEnd { order: 3; }
+  .phoneTools:has([data-om-search-open]) > .kindRail { display: none; }
 }

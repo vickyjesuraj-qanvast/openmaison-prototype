@@ -5,7 +5,7 @@ import { CountersignLine } from './countersign-line'   // (UAT round 2026-11-01,
 import type { PaperCountersign } from '@/lib/contracts/countersign'
 import { Dialog } from '@/components/om/dialog'
 import { Icon } from '@/components/om/icon'
-import { displayDateLong } from '@/lib/format'
+import { displayDayNear } from '@/lib/format'
 import type { DepositView } from '@/lib/contracts/deposit-model'
 import { DepositPay } from './deposit-pay'
 import { SigningRecord, type SigningRecordData } from './signing-record'
@@ -17,8 +17,9 @@ import ph from './sign-phone.module.css'
  * PayNow box in its own sheet; paid, the row says so), **Signing record** (the record one tap away, in a sheet — not 3,800px down). A
  * signed link reopened lands here too. Hidden on the desk, which keeps the card and the record under the paper. *(invented copy: the rows)*
  */
-export function SignedCard({ name, at, issuer, what, onSave, deposit, record, cardRef, countersign = null }: {
+export function SignedCard({ now, name, at, issuer, what, onSave, deposit, record, cardRef, countersign = null }: {
   name: string; at: Date; issuer: string
+  /** (Round 19, DOC-13) the host's clock — this year's year is not said */ now?: number
   /** "a copy" · "a copy of each" */ what: string
   onSave: () => void
   deposit: DepositView | null
@@ -38,7 +39,7 @@ export function SignedCard({ name, at, issuer, what, onSave, deposit, record, ca
   return (
     <section ref={cardRef} className={ph.signedCard} aria-label="Signed" data-testid="signed-card">
       <h2 className={ph.signedHead}><span aria-hidden><Icon name="check_circle" size={28} /></span>Signed</h2>
-      <p className={ph.signedText}>Signed by <strong>{name}</strong> on {displayDateLong(at)}. Both you and {issuer} keep {what}.</p>
+      <p className={ph.signedText}>Signed by <strong>{name}</strong> on {displayDayNear(at, now ?? at.getTime())}. Both you and {issuer} keep {what}.</p>
       <CountersignLine cs={countersign} />   {/* (rows 621 · 623) */}
       <div className={ph.rows}>
         {row({ icon: 'share', text: 'Download a copy', sub: 'This signed page, with its signing record', onPress: onSave, testId: 'save-copy' })}

@@ -161,7 +161,8 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
       const words = sinceWordsFor(FRI)
       if (newLeads.length + newArticles.length && words) {
         const kind = await linkKind(p), lt = await text(p.getByTestId('since-link'))
-        ok(kind === 'many' ? lt === `${await newsCount(p)} new ${words}` : !!kind && lt.length > 0, `…what is new ${words}: “${lt}”`, `kind ${kind}`)
+        /* (r19 2026-12-03, a deliberate change — REG-8211) the greeting's link says updates: "n updates since Friday" (the tile under it counts leads added) */
+        ok(kind === 'many' ? lt === `${await newsCount(p)} updates ${words}` : !!kind && lt.length > 0, `…what is new ${words}: “${lt}” (r19 2026-12-03, a deliberate change)`, `kind ${kind}`)
       }
       /* the mark moves once the page has drawn: a new sitting (Friday's view is past two hours) counts from Friday */
       await settle(p, 800)
@@ -240,7 +241,7 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
         const c = await ctxOf(); const p = await c.newPage(); watch(p, 'news')
         await go(p, '/dashboard', 1800)
         /* (the calm pass 2026-10-26, a deliberate change) several pieces read "n new since Friday" — the records each piece stands for, counted once */
-        ok((await linkKind(p)) === 'many' && new RegExp(`^${await newsCount(p)} new (since|this)`).test(await text(p.getByTestId('since-link'))), `several pieces: the line’s link counts them (“${await text(p.getByTestId('since-link'))}”)`)
+        ok((await linkKind(p)) === 'many' && new RegExp(`^${await newsCount(p)} updates (since|this)`).test(await text(p.getByTestId('since-link'))), `several pieces: the line’s link counts them (“${await text(p.getByTestId('since-link'))}”) (r19 2026-12-03, a deliberate change — REG-8211)`)
         await openNews(p)
         const kinds = await p.locator('[data-since-key]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').replace('since-', '')))
         const said = async (kind) => text(p.locator(`[data-testid="since-${kind}"]`).first())
@@ -310,7 +311,7 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
       await go(p, '/dashboard', 1800)
       /* (the calm pass 2026-10-26, a deliberate change) several pieces read "n new this week"; one piece its own sentence */
       const kind = await linkKind(p), lt = await text(p.getByTestId('since-link'))
-      if (week) ok((kind === 'many' ? /^\d+ new this week$/.test(lt) : !!kind) && (await newsKinds(p)).includes('leads'), `a first visit says what is new this week (“${lt}”)`)
+      if (week) ok((kind === 'many' ? /^\d+ updates this week$/.test(lt) : !!kind) && (await newsKinds(p)).includes('leads'), `a first visit says what is new this week (“${lt}”) (r19 2026-12-03, a deliberate change — REG-8211)`)
       await settle(p, 600)
       const m = json(`select dashboard_seen_at as seen, dashboard_since_at as since from members where id = 'huimin'`)[0]
       ok(m.seen && m.since && m.seen - m.since >= 7 * 86400 - 60, 'and its sitting counts from a week back')

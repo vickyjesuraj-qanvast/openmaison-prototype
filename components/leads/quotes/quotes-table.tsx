@@ -19,6 +19,7 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { MetaChip } from '@/components/om/meta-chip'
+import { ApprovalMark, type ApprovalWho } from '@/components/om/approval-mark'   // (Round 19, ASK-C — REG-8000)
 import { useSheetLayout } from '@/components/om/sheet'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import type { Member, Quote } from '@/lib/db/schema'
@@ -30,15 +31,25 @@ import { mayApprove } from '@/lib/quotes/approval-route'   // (UAT round 2026-11
 import { quoteStatusLabel, quoteStatusTone } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen · (R10-1) its tone
 import type { QuoteApproval } from '@/lib/settings/types'
 import { canRemind, cardChip, sinceWords } from './quote-card-words'
-import { figureWords, gradeFigures } from '@/lib/quotes/grade-figures'   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
+import { figureWords, gradeFigures } from '@/lib/quotes/grade-figures'
+import { gradesOf } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
 import { useLongPress } from './use-long-press'
+import type { LeadVariation } from '@/lib/leads/quotes'
+import { variationLabel, variationTone } from '@/lib/projects/money'   // (Round 19, ASK-E) a variation order's state in the Money tab's words
 import styles from './quotes-table.module.css'
 
 /** Row kebab (910:36723): Preview and Share · Copy Link · Download as PDF · Print · Archive · Delete.
     (Quotes on the move, K4 — P-06) `remind`: the phone card's WhatsApp nudge for a quote the client holds; the host drafts it. */
-export type QuoteRowAction = 'share' | 'copy' | 'pdf' | 'excel' | 'print' | 'xray' | 'contract' | 'archive' | 'delete' | 'remind'   /* (UX audit C6) contract · (UAT round 2026-11-01, row 612) excel */
+export type QuoteRowAction = 'variation' | 'share' | 'copy' | 'pdf' | 'excel' | 'print' | 'xray' | 'contract' | 'archive' | 'delete' | 'remind'   /* (UX audit C6) contract · (UAT round 2026-11-01, row 612) excel */
 
 export type QuotesTableProps = {
+  /** (Round 19, ASK-E — REG-8073) the lead's variation orders: each is listed under the quote it changes — never a second quote, never counted */
+  variations?: LeadVariation[]
+  onOpenVariation?: (id: string) => void
+  /** (Round 19, ASK-E) the viewer may start a variation order — the row's ⋮ offers *Variation order* on a signed or confirmed quote */
+  startsVo?: boolean
+  /** (Round 19, ASK-E) the client's name — the ⋮'s Variation order help says whose signature it changes */
+  voClient?: string | null
   quotes: (QuoteListRow & { creator?: Member | null })[]
   /** (the bug-hunt 2026-11-21 — FX2's question 4) the list holds a quote that offers two grades — the Total column takes its two names
       (GRADED_TOTAL); the host says it for the whole list, so a filter never moves the columns. Omitted: read off the rows drawn. */
@@ -152,7 +163,11 @@ const COL_CLASS: Record<string, string | undefined> = { title: styles.colTitle, 
  * trigger (REG-153). (pending modules S04) The heads sort their columns — Status · Total · Due · Created · Sent to client · Valid until ·
  * Updated · Approval Date, the Contracts table's way; Title, Client and Creator are names (REG-468).
  */
-export function QuotesTable({ quotes, graded: listGraded, now, approval, canApprove = true, meId = null, canDelete, selected, onSelect, onStatus, onDue, onView, onRowMenu, clientOf, columns, onReorder, sort = null, onSort, openDueId = null }: QuotesTableProps) {
+export function QuotesTable({ quotes, graded: listGraded, now, approval, canApprove = true, meId = null, canDelete, selected, onSelect, onStatus, onDue, onView, onRowMenu, clientOf, columns, onReorder, sort = null, onSort, openDueId = null, variations = [], onOpenVariation, startsVo = false, voClient = null }: QuotesTableProps) {
+  /* (Round 19, ASK-E) each order under its quote; one whose quote is not on this list (archived) follows the last row */
+  const voUnder = new Map<string, LeadVariation[]>()
+  const voOrphans: LeadVariation[] = []
+  for (const v of variations) { if (v.fromId && quotes.some((q) => q.id === v.fromId)) voUnder.set(v.fromId, [...(voUnder.get(v.fromId) ?? []), v]); else voOrphans.push(v) }
   const [menuRow, setMenuRow] = useState<string | null>(null)
   const [statusRow, setStatusRow] = useState<string | null>(null)
   const statuses = quoteStatuses(approval)
@@ -164,7 +179,7 @@ export function QuotesTable({ quotes, graded: listGraded, now, approval, canAppr
   /* (Quotes on the move, K4 — P-06 · P-11) The touch layouts: ≤767 the rows are cards (the whole card a press, a hold selects); a touch tablet
      keeps the table with the row's ⋮ as a frozen cell at the right (the trail track, 48) and View dropped — the title opens (A-02). The server
      renders the desk; the CSS decides the first paint, these only what a press does and how wide the trail is. */
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the phone's cards are a ≤767 stylesheet; held sideways the table is the tablet's
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
   const markUnder = useMediaQuery(MARK_UNDER_STATUS) && !phone   // (round 6 2026-11-22) the row's mark under its status
   /* (P-11 · A-03) …and the tracks tighten there — the mock's 317 Title floor alone took half a 768 frame, so the amount sat off the first screen:
@@ -193,8 +208,7 @@ export function QuotesTable({ quotes, graded: listGraded, now, approval, canAppr
   }
 
   return (
-    <div ref={frame} className={styles.frame} data-overflow={overflowing || undefined}
-         onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) }}>
+    <div ref={frame} className={styles.frame} data-overflow={overflowing || undefined}>
     {/* (the calm Quotes list 2026-11-21) `data-selecting`: while anything is selected every row's tick box shows with a mouse (quotes-table.module.css) */}
     <div className={styles.card} role="table" data-drag-root="" aria-label="Quotes" data-kb-list="quote" data-cols="lead-quotes" data-select-mode={phone && selected.size > 0 ? '' : undefined} data-selecting={selected.size > 0 || undefined} style={{ '--tracks': tracks } as React.CSSProperties}>
       {/* Head row — selection head = a real select-all checkbox (check_box_outline_blank 24/Light in the mock). */}
@@ -229,8 +243,10 @@ export function QuotesTable({ quotes, graded: listGraded, now, approval, canAppr
       </div>
 
       {quotes.map((quote) => (
+        <Fragment key={quote.id}>
         <QuoteRowView L={L}
-          key={quote.id}
+          approvalWho={quote.status === 'Sent for Approval' ? (mayApprove({ id: meId, approver: canApprove }, quote) ? 'you' : quote.approverName ?? null) : null}
+          variationDoor={startsVo && (quote.status === 'Signed' || quote.status === 'Confirmed') ? { help: `A change to what ${clientFirst(voClient) || 'the client'} ${quote.status === 'Signed' ? 'signed' : 'confirmed'}; ${clientFirst(voClient) || 'the client'} approves just the change on its link.` } : null}
           quote={quote}
           now={now}
           selected={selected.has(quote.id)}
@@ -251,7 +267,10 @@ export function QuotesTable({ quotes, graded: listGraded, now, approval, canAppr
           client={clientOf ? clientOf(quote) : null}
           phone={phone} touch={phone || touchTablet} selectMode={phone && selected.size > 0} markUnder={markUnder}
         />
+        {(voUnder.get(quote.id) ?? []).map((v) => <VariationLine key={v.id} v={v} onOpen={onOpenVariation} />)}
+        </Fragment>
       ))}
+      {voOrphans.map((v) => <VariationLine key={v.id} v={v} onOpen={onOpenVariation} />)}
     </div>
     </div>
   )
@@ -259,7 +278,28 @@ export function QuotesTable({ quotes, graded: listGraded, now, approval, canAppr
 
 /* ---------------------------------------------------------------------------------------------- */
 
+/**
+ * (Round 19, ASK-E — REG-8073, Dyel's ask) A variation order listed under the quote it changes — "VO-1 · a change to OM-10010 · +S$ 1,134 · With client".
+ * One quiet line across the table's tracks (the table core's divider): never a second quote, so no checkbox, no counts, no tools — it opens its editor.
+ * *(invented copy)*
+ */
+function VariationLine({ v, onOpen }: { v: LeadVariation; onOpen?: (id: string) => void }) {
+  const change = `${v.amountMinor < 0 ? '−' : '+'}S$ ${money(Math.abs(v.amountMinor))}`
+  const declined = v.declinedAt ? 1 : null
+  return (
+    <div className={styles.voLine} role="row" data-testid="quote-variation-row" data-vo-id={v.id} data-vo-from={v.fromId ?? undefined}>
+      <span className={styles.voInner} role="cell">
+        <button type="button" className={styles.voOpen} onClick={() => onOpen?.(v.id)} data-testid="quote-variation-open">
+          <b>{v.number}</b>{v.fromNumber ? <> · a change to {v.fromNumber}</> : null} · {change}
+        </button>
+        <Tag appearance="outlined" color={variationTone({ status: v.status, declinedAt: declined })} className={styles.statusTag}>{variationLabel({ status: v.status, declinedAt: declined })}</Tag>
+      </span>
+    </div>
+  )
+}
+
 function QuoteRowView({
+  variationDoor = null, approvalWho = null,
   quote, now, selected, onToggleSelect, statuses, lockApproved, approval, canApprove, deletable, showApproval,
   statusOpen, onStatusToggle, onStatusClose,
   menuOpen, onMenuToggle, onMenuClose,
@@ -298,6 +338,10 @@ function QuoteRowView({
   /** (round 6 2026-11-22) under a finger held upright (or a phone held sideways) the row's mark sits under its status, not at the title line's end */
   markUnder: boolean
   L: ReturnType<typeof useColumnLayout>
+  /** (Round 19, ASK-E) the ⋮'s *Variation order* row, with its help line — a signed or confirmed quote the viewer may start one from */
+  variationDoor?: { help: string } | null
+  /** (Round 19, ASK-C) who a waiting quote waits on, for the mark: `'you'` when the viewer can approve it, else the approver's name, else null */
+  approvalWho?: ApprovalWho
 }) {
   const overdue = isQuoteOverdue(quote, now)
   const xrayLocked = usePlanLock('quote_xray').locked   // (pending modules S19) Quote X-Ray is Pro
@@ -308,7 +352,9 @@ function QuoteRowView({
   const statusAnchor = useRef<HTMLSpanElement>(null)
   const pickStatus = (status: QuoteStatus) => () => { onStatusClose(); onStatus(quote, status) }
   /* (Vicky's pending calls 2026-11-25, R10-1) the status's chip — the plain review read and the status button draw the same one */
-  const statusChip = <Tag appearance="outlined" color={quoteStatusTone(quote.status)} className={styles.statusTag}>{quoteStatusLabel(quote.status)}</Tag>
+  /* (Round 19, ASK-C — REG-8078) waiting for approval is the house's mark: "Waiting for you" for whoever can approve it, else the approver's name — the stored status and its filter stay */
+  const waiting = quote.status === 'Sent for Approval'
+  const statusChip = waiting ? <ApprovalMark who={approvalWho ?? null} className={styles.statusTag} /> : <Tag appearance="outlined" color={quoteStatusTone(quote.status)} className={styles.statusTag}>{quoteStatusLabel(quote.status)}</Tag>
   /* (the calm lists 2026-11-21; kept by the studio knobs 2026-11-27, call 13) the way to the lead in the row's ⋮ too — it stays when a member rests
      the Client column, and it is the phone card's only door: the client link's own address (the lead's Quotes tab, back to the list) — only where that link was a link, a lead this member opens (Cut 9 G1) */
   const router = useRouter()
@@ -397,7 +443,7 @@ function QuoteRowView({
             "since" — opened · sent · expires · due — then the chevron that says the card opens. The status changes on the quote, or through the
             ⋮'s Change status (the same menu, below). Drawn ≤767 only; the desk keeps its status button. */}
         <span className={styles.cardStatus} data-testid="quote-card-status">
-          <MetaChip color={chip.color} icon={quote.visibility === 'Private' ? 'lock' : undefined} className={styles.cardChip}>{chip.label}</MetaChip>
+          {waiting && !chip.expired && chip.label === quoteStatusLabel(quote.status) ? <ApprovalMark who={approvalWho ?? null} className={styles.cardChip} /> : <MetaChip color={chip.color} icon={quote.visibility === 'Private' ? 'lock' : undefined} className={styles.cardChip}>{chip.label}</MetaChip>}
           {since.length ? (
             <span className={styles.since} data-testid="quote-card-since">
               {since.map((w, i) => <span key={i} className={styles.sinceWord} data-tone={w.tone} data-testid={w.text.startsWith('opened') ? 'quote-viewed-card' : undefined}>{i ? <span className={styles.sinceDot} aria-hidden>·</span> : null}{w.text}</span>)}
@@ -429,7 +475,7 @@ function QuoteRowView({
               const isCurrent = s === quote.status
               const locked = lockApproved && s === 'Approved' && !isCurrent
               /* (UX audit Q3) the client's statuses wait for an approver's OK — the row says so, as "approvers only" does */
-              const waits = !isCurrent && !locked && !!statusBlock({ target: s, current: quote.status, approval, approver: canApprove })
+              const waits = !isCurrent && !locked && !!statusBlock({ target: s, current: quote.status, approval, approver: canApprove, waitsOn: quote.approverName })
               const back = isCurrent ? null : revertBlock({ target: s, current: quote.status, variation: quote.kind === 'variation' })   // (the sales demo 2026-11-30, Q4) what was agreed goes back through Revise — the row says so
               return (
                 <DropdownItem key={s} disabled={locked || waits || !!back} title={back ?? undefined} meta={isCurrent ? 'current' : locked ? 'approvers only' : waits ? STATUS_BLOCK_META : undefined} onSelect={pickStatus(s)}>{quoteStatusLabel(s)}</DropdownItem>
@@ -456,10 +502,13 @@ function QuoteRowView({
            other — the column keeps its width; once chosen, the one figure as always */
         const figs = gradeFigures(quote)
         return figs ? (
-          <span className={styles.figures} data-testid="quote-grade-figures" aria-label={figureWords(quote, (m) => `S$${money(m)}`)}>
-            {/* (REG-5894) a name cut at its 5em (or in a touch tablet's 100) says itself in full — on hover, or a tap */}
-            {figs.map((f) => <span key={f.name} className={styles.figure} aria-hidden><Tooltip label={f.name} whenCut><span className={styles.figName}>{f.name}</span></Tooltip>{`S$${money(f.minor)}`}</span>)}
-          </span>
+          /* (Round 19, DOC-31 - REG-8102) "E1 S$68,176 / E0 S$70,863" named no noun: the pair says what it is in the house tooltip, in the studio's own word
+             ("Two board grades - E1 and E0; the client picks"), and a name the column cuts is said there whole */
+          <Tooltip label={`Two ${gradesOf(quote)?.noun ? `${gradesOf(quote)!.noun} ` : ''}grades — ${figs.map((f) => f.name).join(' and ')}; the client picks`}>
+            <span className={styles.figures} data-testid="quote-grade-figures" aria-label={figureWords(quote, (m) => `S$${money(m)}`)}>
+              {figs.map((f) => <span key={f.name} className={styles.figure} aria-hidden><span className={styles.figName}>{f.name}</span>{`S$${money(f.minor)}`}</span>)}
+            </span>
+          </Tooltip>
         ) : `S$${money(quote.amountMinor)}`
       })()}</div>
 
@@ -479,10 +528,14 @@ function QuoteRowView({
              reminder set now isn't closed by the quote (its follow-up closes on confirm / sign, lib/quotes/follow-up.ts) — the same picker, the same task */
           /* (the calm Quotes list 2026-11-21 — partly reverses R-197 at a desk) with a mouse the add waits for the pointer (the row's hover, its keyboard
              focus, its picker open — quotes-table.module.css `.dueAdd`); its place kept, so nothing moves. Under a finger it stays at rest. */
+          /* (Round 19, DOC-17 — REG-8088) an empty value shows "—" at rest; the add takes its place under the pointer, a keyboard focus or its picker */
+          <>
+          <span className={styles.dueDash} aria-hidden data-testid="quote-due-empty">{EMPTY}</span>
           <Tooltip label={reminderWarning(quote.status) ?? 'Set a follow-up date'}>
             <IconButton icon="calendar_add_on" label={`Set a follow-up date for ${quote.title}`} size={24} variant={reminderWarning(quote.status) ? 'secondary' : 'primary'} className={styles.dueAdd}
                         data-settled={reminderWarning(quote.status) ? '' : undefined} onClick={(e) => onDue(quote, e.currentTarget)} />
           </Tooltip>
+          </>
         )}
       </div>
 
@@ -536,6 +589,7 @@ function QuoteRowView({
                 <DropdownItem onSelect={pick('pdf')}>Download as PDF</DropdownItem>
                 <DropdownItem onSelect={pick('excel')}>Download as Excel</DropdownItem>
                 <DropdownItem submenu onSelect={() => { onMenuClose(); onStatusToggle() }} meta={quoteStatusLabel(quote.status)}>Change status</DropdownItem>
+                {variationDoor ? <DropdownItem onSelect={pick('variation')} help={variationDoor.help} testId="quote-menu-variation">Variation order</DropdownItem> : null}   {/* (Round 19, ASK-E — REG-8070) the phone's ⋮ sheet */}
                 <DropdownItem onSelect={pick('archive')}>Archive</DropdownItem>
                 {/* (Cut 8 2026-11-05 — c9) a confirmed or signed quote holds the client's agreement: Archive takes Delete's place */}
                 {archivesInstead(quote) ? null : <DropdownItem tone="danger" disabled={!deletable} title={deletable ? undefined : 'creator, Owner or Admin'} onSelect={pick('delete')}>Delete</DropdownItem>}
@@ -555,6 +609,7 @@ function QuoteRowView({
                 <DropdownItem meta={xrayLocked ? <ProTag /> : undefined} onSelect={pick('xray')}>Compare with another quote</DropdownItem>   {/* (pending modules S19) Pro on Free */}
                 {/* (UX audit C6) the quote editor kebab's "Create contract from this quote", on the row — the same picker, the same contract */}
                 <DropdownItem onSelect={pick('contract')}>Create contract from this quote</DropdownItem>
+                {variationDoor ? <DropdownItem onSelect={pick('variation')} help={variationDoor.help} testId="quote-menu-variation">Variation order</DropdownItem> : null}   {/* (Round 19, ASK-E — REG-8070) */}
                 <DropdownItem onSelect={pick('archive')}>Archive</DropdownItem>
                 {/* (sweep S1) the rule's own people — Admins may too. (REG-728) The row's own tone — a locked Delete reads disabled, not red — and
                     its reason in the row's reason line, under its words (the full rule was a native title, which never shows on touch). */}

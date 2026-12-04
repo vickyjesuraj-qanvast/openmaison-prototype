@@ -54,7 +54,7 @@
 /* Clients */
 .client { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .clientName { composes: name from '../../leads/detail/stages-card.module.css'; border: 0; padding: 0; background: none; text-align: left; cursor: pointer; }
-.clientName:hover { color: var(--om-color-primary-default); text-decoration: underline; }
+@media (hover: hover) { .clientName:hover { color: var(--om-color-primary-default); text-decoration: underline; } }
 /* (responsive audit 2026-10-23, W4-09) the name that opens a client's access stands 44 under a finger — REG-273's padding, paid back */
 @media (max-width: 767px), (hover: none) and (max-width: 1199px) { .clientName { padding-block: 12px; margin-block: -12px; } }
 .sub { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }

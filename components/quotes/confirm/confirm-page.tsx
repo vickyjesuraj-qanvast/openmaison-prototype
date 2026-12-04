@@ -198,7 +198,7 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
     </div>
   ) : null
   const words = vo
-    ? <>Hi {firstName}, please read the changes. When you’re happy with them, type your name and approve — your contract with {studioName} goes from {money2(vo.before)} to {money2(vo.after)}.</>
+    ? <>Hi {firstName}, please read the changes{vo.quote ? <> to <b data-testid="confirm-vo-quote">{vo.quote.number}</b>, the quote you signed</> : null}. When you’re happy with them, type your name and approve — your contract with {studioName} goes from {money2(vo.before)} to {money2(vo.after)}.</>   /* (Round 19, ASK-E — REG-8074) the quote named when there is no project */
     : <>Hi {firstName}, please read the quote. When you’re happy to go ahead, type your name and confirm — the agreement and the signature come after.</>
   const fine = vo ? `Approving tells ${studioName} you accept these changes to your contract. It is not a signature.` : `Confirming tells ${studioName} you accept this quote as shown. It is not a signature.`
 
@@ -230,7 +230,7 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
               {lines ? `${lines} ${lines === 1 ? 'item' : 'items'}` : null}
               {lines && data.data.quote.validUntil && !passed ? ' · ' : null}
               {data.data.quote.validUntil && !passed ? `valid until ${displayDate(data.data.quote.validUntil)}` : null}
-              {vo ? `${lines ? ' · ' : ''}your contract goes from ${money2(vo.before)} to ${money2(vo.after)}` : null}
+              {vo ? `${lines ? ' · ' : ''}${vo.quote ? `a change to ${vo.quote.number} · ` : ''}your contract goes from ${money2(vo.before)} to ${money2(vo.after)}` : null}
             </span>
             {/* (the calm UI build 2026-10-27, 4-34 · W-419) a price past its Valid until says so beside the total — never "valid until" a passed day */}
             {passed && data.data.quote.validUntil ? <span className={styles.totalLine} data-testid="confirm-validity-passed">This price was valid until {displayDate(data.data.quote.validUntil)} — ask {designerFirst} if it still stands.</span> : null}

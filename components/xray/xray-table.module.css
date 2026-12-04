@@ -68,7 +68,7 @@
   .float { box-shadow: none; background: transparent; }
   .actions button[class*='icon-button'] { border-color: transparent; }   /* (REG-389) a bare glyph in a column that always shows it */
   .card[data-actions] .cell.colStatus { padding-right: var(--om-spacing-6); }   /* the kebab has its own column now — the Status keeps the core's 24 */
-  .card[data-actions][data-overflow]:not([data-at-end]) > .head::after, .card[data-overflow]:not([data-at-end]) .actions { box-shadow: var(--om-shadow-frozen-column-mirrored); }
+  .card[data-actions][data-overflows-x]:not([data-at-end-x]) > .head::after, .card[data-overflows-x]:not([data-at-end-x]) .actions { box-shadow: var(--om-shadow-frozen-column-mirrored); }
 }
 /* ≤767 each row is a card (REG-520: `!important` beats the layout hook's inline placement): the item, then yours · theirs · status. */
 @media (max-width: 767px) {

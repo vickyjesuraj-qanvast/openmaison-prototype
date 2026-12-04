@@ -9,7 +9,6 @@
 .tileBar i { display: block; height: 100%; }
 .barPlan { background: var(--om-color-primary-default); }
 .barTop { background: var(--om-primitive-primary-l30); }
-.tileNote { margin-top: var(--om-spacing-1); }
 .m { color: var(--om-color-on-surface-secondary); }
 .num { font-variant-numeric: tabular-nums; }
 .link { composes: link from '../../om/text-link.module.css'; }   /* (REG-729) the DS Link look — primary, 600, no underline; the hover ink */
@@ -53,7 +52,9 @@
 @keyframes focusRow { 0%, 60% { background: var(--om-color-primary-variant); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .row[data-focus] { animation: none; background: var(--om-color-primary-variant); } }
 .cell { composes: cell from '../../om/table-core.module.css'; }   /* (REG-727) the table core: p12/24/12/16, the 1px top rule, body-m */
-.pin { composes: pin from '../../om/table-core.module.css'; }   /* (REG-727) the frozen first column: sticky, the row's fill, the 1px edge at rest, the shadow while scrolled */
+.pin { composes: pin from '../../om/table-core.module.css'; }
+.divider { composes: divider from '../../om/table-core.module.css'; }   /* (round 19, ST-05) the quiet divider before the closed records */
+.dividerLabel { composes: dividerLabel from '../../om/table-core.module.css'; }   /* (REG-727) the frozen first column: sticky, the row's fill, the 1px edge at rest, the shadow while scrolled */
 @media (max-width: 1024px) { .card { -webkit-overflow-scrolling: touch; } }
 .oneLine { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ≤767: the tables are cards (REG-727; owner 2026-09-29: "Cards, as every other table at ≤767") — the Qanvast Ops card
@@ -108,6 +109,7 @@
 .amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .amount[data-none] { color: var(--om-color-on-surface-secondary); }
 /* (the calm UI build 2026-10-27 — 5-38) a member's limit as text, its ⋮ (the quick picks) at the cell's end */
+.restTool { composes: restTool from '../../om/table-core.module.css'; }   /* (ST-16, round 19) the limit's ⋮ waits for the pointer, a finger keeps it */
 .limitCell { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-2); width: 100%; min-width: 0; }
 .credit { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .credit[data-tone='in'] { color: var(--om-color-tertiary-green-default); }
@@ -174,3 +176,4 @@
 
 /* (the phone pass 2026-11-29 — REG-7402, the ≤1024 scale: "never under 14 for a sentence") a phone reads this page's help sentences at 14 */
 @media (max-width: 767px) { .sectionHelp.sectionHelp { font: var(--om-type-body-m); } }
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) { .sectionHelp.sectionHelp { font: var(--om-type-body-m); } }   /* (round 19, ST-11) the ≤1024 scale under a finger: a list head reads 14 on a touch tablet too */

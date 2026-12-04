@@ -7,11 +7,12 @@
    (779:24663) without the rule and a 16px title, standard (821:23969) a 56 head with a border at level 3, form (784:113420) a 72 head
    and an 84 foot with no rules, the templates modals (1238:33084) no rule — and the hand-rolled overlays a sixth and seventh. */
 .overlay {
-  position: fixed; inset: 0; z-index: 110;
-  background: var(--om-color-overlay-60p);   /* the mock's scrim (780:91936 Overlay = overlay/60p), as every other modal */
+  position: fixed; inset: 0; z-index: var(--om-z-modal);
+  /* (round 19, F-2) a sheet being dragged fades its scrim with the distance (gestures.ts writes --om-sheet-fade) */
+  background: color-mix(in srgb, var(--om-color-overlay-60p) calc(var(--om-sheet-fade, 1) * 100%), transparent);   /* the mock's scrim (780:91936 Overlay = overlay/60p), as every other modal */
   display: flex; align-items: center; justify-content: center;
 }
-.overlay[data-nested] { background: var(--om-color-overlay-20p); z-index: 120; }   /* second scrim layered over an open modal (Move stage window) — (REG-617) and over a phone sheet (z 115), which it used to open under */
+.overlay[data-nested], .overlay[data-nested-auto] { background: var(--om-color-overlay-20p); z-index: var(--om-z-modal-nested); }   /* (round 19, F-5) `data-nested-auto`: Dialog saw it was opened from inside a surface */   /* second scrim layered over an open modal (Move stage window) — (REG-617) and over a phone sheet (z 115), which it used to open under */
 /* The panel's look — shared with the overlays that keep their own layout (surfaceClasses.panel). */
 .panel {
   background: var(--om-color-surface-default);
@@ -21,7 +22,7 @@
   overflow: hidden;
   outline: none;   /* focus lands on the panel on open (surface.ts); the ring belongs to its controls */
 }
-.dialog { max-height: calc(100dvh - 48px); }   /* (REG-437) a tall dialog on a short window scrolls its body instead of running off the screen */
+.dialog { max-height: calc(100dvh - 48px); min-height: min(var(--dialog-min, 0px), calc(100dvh - 48px)); }   /* (round 19, F-6) the `minHeight` floor, never past the screen */   /* (REG-437) a tall dialog on a short window scrolls its body instead of running off the screen */
 
 /* The head: 64 = p20/24 + the 24 title line; 80 with an eyebrow (a crumb reads tight over its title, as the L2 header's), 84 with a
    subtitle; a phone sheet's is 56, the grabber taking its top clearance (REG-308). No min-height: the padding and the title make the
@@ -31,6 +32,13 @@
   padding: var(--om-spacing-5) var(--om-spacing-6);
   box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant);
   flex-shrink: 0; position: relative; z-index: 1;
+  transition: box-shadow var(--motion-toggle);
+}
+/* (round 19, F-1 — CODE-30, Vicky: "go ahead with all your recommendations") A head takes its shadow only while the body under it is scrolled (the
+   scroller writes `data-at-start`, scroll-edges.ts); its 1px rule stays always (REG-725). A foot takes its shadow only while more is below. */
+:has(> [data-scroll-edges][data-overflows]:not([data-at-start])) > .head,
+:has(> .split > [data-scroll-edges][data-overflows]:not([data-at-start])) > .head {
+  box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant), var(--om-shadow-modal-header);
 }
 .headText { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .title { margin: 0; font: var(--om-type-heading-h3); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
@@ -39,7 +47,7 @@
 /* (REG-4860, his call 8 — the pending calls build 2026-11-03) On a phone the subtitle is often a whole instruction, and the on-the-move scale
    sets 14 as the floor for a sentence: ≤767 it reads 14/20, so every dialog, drawer and sheet that draws the house head follows at once. From
    768 it stays 12/16. The title, the close and the rule don't move; a long subtitle may take one more line. */
-@media (max-width: 767px) {
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {   /* (round 19, F-7) …and under a finger up to 1024 */
   .subtitle { font: var(--om-type-body-m); }
 }
 .titleRow { display: flex; align-items: center; flex-wrap: wrap; gap: var(--om-spacing-1) var(--om-spacing-3); min-width: 0; }
@@ -48,12 +56,33 @@
 .close { flex-shrink: 0; }
 /* (REG-511) xxl = fluid, 48 on every side (the Review imported leads sheet's rule) — the template preview window. */
 .dialog[data-height='xl'] { height: min(var(--om-modal-xl-height), calc(100dvh - 2 * var(--om-modal-xxl-margin))); }   /* (pending modules S17) the tall xl dialog's one height */
+.overlay:has(.dialog[data-top]) { align-items: flex-start; padding-top: var(--om-modal-xxl-margin); }   /* (round 19, F-6) `alignTop`: the Move stage window keeps its top as its steps change height */
+.dialog[data-anchor] { position: relative; }   /* (round 19, F-6) the anchor of an `inset` bar */
 .dialog[data-fluid] { width: calc(100vw - 2 * var(--om-modal-xxl-margin)); height: calc(100dvh - 2 * var(--om-modal-xxl-margin)); max-height: none; }
 
+/* (round 19, F-6) `capped`: the xl window's 48 above and below on a desk and a tablet — not a phone (sheet, full screen) nor a sideways phone (8 above and below) */
+@media (min-width: 768px) and (max-width: 1024px) and (not ((orientation: landscape) and (max-height: 500px))) {
+  .dialog[data-capped='narrow'] { max-width: calc(100vw - 2 * var(--om-modal-xxl-margin)); }   /* a tablet clamps the 1200 to the viewport less its 48s (the xxl rule) */
+}
+@media (min-width: 768px) and (not ((max-width: 1024px) and (orientation: landscape) and (max-height: 500px))) {
+  .dialog[data-capped] { max-height: calc(100dvh - 2 * var(--om-modal-xxl-margin)); min-height: min(var(--dialog-min, 0px), calc(100dvh - 2 * var(--om-modal-xxl-margin))); }
+}
+
 /* The body: p24 on every size; gaps 16, 24 between a modal's sections. `flush` runs a layout to the panel's edges (a rail). */
-.body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--om-spacing-6); display: flex; flex-direction: column; gap: var(--om-spacing-4); }
+.body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--om-spacing-6); display: flex; flex-direction: column; gap: var(--om-spacing-4); }
 .dialog[data-size='modal'] .body { gap: var(--om-spacing-6); }
 .body[data-flush] { padding: 0; gap: 0; }
+.dialog.dialog .body[data-band] { padding-bottom: 96px; }   /* (round 19, F-6) `band`: the floating bar's room at the body's end (also set for a phone below) */
+/* (round 19, F-6 — CODE-25) `rail`: a column of its own beside the body, scrolling on its own where it does not fit (a 390-tall screen's last filter
+   groups); the body is the one `useScrollEdges` watches and keeps its padding. `steps`: the pane a wizard's step swaps in — layout-neutral, so the body's
+   gap and flex column act on the step's own children as they did on the body's. */
+.split { flex: 1; min-height: 0; display: flex; }
+.rail { flex-shrink: 0; }
+@media (max-width: 1024px) { .rail { overflow-y: auto; overscroll-behavior: contain; } }   /* a 390-tall screen's last groups; the desk's 600 keeps its rail as drawn */
+.split > .body { flex: 1; min-width: 0; }
+.stepPane { display: flex; flex-direction: column; gap: inherit; flex: 1 0 auto; min-width: 0; }
+/* (round 19, F-6) `bare`: no padding at any width, the phone sheet's side gutter included (two classes more than the gutter rule below, so it holds). */
+.dialog.dialog .body.body[data-bare] { padding: 0; gap: 0; }
 
 /* The foot: 68 = p16/24 + 36 buttons; the top rule always; the shadow only while the body scrolls (REG-322). */
 .foot {
@@ -64,7 +93,13 @@
   flex-shrink: 0; position: relative; z-index: 1;   /* positioned: above a body that scrolls or animates */
   transition: box-shadow var(--motion-toggle);
 }
-.foot[data-shadow] { box-shadow: var(--om-shadow-modal-footer); }   /* only while the body scrolls (REG-322) */
+.foot[data-shadow] { box-shadow: var(--om-shadow-modal-footer); }   /* only while the body scrolls (REG-322) — the hand-rolled overlays' own flag */
+/* (round 19, F-1 — CODE-01) …and for every house surface the scroller says it: more below = the shadow, at the end = none */
+[data-scroll-edges][data-overflows]:not([data-at-end]) ~ .foot { box-shadow: var(--om-shadow-modal-footer); }
+/* (round 19, F-6) …and the same when the scroller sits beside a rail (`.split`), not next to the foot */
+:has(> .split > [data-scroll-edges][data-overflows]:not([data-at-end])) > .foot { box-shadow: var(--om-shadow-modal-footer); }
+/* (round 19, F-6) A step's own column that scrolls inside a body that does not (the import wizard's step 1; `data-foot-from` on it, watched by `useScrollEdgesRef`) lifts the foot the same way. */
+:has(> .body [data-foot-from][data-overflows]:not([data-at-end])) > .foot { box-shadow: var(--om-shadow-modal-footer); }
 .footStart { margin-right: auto; display: flex; align-items: center; gap: var(--om-spacing-3); min-width: 0; }   /* a link, a note, an error on the left */
 /* (REG-720) A footer of buttons only wraps rather than clip: neither the DS Button nor the danger button breaks its label, so two long
    answers on a narrow alert (320: "Keep Pro — Studio" · "Cancel the plan") ran past the card's edge, cut off by its overflow. */
@@ -91,7 +126,7 @@
   font: var(--om-type-subheading-m); cursor: pointer;
   transition: filter var(--motion-hover), opacity var(--motion-hover);
 }
-.dangerButton:hover { filter: brightness(0.92); }
+@media (hover: hover) { .dangerButton:hover { filter: brightness(0.92); } }
 .dangerButton:disabled { opacity: 0.5; cursor: default; }
 /* (REG-347) The one control in these footers REG-344 never matched: it keeps its 36px box and takes the 44 overlay. */
 @media (max-width: 767px), (hover: none) {
@@ -119,6 +154,9 @@
     max-height: min(88dvh, calc(100dvh - 56px));
     border-radius: var(--om-radius-3) var(--om-radius-3) 0 0;
   }
+  /* (round 19, F-4 — CODE-16) …and an iPhone's keys never cover its foot: it rests on them (`--om-keyboard`, components/shell/keyboard-room.tsx — 0 off iOS) */
+  .overlay:has(.dialog[data-size='form']:not([data-alert])), .overlay:has(.dialog[data-size='modal']:not([data-alert])) { padding-bottom: var(--om-keyboard, 0px); }
+  .dialog[data-sheet][data-size]:not([data-alert]) { max-height: calc(min(88dvh, 100dvh - 56px) - var(--om-keyboard, 0px)); }
   /* (REG-308) The sheet reaches the home indicator (viewport-fit=cover): the pinned footer pads past it — a no-op where env() is 0.
      The head no longer clears a status bar: the sheet starts below it, and the grabber sits where that padding was. */
   .dialog[data-size='form']:not([data-alert]) .head, .dialog[data-size='modal']:not([data-alert]) .head { padding-top: var(--om-spacing-3); }
@@ -142,6 +180,7 @@
     width: 56px; height: 4px; margin: var(--om-spacing-2) 0 var(--om-spacing-1);
     border-radius: var(--om-radius-full);
     background: var(--om-color-surface-variant);
+    touch-action: none;   /* (round 19, F-2) draggable */
   }
 }
 
@@ -158,6 +197,14 @@
     padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4);
   }
   .dialog[data-phone-full] .body:not([data-flush]) { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); }
+  /* (round 19, F-6) `tight`: a pane that drew itself on 16 all round, its gaps 16, on the sheet (a filters pane, the Deleted sheets) keeps it */
+  .dialog.dialog .body[data-tight] { padding-top: var(--om-spacing-4); padding-bottom: var(--om-spacing-4); gap: var(--om-spacing-4); }
+  /* (round 19, F-6) A full-screen or bottom sheet with no foot ends its body clear of the home indicator (viewport-fit=cover; env() is 0 elsewhere); `band`
+     keeps its 96 for the floating bar */
+  .dialog:is([data-phone-full], [data-sheet])[data-footless] .body:not([data-flush]) { padding-bottom: calc(var(--om-spacing-6) + env(safe-area-inset-bottom, 0px)); }
+  .dialog.dialog:is([data-phone-full], [data-sheet])[data-footless] .body[data-tight] { padding-bottom: calc(var(--om-spacing-4) + env(safe-area-inset-bottom, 0px)); }
+  .dialog.dialog .body[data-band] { padding-bottom: 96px; }
+  .dialog.dialog:is([data-phone-full], [data-sheet])[data-footless] .body[data-band] { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* (responsive audit 2026-10-23, W1 — a bug fix) A phone held sideways (844 × 390, PHONE_SIDEWAYS in lib/breakpoint.ts): the centred card kept the
@@ -166,9 +213,31 @@
    the card also stays out of the notch and off the home indicator — env() is 0 everywhere else, so nothing else moves. */
 @media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
   .overlay { padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
-  .dialog { max-height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 48px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+  .dialog { max-height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); min-height: min(var(--dialog-min, 0px), calc(100dvh - 16px - env(safe-area-inset-bottom, 0px))); max-width: calc(100vw - 48px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
   .dialog[data-height='xl'] { height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); }
   .dialog[data-fluid] { height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); }
+}
+
+/* (round 19, F-6) `sheetSideways`: a phone held sideways takes the bottom sheet the lead form and Return Lead drew there (held calls 2026-10-24, K-9) — the
+   upright sheet's rules, written for the sideways query — and, with `phoneFull`, the whole screen Review imported leads took. A notched phone's sheet stays out
+   of the notch (the house Sheet's way); env() is 0 elsewhere. */
+@media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .overlay:has(.dialog[data-sideways-sheet]) { align-items: flex-end; justify-content: stretch; padding: 0 0 var(--om-keyboard, 0px); }
+  .dialog.dialog[data-sideways-sheet] {
+    width: 100vw; max-width: 100vw; min-height: 0;
+    max-height: calc(min(88dvh, 100dvh - 56px) - var(--om-keyboard, 0px));
+    border-radius: var(--om-radius-3) var(--om-radius-3) 0 0;
+    padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+  }
+  .dialog[data-sideways-sheet]:not([data-phone-full]) .head { padding-top: var(--om-spacing-3); }
+  .dialog[data-sideways-sheet] .head { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); }
+  .dialog[data-sideways-sheet]:not([data-phone-full]) .body { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); }
+  .dialog.dialog[data-sideways-sheet] .body[data-bare] { padding-left: 0; padding-right: 0; }
+  .dialog.dialog[data-sideways-sheet] .body[data-tight] { padding-top: var(--om-spacing-4); padding-bottom: var(--om-spacing-4); gap: var(--om-spacing-4); }
+  .dialog[data-sideways-sheet] .foot { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); padding-bottom: calc(var(--om-spacing-4) + env(safe-area-inset-bottom, 0px)); }
+  /* the whole screen, square */
+  .overlay:has(.dialog[data-phone-full][data-sideways-sheet]) { align-items: stretch; padding: 0; }
+  .dialog.dialog[data-phone-full][data-sideways-sheet] { height: 100dvh; max-height: 100dvh; border-radius: 0; }
 }
 
 /* (the phone pass 2026-11-29 — REG-7209, the ≤1024 scale's "48 foot buttons", REG-2540) A phone's dialog foot — a sheet's and an alert's: its buttons
@@ -176,3 +245,7 @@
 @media screen and (max-width: 767px) {
   .dialog .foot [class*='_button_'], .dialog .foot .dangerButton { min-height: 48px; }
 }
+
+/* (round 19, F-2 — CODE-08) A dialog shown as a sheet is dragged down from its grabber or its head (gestures.ts useSheetDrag): the finger owns a
+   pan that starts there. The body keeps `pan-y` and its own scroll; it hands the finger over only at its start. */
+.dialog[data-sheet] .head, .dialog[data-sheet] > .grabber { touch-action: none; }

@@ -124,7 +124,7 @@ const moneyRound = (minor) => `S$${new Intl.NumberFormat('en-SG', { maximumFract
     ok(/v1 · Default Quote PDF/.test(await hero.innerText()), 'the version and the template: "v1 · Default Quote PDF"')
     ok((await p.getByTestId('quote-amount').innerText()) === money2(DRAFT.amount), `the amount as stored (${money2(DRAFT.amount)})`)
     const n1 = lineCount(DRAFT.id)
-    ok(new RegExp(`${n1} items · valid until \\d+ \\w+ ’\\d+ · GST 9% included`).test(await hero.innerText()), `"${n1} items · valid until … · GST 9% included"`)   // (the calm UI build 2026-10-27, a deliberate change) 4-28 · W-060: items, not lines
+    ok(new RegExp(`${n1} items · valid until \\d+ \\w+( ’\\d+)? · GST 9% included`).test(await hero.innerText()), `"${n1} items · valid until … · GST 9% included" — this year's date without its year (r19 2026-12-03, a deliberate change — REG-8093)`)   // (the calm UI build 2026-10-27, a deliberate change) 4-28 · W-060: items, not lines
     ok(/* (the sales demo 2026-12-01, a deliberate change) the demo's lead carries a new number: the client's name and phone are read from the lead's record (the phone as the page groups it, "9615 8204") */
     new RegExp(LEAD.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(await hero.innerText()) && (await hero.innerText()).includes(json(`select substr(phone, -8, 4) || ' ' || substr(phone, -4) as p from leads where id = '${DRAFT.leadId}'`)[0].p), 'the client and her number')
     ok((await p.getByTestId('quote-call').getAttribute('href')) === `tel:+65${LEAD.phone}` && (await p.getByTestId('quote-whatsapp').getAttribute('href')) === `https://wa.me/65${LEAD.phone}`, 'Call is a tel: link, WhatsApp a wa.me link')
@@ -379,7 +379,7 @@ const moneyRound = (minor) => `S$${new Intl.NumberFormat('en-SG', { maximumFract
     const sheet = m.getByRole('dialog', { name: 'Maison AI suggestions' })
     const sheetBox = await sheet.boundingBox()
     ok(await sheet.isVisible() && (await m.getByTestId('maison-sheet').count()) === 1 && !!sheetBox && Math.round(sheetBox.x) === 0 && Math.round(sheetBox.width) === 390 && Math.round(sheetBox.y + sheetBox.height) >= 843, `the house bottom sheet, full width off the bottom edge (${sheetBox && Math.round(sheetBox.width)} wide, bottom ${sheetBox && Math.round(sheetBox.y + sheetBox.height)})`)
-    ok((await sheet.getByRole('button', { name: /Reset prototype/ }).count()) === 1 && (await sheet.getByTestId('maison-ask').count()) === 1, '…with the Ask box and the reset in its foot')
+    ok((await sheet.getByRole('button', { name: /Reset prototype/ }).count()) === 0 && (await sheet.getByTestId('maison-ask').count()) === 1, '…with the Ask box in its foot — the reset lives in the studio menu’s Demo group now (r19 2026-12-03, a deliberate change)')
     await shot(m, '20-maison-390')
     await m.keyboard.press('Escape'); await settle(m, 500)
     ok(!(await sheet.isVisible().catch(() => false)), 'Esc closes it')
@@ -408,7 +408,8 @@ const moneyRound = (minor) => `S$${new Intl.NumberFormat('en-SG', { maximumFract
     as('dane')
     const A = await touch(390, 844); const a = await page(A, 'dane-approve-390')
     await go(a, `/quotes/${DRAFT.id}`, 2200)
-    ok((await a.getByTestId('quote-primary').innerText()) === 'Approve' && /Approve it, or request changes/.test(await a.getByTestId('quote-next').innerText()), 'Dane (Owner): the primary is Approve')
+    /* (r19 2026-12-03, a deliberate change — REG-8082 · 8083: the decision is the foot's pair, Request changes · Approve; the Next card says who sent it and quotes the note, never "Approve it, or request changes") */
+    ok((await a.getByTestId('quote-primary').innerText()).trim() === 'Approve' && (await a.getByTestId('quote-request-changes').count()) === 1 && /sent it.* for approval/.test(await a.getByTestId('quote-next').innerText()), 'Dane (Owner): the primary is Approve, beside Request changes in the foot (r19 2026-12-03, a deliberate change)')
     await a.getByTestId('quote-more').tap(); await settle(a, 700)
     ok((await a.getByRole('menu', { name: 'OM-10001' }).getByRole('menuitem', { name: 'Request changes' }).count()) === 1, '…and Request changes is in ⋮ › Change')
     await a.keyboard.press('Escape'); await settle(a, 400)

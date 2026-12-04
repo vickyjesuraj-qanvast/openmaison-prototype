@@ -104,9 +104,11 @@ const isClientStatus = (s: string) => (CLIENT_STATUSES as readonly string[]).inc
  * before an approver's OK: a member who does not approve can't mark a Draft — or a quote still waiting for approval — Sent to Client,
  * Confirmed or Signed. `null` = allowed. The server holds the same rule (`setQuoteStatus`).
  */
-export function statusBlock(o: { target: string; current: string; approval: string; approver: boolean }): string | null {
+export function statusBlock(o: { target: string; current: string; approval: string; approver: boolean; /** (Round 19, DOC-09) who a quote waiting for approval waits on */ waitsOn?: string | null }): string | null {
   if (o.approval !== 'required' || o.approver || !isClientStatus(o.target)) return null
-  return o.current === 'Draft' || o.current === 'Sent for Approval' ? 'It needs an approver’s OK first — send it for approval' : null
+  /* (Round 19, DOC-09 — REG-8085) a quote already sent for approval is not told to send it: it says whose OK it waits for */
+  if (o.current === 'Sent for Approval') return `Waiting for ${o.waitsOn ?? 'an approver'}’s OK — it opens once it’s approved`
+  return o.current === 'Draft' ? 'It needs an approver’s OK first — send it for approval' : null
 }
 /**
  * (the sales demo 2026-11-30, audit Q4) A Confirmed or Signed quote never goes back to Draft from a status menu — what the client agreed stays;

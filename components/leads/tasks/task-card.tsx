@@ -93,7 +93,7 @@ export function TaskCard({ task, now, unseen, fresh, kept = false, selected, sel
           </span>
         ) : null}
         <span className={styles.meta}>
-          {chip ? <span className={styles.due} data-tone={chip.tone} data-testid="task-card-due"><Icon name={chip.tone === 'late' ? 'schedule' : 'event'} size={16} weight={300} />{dueWordsIn(chip.text, group)}{dueWordsIn(chip.text, group) !== chip.text ? <span className="visually-hidden"> · overdue</span> : null}</span> : null}   {/* (Vicky's pending calls 2026-11-25, OD-8) inside Overdue the day alone, in red — a screen reader still hears "overdue" */}
+          {chip ? <span className={styles.due} data-tone={chip.tone} data-testid="task-card-due">{dueWordsIn(chip.text, group)}{dueWordsIn(chip.text, group) !== chip.text ? <span className="visually-hidden"> · overdue</span> : null}</span> : null}   {/* (Vicky's pending calls 2026-11-25, OD-8) inside Overdue the day alone, in red — a screen reader still hears "overdue" */}
           {task.assignees.length || outside ? (
             <span className={styles.who} aria-label={[...task.assignees.map((m) => m.name), ...(outside ? [outside.name] : [])].join(', ')}>
               {task.assignees[0] ? <Avatar name={task.assignees[0].name} color={task.assignees[0].color} size={24} tooltip={false} /> : null}{outside ? <OutsideBadge o={outside} /> : null}

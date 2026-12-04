@@ -56,7 +56,7 @@
   border: 0; background: var(--om-color-surface-default); font: inherit; color: inherit; text-align: left; cursor: pointer; transition: background-color var(--motion-hover);
 }
 .sampleItem + .sampleItem { border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
-.sampleItem:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .sampleItem:hover { background: var(--om-color-hover-04p); } }
 .sampleItem:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
 .sampleItem img { width: 72px; height: 48px; flex-shrink: 0; object-fit: contain; background: var(--om-color-surface-bg); border-radius: var(--om-radius-1); }
 .sampleItemName { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
@@ -97,3 +97,16 @@
 .scale { position: absolute; left: var(--om-spacing-3); bottom: var(--om-spacing-3); display: flex; flex-direction: column; gap: 2px; padding: var(--om-spacing-1) var(--om-spacing-2); border-radius: var(--om-radius-1); background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); box-sizing: content-box; }
 .scaleLine { display: block; height: 6px; border: var(--om-border-2) solid var(--om-color-on-surface-default); border-top: 0; }
 .scaleText { font: var(--om-type-caption-s); color: var(--om-color-on-surface-default); }
+
+/* (round 19, PRJ-28) under a finger: two buttons under the heading, then what you'll get, then the samples — a desk keeps the drop box */
+.touchPick { display: none; }
+@media (hover: none) {
+  .deskDrop.deskDrop { display: none; }
+  .touchPick.touchPick { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
+  .touchButtons { display: flex; flex-wrap: wrap; gap: var(--om-spacing-3); }
+  .touchButtons > button { flex: 1 1 140px; min-height: 48px; }
+  .touchHelp { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+}
+@media (max-width: 1024px) {
+  .get.get { order: 0; }   /* the welcome's figure leads on a phone (order -1); here the action comes first */
+}

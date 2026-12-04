@@ -15,7 +15,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { ScopePill } from '@/components/om/scope-pill'
 import { InfoTip } from '@/components/om/info-tip'   // (Vicky 2026-11-25) the legend's sentence   // (Vicky 2026-11-25) the scale's dropdown
 import { useSnackbar } from '@/components/om/snackbar'
-import { useEscapeLayer } from '@/components/om/surface'
+import { useCloseOnBack, useEscapeLayer } from '@/components/om/surface'
 import { DropdownDivider, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { OutsideDialog } from '@/components/leads/tasks/outside-person'
@@ -32,7 +32,7 @@ import { parseInputDate, possessive } from '@/lib/format'
 import { waLink } from '@/lib/portal/model'
 import { outsideMessage } from '@/lib/leads/outside'
 import {
-  STATUS_LABEL, criticalPath, dateOfDay, dayLabel, dayMonth, dayOf, dayOfIso, handoverOf, moveWith, namedHandover, nextPayment, nextPaymentWords, paidInFull, plural,
+  STATUS_LABEL, criticalPath, dateOfDay, dayLabel, dayMonth, dayNear, dayOf, dayOfIso, handoverOf, moveWith, namedHandover, nextPayment, nextPaymentWords, paidInFull, plural,
   scheduleNewsMessage, shortTitle, summaryOf,
   type ClientLayer, type ClientRow, type ExtensionAsk, type Milestone, type ScheduleChange,
 } from '@/lib/projects/schedule-model'
@@ -58,14 +58,14 @@ import { asksPastEnd } from '@/lib/projects/schedule-rules'   // (simplify Q-18)
 import { tellClientText, tellDay } from '@/lib/projects/tell-client'
 import { unsentWords } from '@/lib/notifications/held'   // (simplify round 2, R2-C)
 import { money2 } from '@/lib/quotes/math'
-import { COMPLIANCE_SHAPE_KEY, CREW_SHAPE_KEY, DETAILS_SHAPE_KEY, SHARE_SHAPE_KEY, PAY_SHAPE_KEY, SUGGEST_SHAPE_KEY, TODOS_DOOR_SHAPE_KEY, TODOS_SHAPE_KEY } from './schedule-ghost'
+import { COMPLIANCE_SHAPE_KEY, CREW_SHAPE_KEY, DETAILS_SHAPE_KEY, SHARE_SHAPE_KEY, PAY_SHAPE_KEY, SUGGEST_SHAPE_KEY, TODOS_DOOR_SHAPE_KEY, TODOS_ROWS_SHAPE_KEY, TODOS_SHAPE_KEY } from './schedule-ghost'
 import { isPausedStage, pausedLine } from '@/lib/portal/schedule-model'   // (simplify S-25 (1)) · (parity map, CP-064) P-F's paused line
 import { recordTaskSentOutside, setTaskAssignees, setTaskOutside, setTasksDone, undoTaskOutside, updateTask } from '@/app/leads/tasks-actions'
 import { ScheduleTimeline, type RowAction, type Zoom } from './schedule-timeline'
 import { CRITICAL_KEY, SCHEDULE_ROWS, SCHEDULE_SWITCH, SCHEDULE_UPRIGHT, SchedulePhone, VIEW_KEY } from './schedule-phone'
 import { ViewsEnd, useViewsEnd } from '@/components/projects/project-views'
 import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) the tab's top is Schedule first's   // (Vicky's Schedule layout 2026-11-25) the doors at the views row's end
-import { useProjectContext, useProjectNeeds } from '@/components/projects/project-context'   // (Projects on the move 2026-11-02, P-12 (5)) what the header carries
+import { useProjectContext } from '@/components/projects/project-context'   // (Projects on the move 2026-11-02, P-12 (5)) what the header carries
 import { BRIEF_ACTIONS } from '@/lib/projects/briefs'   // (Vicky's Schedule layout 2026-11-25) which card Maison AI's line belongs to
 import { ProjectMaisonLine, ProjectMaisonSuggest, TopNeeds, useProjectLine, useRememberTop } from '@/components/projects/overview/tab-top'   // (the project page 2026-11-24, P1 · P11 · P13 · P14 · P15)
 import ov from '@/components/projects/project-overview.module.css'
@@ -140,7 +140,6 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
   const sideways = useMediaQuery(PHONE_SIDEWAYS)
   const factsLine = phone || sideways
   const [details, setDetails] = useState(false)
-  const needs = useProjectNeeds()
   const wide = useMediaQuery(WIDE)
   /* (Vicky's Schedule layout 2026-11-25 — his pick of a re-grouped Schedule) where the desk's and a tablet's pieces sit: See every project and
      Contractors at the views row's end, beside Timeline · To-dos · Compliance (a phone keeps them in ⋮); Share n changes at the end of the summary's
@@ -242,6 +241,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
   if (full && asRows) setFull(false)   // (W3-04) a tablet turned upright leaves full screen — the rows have none (render-phase adjust); (P-13) so does Rows picked
   const fullRef = useRef<HTMLDivElement>(null)
   useEscapeLayer(full, fullRef, () => setFull(false))
+  useCloseOnBack(full, () => setFull(false))   // (round 19, F-1) the phone's full-screen step: the system Back leaves it, not the page
   const [nudge, setNudge] = useState<{ kind: 'started' | 'done'; id: string } | null>(null)
   /* (parity map, SC-094) an approved variation order's days — Needs you's row and the toolbar land on its dialog (`?vo=<id>`, once) */
   const [voFor, setVoFor] = useState<string | null>(params.get('vo'))
@@ -337,6 +337,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
   const todosDoor = todosModal && !todosBeside
   const todosOpenCount = todos ? todos.tasks.filter((t) => !t.done).length : 0
   useEffect(() => { setFlagPref(TODOS_DOOR_SHAPE_KEY, todosDoor) }, [todosDoor])
+  useEffect(() => { if (todosShown) setCountPref(TODOS_ROWS_SHAPE_KEY, Math.min(8, todosOpenCount)) }, [todosShown, todosOpenCount])   // (round 19, PRJ-09) the ghost draws the rows the card drew
 
   /* ── the answers ── */
   const moved = async (m: Milestone, to: { start: number; end: number }) => {
@@ -714,13 +715,19 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
   /* (the consistency round 2026-11-25, A3-04) the folded line takes the headline's state: a handover that moved since the client last saw it reads
      "7 days later", never "On track" under a headline that says it moved */
   const movedBy = !hold && !late.length && h && sharedH !== null && sharedH !== h.end ? h.end - sharedH : 0
-  const facts: { text: string; alert?: boolean }[] = allDone && h
-    ? [{ text: `${named || completedDay !== null ? 'Handed over' : 'Finished'} ${dayLabel(completedDay ?? h.end)}` }, { text: `${done} of ${list.length} done` }]
+  /* (Round 19, PRJ-34 · M6) the phone's facts in two short lines, each with its noun — "Handover 4 Jan ’27 · 15 days later" over "32 days to go ·
+     3 of 7 done" — was four facts glued with dots, wrapping after "15 days later ·" with "32 days" a number with no noun */
+  const factLines: { text: string; alert?: boolean }[][] = allDone && h
+    ? [[{ text: `${named || completedDay !== null ? 'Handed over' : 'Finished'} ${dayNear(completedDay ?? h.end, today)}` }], [{ text: `${done} of ${list.length} done` }]]
     : [
-        hold ? { text: 'On hold' } : late.length ? { text: `${late.length} overdue`, alert: true } : movedBy ? { text: `${plural(Math.abs(movedBy), 'day')} ${movedBy > 0 ? 'later' : 'earlier'}` } : { text: 'On track' },
-        ...(h ? [{ text: `${named ? 'handover' : 'ends'} ${dayLabel(h.end)}` }] : []),
-        ...(toGo !== null ? [{ text: toGo >= 0 ? plural(toGo, 'day') : `${plural(-toGo, 'day')} past`, alert: toGo < 0 && !hold }] : []),
-        { text: `${done} of ${list.length} done` },
+        [
+          ...(h ? [{ text: `${named ? 'Handover' : 'Ends'} ${dayNear(h.end, today)}` }] : []),
+          hold ? { text: 'On hold' } : late.length ? { text: `${late.length} overdue`, alert: true } : movedBy ? { text: `${plural(Math.abs(movedBy), 'day')} ${movedBy > 0 ? 'later' : 'earlier'}` } : { text: 'On track' },
+        ],
+        [
+          ...(toGo !== null ? [{ text: toGo >= 0 ? `${plural(toGo, 'day')} to go` : `${plural(-toGo, 'day')} past`, alert: toGo < 0 && !hold }] : []),
+          { text: `${done} of ${list.length} done` },
+        ],
       ]
   /* the figures: the desk's summary, a phone's Details — (the calm project 2026-11-21, P3 — Jerrold, U-38: "We only care about the timeline and
      to-dos") Next payment left the Schedule; it is said where payments live (Payments, the Needs your attention row, the Overview's Payments card) —
@@ -728,7 +735,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
      never reads red (P14) */
   const pay = markPayments ? nextPayment(list, markPayments, today) : null
   const payFigure = markPayments ? (
-    <div className={styles.stat}><dt>Next payment</dt><dd data-alert={pay && (pay.overdue || pay.passed) && !hold ? '' : undefined} data-testid="next-payment">{pay ? nextPaymentWords(pay) : paidInFull(list, markPayments) ? 'Paid in full' : EMPTY}</dd></div>
+    <div className={styles.stat}><dt>Next payment</dt><dd data-alert={pay && pay.overdue && !hold ? '' : undefined} data-wait={pay && !pay.overdue && !hold && pay.payment.invoice?.state === 'ready' ? '' : undefined} data-testid="next-payment">{pay ? nextPaymentWords(pay, today) : paidInFull(list, markPayments) ? 'Paid in full' : EMPTY}</dd></div>
   ) : null
   const stats = (
     <dl className={styles.stats}>
@@ -843,24 +850,13 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
   )
   /* (B-58) the canvas's day — (the calm project 2026-11-21, P3) no diamonds on the Schedule any more, so no sentence for them */
   /* (the studio knobs 2026-11-27, call 14) …the diamonds are the standard again, and so is their sentence — the handoff's words, behind the legend's ⓘ */
-  const legend = `The line marks today, ${dayLabel(today)}.${zoom !== 'months' ? ' Shaded columns are weekends.' : ''}${markPayments ? ` A diamond is a payment from ${data.start.quote ? 'the quote’s schedule' : 'the payment schedule'}.` : ''}${was.size ? ' A dashed outline is where the client last saw it.' : ''}${list.some((m) => m.followsId || m.after?.length) ? ' A line joins a milestone to what it waits on — red when it started before that one allows.' : ''}`
+  const legend = `The line marks today, ${dayMonth(today)}.${zoom !== 'months' ? ' Shaded columns are weekends.' : ''}${markPayments ? ` A diamond is a payment from ${data.start.quote ? 'the quote’s schedule' : 'the payment schedule'}.` : ''}${was.size ? ' A dashed outline is where the client last saw it.' : ''}${list.some((m) => m.followsId || m.after?.length) ? ' A line joins a milestone to what it waits on — red when it started before that one allows.' : ''}`
 
   /* (gaps build, package C — 10) the prompt after a start or a Done: post an update (the Updates composer, the milestone picked), add tasks, send its invoice */
   const nudgeM = nudge ? list.find((m) => m.id === nudge.id) ?? null : null
   const readyInvoice = nudgeM ? (data.invoices?.[nudgeM.id] ?? []).find((i) => i.state === 'ready') ?? null : null
   const updateHref = (m: Milestone) => withFrom(`/projects/${data.projectId}/updates?new=1&milestone=${encodeURIComponent(m.id)}`, here())
-  /* (gaps build, package C — 5 · 8) what waits on an Owner or an Admin, said once above the list — (the restore 2026-10-31, R-126) the band and
-     its "Open it" are back above the list, with the count of the other asks; the row still says its own ask, and its ⋮ still opens it */
-  const doneAsks = list.filter((m) => m.doneAsked && m.status !== 'done')
-  const extAsks = data.extensions ?? []
-  const firstAsk = answers ? (doneAsks[0] ? { m: doneAsks[0], words: `${data.team.find((x) => x.id === doneAsks[0]!.doneAsked!.by)?.name.split(' ')[0] ?? 'A member'} marked ${doneAsks[0].title} done — it waits for your approval.` }
-    : extAsks[0] ? { m: list.find((x) => x.id === extAsks[0]!.milestoneId) ?? null, words: `${extAsks[0].byName.split(' ')[0]} asks for more time on ${list.find((x) => x.id === extAsks[0]!.milestoneId)?.title ?? 'a milestone'}.` } : null) : null
-  const asksMore = answers ? Math.max(0, doneAsks.length + extAsks.length - 1) : 0
-  /* (Projects on the move 2026-11-02, P-12 (5) — PM-17: the same ask three times on a phone's first screen) On a phone the header carries the
-     project's top ask on the view where it is answered (P-05) — when that ask is the band's own, the band steps back and the ask is said once
-     (the header's button; the row's own line). The desk and the tablets keep the band. */
-  const firstAskKey = !firstAsk?.m ? null : doneAsks[0] ? `approve-done:${doneAsks[0].id}` : extAsks[0] ? `approve-more-time:${extAsks[0].id}` : null
-  const headerSaysIt = factsLine && !!firstAskKey && needs[0]?.key === firstAskKey
+  /* (Round 19, PRJ-05 · M2) the asks on this page are said once each (the Needs card's Approvals, else the header's step, and the milestone's own row) — the band that repeated them is gone */
 
   /* (P-13) a tablet held sideways: Rows · Timeline, first in the toolbar's start (44 under a finger); the scale, Today and full screen are the
      timeline's, so they come with it */
@@ -929,7 +925,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
           <div className={styles.summaryInner} data-line="">
             <div className={styles.factsRow}>
               <p className={styles.facts} data-alert={late.length > 0 || undefined} data-testid="schedule-facts">
-                {facts.map((f, i) => <span key={i}>{i ? ' · ' : ''}<span className={styles.fact} data-alert={f.alert || undefined}>{f.text}</span></span>)}
+                {factLines.map((ln, k) => <span key={k} className={styles.factLine}>{ln.map((f, i) => <span key={i}>{i ? ' · ' : ''}<span className={styles.fact} data-alert={f.alert || undefined}>{f.text}</span></span>)}</span>)}
               </p>
               {/* (round 15 2026-11-27 — Vicky: "go ahead with as you recommend", call 15) Details only when it adds to the folded line: the headline's
                   second sentence, the progress line or the days changes add — on the standard page a moved handover's Details said the line again
@@ -955,7 +951,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
             {markPayments ? (
               <p className={styles.payLine} data-testid="schedule-next-payment">
                 <span>Next payment</span><span aria-hidden> · </span>
-                <span className={styles.payLineWords} data-alert={pay && (pay.overdue || pay.passed) && !hold ? '' : undefined} data-testid="next-payment">{pay ? nextPaymentWords(pay) : paidInFull(list, markPayments) ? 'Paid in full' : EMPTY}</span>
+                <span className={styles.payLineWords} data-alert={pay && pay.overdue && !hold ? '' : undefined} data-wait={pay && !pay.overdue && !hold && pay.payment.invoice?.state === 'ready' ? '' : undefined} data-testid="next-payment">{pay ? nextPaymentWords(pay, today) : paidInFull(list, markPayments) ? 'Paid in full' : EMPTY}</span>
               </p>
             ) : null}
             {/* a phone held sideways keeps the desk's toolbar — who sees the schedule stays in the summary, as at the desk */}
@@ -995,14 +991,7 @@ export function ProjectSchedule({ data, crew: crewData = null, todos = null, pho
           </span>
         </div>
       ) : null}
-      {/* (gaps build, package C — 5 · 8) what waits on an Owner or an Admin; a share asked and who it waits on — (the restore 2026-10-31, R-126) */}
-      {firstAsk?.m && !headerSaysIt && !(topKinds.has('approve-done') || topKinds.has('approve-more-time')) ? (
-        <div className={styles.nudge} role="status" data-testid="schedule-asks">
-          <Icon name="approval" size={20} weight={300} />
-          <span className={styles.nudgeText}>{firstAsk.words}{asksMore ? ` ${plural(asksMore, 'more ask')} ${asksMore === 1 ? 'waits' : 'wait'} too.` : ''}</span>
-          <span className={styles.askActions}><Button appearance="text" onPress={() => openRow(firstAsk.m!)} data-testid="asks-open">Open it</Button></span>
-        </div>
-      ) : null}
+      {/* (Round 19, PRJ-05 · M2) the grey band that said the ask a second time ("Michelle asks for more time on … Open it") is gone: the ask is the Needs card's Approvals row where one is drawn, else the header's one filled step, and the milestone's row says "Asks 7 more days (to 19 Dec)" and opens it — each ask in one place */}
       {shareAsk && data.mayChange && !(answers && topKinds.has('share-ask')) ? (
         <div className={styles.nudge} role="status" data-testid="share-ask-band">
           <Icon name="share" size={20} weight={300} />

@@ -1,10 +1,12 @@
 'use client'
 
+import { scrollBehavior } from '@/lib/motion'
 import { useRouter } from 'next/navigation'
 import { moneyCard as moneyCardSpaced, phoneDisplay, possessive } from '@/lib/format'
 /** (the consistency round 2026-11-25, R3) the record cards' shape with a no-break space — a figure never splits across two lines */
 const moneyCard = (minor: number) => moneyCardSpaced(minor).replace(' ', '\u00a0')
 import { useSnackbar } from '@/components/om/snackbar'
+import { ApprovalMark } from '@/components/om/approval-mark'
 import type { NeedRow } from '@/lib/projects/needs-you'
 import type { MoneyData, useInvoices } from './use-invoices'
 import type { usePayments } from './payments-section'
@@ -64,7 +66,7 @@ export function MoneyNeeds({ rows, data, inv, payments, cn, costs, onOpenInvoice
   /** A link that stays on this tab scrolls to its place (`#costs` · `#billing` · `#changes`) or opens its record; else it navigates. */
   const go = (href: string) => {
     const here = `/projects/${data.project.id}/money`
-    if (href.startsWith(`${here}#`)) { document.getElementById(href.slice(here.length + 1))?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return }
+    if (href.startsWith(`${here}#`)) { document.getElementById(href.slice(here.length + 1))?.scrollIntoView({ block: 'start', behavior: scrollBehavior() }); return }
     const open = /^[^?]*\/money\?open=([^&#]+)/.exec(href)
     if (open && href.startsWith(here)) {
       const id = decodeURIComponent(open[1]!)
@@ -219,7 +221,7 @@ export function MoneyNeeds({ rows, data, inv, payments, cn, costs, onOpenInvoice
     const rest = d.secondary.map((b) => ({ label: b.label, onPress: () => b.run(), disabled: b.busy, testId: b.testId }))
     const menu = rest.length ? <RowMore items={rest} label="More actions" title={r.title} testId="money-need-more" /> : undefined
     return (
-      <Row key={r.key} two icon={needIcon(r.kind, r.tab)} name={<span className={styles.needWords}>{keepNumbersWhole(dashWords(r.title, data.now))}</span>} caption={r.meta ? <span className={styles.needDetail}>{keepNumbersWhole(dashWords(r.meta, data.now))}</span> : undefined}
+      <Row key={r.key} two icon={needIcon(r.kind, r.tab)} name={<span className={styles.needWords}>{keepNumbersWhole(dashWords(r.title, data.now))}</span>} caption={r.tone === 'approve' && r.group === 'ok' ? <span className={ov.approvalLine}><ApprovalMark who="you" />{r.meta ? <span className={styles.needDetail}>{keepNumbersWhole(dashWords(r.meta, data.now))}</span> : null}</span> : r.meta ? <span className={styles.needDetail}>{keepNumbersWhole(dashWords(r.meta, data.now))}</span> : undefined}
            meta={r.amountMinor ? <span className={styles.needAmount}>{moneyCard(r.amountMinor)}</span> : undefined}
            state={red ? 'alert' : undefined} tone={r.tone === 'approve' ? 'approve' : undefined} className={styles.needRow}
            actions={verb ? [verb] : []} menu={menu}

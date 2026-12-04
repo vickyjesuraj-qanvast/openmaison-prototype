@@ -4,6 +4,7 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { Card, CardRule } from '@/components/leads/detail/card'
 import { useSheetLayout } from '@/components/om/sheet'
 import { moneyCard } from '@/lib/format'
+import { ApprovalMark } from '@/components/om/approval-mark'
 import { NEEDS_SHOWN, NEEDS_SHOWN_PHONE, holdSplit, type NeedAction, type NeedRow } from '@/lib/projects/needs-you'
 import type { Hold } from '@/lib/projects/hold'
 import { Row, RowMore, type PhoneFold, type RowButton } from './row'
@@ -67,7 +68,7 @@ export function NeedRowView({ r, h, red = r.tone === 'late', noVerb = false }: {
     <RowMore items={buttons.slice(1).map((b) => ({ label: b.label, onPress: () => b.onPress(document.body), testId: b.testId, disabled: b.busy }))} label="More actions" title={r.title} testId="need-more" />
   ) : undefined
   return (
-    <Row two icon={iconOf(r)} name={r.title} caption={r.meta} meta={r.amountMinor ? moneyCard(r.amountMinor) : undefined}
+    <Row two icon={iconOf(r)} name={r.title} caption={r.tone === 'approve' && r.group === 'ok' ? <span className={styles.approvalLine}><ApprovalMark who="you" /><span>{r.meta}</span></span> : r.meta} meta={r.amountMinor ? moneyCard(r.amountMinor) : undefined}
          state={red ? 'alert' : undefined} tone={r.tone === 'approve' ? 'approve' : undefined}
          href={r.inline && r.action.href ? h.link(recordOf(r.action.href)) : undefined}
          actions={folded ? buttons.slice(0, 1) : buttons} menu={menu} phoneFold={fold} testId={`need-${r.kind}`} />
@@ -103,7 +104,8 @@ export function NeedsCard({ rows, hold, settingUp, setupDays, h, shown: atRest, 
   const ordered = settingUp ? [...kept.filter((r) => r.kind === 'hold'), ...kept.filter((r) => r.group === 'setup'), ...kept.filter((r) => r.kind === 'start'),
     ...kept.filter((r) => r.group !== 'setup' && r.kind !== 'start' && r.kind !== 'hold')] : kept
   const limit = atRest ? atRest[phone ? 1 : 0] : phone ? NEEDS_SHOWN_PHONE : NEEDS_SHOWN
-  const shown = more ? ordered : ordered.slice(0, limit)
+  /* (Round 19, PRJ-M2) the approvals never fold: every one shows; "Show n more" holds the rest */
+  const shown = more ? ordered : ordered.filter((r, i) => r.group === 'ok' || i < limit)
   const hidden = ordered.length - shown.length
   const okCount = ordered.filter((r) => r.group === 'ok').length
   const firstOk = shown.findIndex((r) => r.group === 'ok')

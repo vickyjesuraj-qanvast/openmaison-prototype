@@ -429,7 +429,9 @@ const ELEC = one(`select id from price_book_items where name = 'Electrical point
       ok('saved on the item', await until(() => one(`select sku || '|' || sub_category || '|' || internal_note from price_book_items where id = '${ELEC}'`) === 'EL-0042|Lighting points|Price from Lim Electrical, Oct 2026 — check before a commercial job'))
       ok('History keeps the change', /"sku"/.test(one(`select changes from price_book_changes where item_id = '${ELEC}' and rowid > ${KEEP.maxChange} order by rowid desc`)))
       await page.goto(`${BASE}/company/price-book`); await ready(page)
-      await page.locator('input[type="search"], input[placeholder*="Search"]').first().fill('EL-0042'); await page.waitForTimeout(900)
+      /* (r19 2026-12-03, a deliberate change — REG-8310: Settings' own search is a glyph in its list's head, its box folded until pressed — the
+         Price book's search is the first one in sight) */
+      await page.locator('input[type="search"]:visible, input[placeholder*="Search"]:visible').first().fill('EL-0042'); await page.waitForTimeout(900)
       ok('search finds it by its SKU', /Electrical point/.test(await words(page.locator('main'))))
       await mob.goto(`${BASE}/company/price-book?open=${ELEC}`); await ready(mob); await mob.locator('[data-testid="item-more-fields"]').scrollIntoViewIfNeeded().catch(() => {}); await shot(mob, 'p1-c8-dialog-390')
     })

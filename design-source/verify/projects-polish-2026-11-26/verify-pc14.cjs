@@ -63,7 +63,7 @@ const searchOf = (page) => page.locator('[class*="toolbar-search-module"]:visibl
   const UH_DB = `${DB}.studios/urban-home.db`
   const dbs = [DB, ...(require('fs').existsSync(UH_DB) ? [UH_DB] : [])]
   const sqlIn = (db, q) => execSync(`sqlite3 -cmd ".timeout 30000" "${db}" "${shq(q)}"`).toString().trim()
-  for (const db of dbs) if (sqlIn(db, `select count(*) from meetings m where m.lead_id = '${BEN_LEAD}' and m.status = 'planned' and m.deleted_at is null and m.starts_at < ${Date.now()}`) === '0')
+  for (const db of dbs) if (sqlIn(db, `select count(*) from meetings m where m.lead_id = '${BEN_LEAD}' and m.status = 'planned' and m.deleted_at is null and m.starts_at < ${Date.now() - 3 * 3600e3}`) === '0')   // (r19 regression 2026-12-04, a probe fix) a meeting that began within the hour is still under way, not Needs notes — the demo's 10:00 site visit made this red from 10 to 11, Singapore time
     sqlIn(db, `insert into meetings (id, lead_id, aim, where_kind, starts_at, status, member_ids, created_by, created_at) values ('${SEEDED}', '${BEN_LEAD}', 'follow_up', 'In person', ${Date.now() - 3 * 3600e3}, 'planned', '["dane"]', 'dane', ${Date.now()})`)
   const browser = await chromium.launch()
   const ctx = async (opts, studio = 'demo') => {
@@ -142,21 +142,18 @@ const searchOf = (page) => page.locator('[class*="toolbar-search-module"]:visibl
       ok(chips.join('|') === 'All|Notes|Contact log|Meeting log', 'All · Notes · Contact log · Meeting log', chips)
       await page.getByRole('radio', { name: 'Meeting log' }).click(); await page.waitForTimeout(400)
       const titles = await noteTitles(page)
-      ok(titles.length >= 1 && titles.every((t) => t === 'Meeting log'), 'Meeting log holds the meeting logs alone', titles)
+      /* (r19 2026-12-03, a deliberate change — REG-8154: a held meeting is one linked line) a held meeting's log reads "Meeting held" */
+      ok(titles.length >= 1 && titles.every((t) => t === 'Meeting log' || t === 'Meeting held'), 'Meeting log holds the meeting logs alone (r19 2026-12-03, a deliberate change)', titles)
       await page.getByRole('radio', { name: 'Contact log' }).click(); await page.waitForTimeout(400)
       const contact = await noteTitles(page)
       ok(contact.length >= 1 && contact.every((t) => t !== 'Meeting log'), 'Contact log no longer holds a meeting log', contact)
       await page.getByRole('radio', { name: 'All' }).click(); await page.waitForTimeout(400)
-      const meeting = page.getByTestId('note-item').filter({ hasText: 'Meeting log' }).first()
-      await meeting.locator('button').first().click(); await page.waitForTimeout(600)
-      const rowWords = (await meeting.innerText()).split('\n').map((x) => x.trim()).filter(Boolean)
-      const pane = page.getByTestId('contact-editor')
-      const where = (await pane.innerText()).includes('Where')
-      const placeInRow = rowWords.includes('In person')
-      /* (the sales demo 2026-12-01, a deliberate change) the demo's meetings carry their remarks now — the row says them; a meeting with none says "No notes yet". The rule is the same: one or the other, read from the meeting's record, and where it happened is the pane's Where alone */
-      const remarks = sql(`select notes from meetings where lead_id = (select lead_id from projects where id = '${BEN}') and notes <> ''`).split('\n').map((n) => n.replace(/\s+/g, ' ').trim()).filter(Boolean)
-      const says = rowWords.includes('No notes yet') || rowWords.some((w) => w.length > 8 && remarks.some((n) => n.startsWith(w.replace(/…$/, '').trim())))
-      ok(where && !placeInRow && says, 'the row says its remarks, or "No notes yet"; where it happened is the pane\'s Where alone', rowWords)
+      /* (r19 2026-12-03, a deliberate change — REG-8154) a held meeting's log is one line that opens its Meetings row ("Meeting held · Open the
+         meeting"), never a second copy of the record in a pane: where it happened and what was said are the meeting's own */
+      const meeting = page.getByTestId('note-item').filter({ has: page.getByTestId('note-meeting-link') }).first()
+      const href = await meeting.getByTestId('note-meeting-link').getAttribute('href').catch(() => null)
+      ok(!!href && /meetings/.test(href) && /Open the meeting/.test(await meeting.innerText()), 'a held meeting is one line that opens the meeting (r19 2026-12-03, a deliberate change)', href)
+      ok(await meeting.locator('button').count() === 0, '…no pane of its own to open — the line is the link alone')
       await shot(page, `t4-${studio}-notes-meeting-log`)
     })
 

@@ -142,6 +142,15 @@
   .cardsCanvas { background: var(--om-color-surface-bg); }
 }
 
+/* (round 19, lane M — lane F's note, PRJ-10 · M4) A phone held sideways (`PHONE_SIDEWAYS`, lib/breakpoint.ts) is 844 wide, so `.notMobile` / `.mobileOnly`
+   above (≤767) still draw the table's ghost there. A page whose sideways layout is the phone's (the Projects listing: its chips' row and cards) marks
+   the blocks that step aside `sideHide` and the ones that stand in `sideOnly`, beside `.notMobile` / `.mobileOnly`. Tripled, so they win over the
+   doubled pair whatever order the sheets load in. Was the Projects listing's own copy (projects-workspace.module.css). */
+@media (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .sideHide.sideHide.sideHide { display: none; }
+  .sideOnly.sideOnly.sideOnly { display: flex; }
+}
+
 /* (REG-374) ≤767 the Qanvast ghost's action bones are the page's own mobile set — three 36px squares (REG-361) —
    not the desktop 110 + 121 + 36, which wrapped to a second row and put the ghost's tab strip 36px below where the
    real one lands. The listing ghost already matched, because its header is icon-only at both widths. */
@@ -174,6 +183,7 @@
 .cardIdentity { display: flex; flex-direction: column; gap: var(--om-spacing-1); }
 .cardLines { display: flex; flex-direction: column; gap: 2px; }
 .cardFootLead { justify-content: flex-start; gap: var(--om-spacing-3); }
+.stack { composes: wrap from '../leads/toolbar.module.css'; }   /* (round 19, LD-M1) the page's own strip + scope row stack (toolbar.module.css .wrap) */
 .toolbarTodo { display: none; }
 @media (max-width: 767px) {
   .toolbarTodo { display: inline-flex; flex: 1 0 100%; }
@@ -188,7 +198,7 @@
   .touchTabletOnly.touchTabletOnly { display: block; }
   .touchTabletOnly .col { padding-left: var(--om-spacing-2); padding-right: var(--om-spacing-2); }   /* (held calls 2026-10-24, K-12) the page's 8 inside (table.module.css) */
   .frozenEnd {
-    display: inline-flex; align-items: center; gap: var(--om-spacing-3); flex: 0 0 134px; padding: 0 var(--om-spacing-4) 0 var(--om-spacing-2);
+    display: inline-flex; align-items: center; gap: var(--om-spacing-2); flex: 0 0 60px; padding: 0 var(--om-spacing-2);   /* (r19 triage — a bug fix) the page's band is the ⋮ alone under a finger: 8 + 44 + 8 (table.module.css, round 19 · LD-18) — was Edit · ⋮, 134 */
     position: sticky; right: 0; align-self: stretch;
     background: var(--om-color-surface-default); border-left: var(--om-border-1) solid var(--om-color-surface-variant);
   }

@@ -131,16 +131,20 @@ const SIZE = {
       await p.keyboard.press('Escape'); await p.waitForTimeout(400)
       await tap(p, p.getByRole('button', { name: /^Filters/ }).first()); await p.waitForTimeout(700)
       const filters = dialogNamed(p, 'Filters')
-      const dateTab = filters.getByRole('button', { name: /^Date/ }).or(filters.getByRole('tab', { name: /^Date/ })).first()
-      const dt = await railTo(p, filters, dateTab)
-      ok(dt.reached, 'the listing’s Filters: a swipe on the rail brings Date above the foot, the head still in place', dt.why)
-      if (dt.reached) { await p.touchscreen.tap(dt.x, dt.y); await p.waitForTimeout(400) }
-      ok(await dateTab.evaluate((el) => el.hasAttribute('data-active') || el.getAttribute('aria-selected') === 'true'), '…and a tap on it opens its pane')
+      /* (r19 2026-12-03, a deliberate change — REG-8033: a phone held sideways is a phone) the listing's Filters is the phone's one sheet of chip
+         groups there, no rail: its last group (Dates) scrolls into view above the foot, the head still in place */
+      const sheet = filters.getByTestId('lead-filters-sheet')
+      const head0 = await box(filters.locator('[data-surface-head]').first())
+      const lastGroup = sheet.locator('section').last()
+      await lastGroup.scrollIntoViewIfNeeded(); await p.waitForTimeout(400)
+      const lg = await box(lastGroup), fb = await box(filters.locator('[data-surface-foot]').first()), head1 = await box(filters.locator('[data-surface-head]').first())
+      ok(await sheet.count() === 1 && await filters.getByRole('tablist').count() === 0 && lg.t < fb.t && Math.abs(head1.t - head0.t) < 1, 'the listing’s Filters: the phone’s sheet of chip groups, its last group reached above the foot, the head in place (r19 2026-12-03, a deliberate change)', `group ${Math.round(lg.t)} · foot ${Math.round(fb.t)}`)
+      ok(await onTop(lastGroup.getByRole('radio').or(lastGroup.getByRole('checkbox')).or(lastGroup.getByRole('button')).first()), '…and its first chip takes the tap')
       await shot(p, 'a2-filters-sideways')
       await p.keyboard.press('Escape'); await p.waitForTimeout(400)
 
       await go(p, '/tasks')
-      await tap(p, p.getByRole('button', { name: /^All to-dos|^My to-dos|^Unassigned|^General to-dos/i } /* (the menu 2026-11-19, a deliberate change) REG-5473 */).first()); await p.waitForTimeout(600)   // (the calm UI build 2026-10-27, a deliberate change) sentence case, "General tasks"
+      await tap(p, p.getByRole('button', { name: /^Open to-dos|^All to-dos|^My to-dos|^Unassigned|^General to-dos/i /* (r19 2026-12-03, a deliberate change — REG-8152) Open to-dos */ } /* (the menu 2026-11-19, a deliberate change) REG-5473 */).first()); await p.waitForTimeout(600)   // (the calm UI build 2026-10-27, a deliberate change) sentence case, "General tasks"
       const menu = p.getByRole('menu').last()
       const mb = await box(menu)
       ok(mb.b <= 390, '/tasks: the scope menu ends inside the screen', `${Math.round(mb.t)}–${Math.round(mb.b)}`)
@@ -246,7 +250,9 @@ const SIZE = {
       const c = await ctx(size); const p = await page(c)
       await go(p, '/tasks?group=none', 1800)   // (To-dos round 2 2026-11-20, a deliberate change) D6: the chips stand while not grouped by due date
       const pill = p.locator('[class*="tasks-toolbar-module"][class*="scopeWrap"] [class*="scope-pill-module"][class*="__pill"]').first()
-      const chips = p.getByTestId('task-todos').locator('button')
+      /* (r19 2026-12-03, a deliberate change — REG-8142: one "needs you" strip) on a phone the to-do chips are the strip's pills, one sideways rail ABOVE the scope pill,
+         inside the page's gutters, the strip's first pill (Approvals, then the chips) on the pill's line */
+      const chips = p.locator('[data-testid="needs-strip"] [data-testid^="task-todo-"]')
       const n = await chips.count()
       const pb = await box(pill)
       const vw = SIZE[size].viewport.width
@@ -254,18 +260,18 @@ const SIZE = {
       /* (Dane's Tasks review, merged 2026-10-28 — changes 4 · 9 · 13) a phone's chips say their words ("Overdue · 9") on one row of their own that
          swipes sideways, out to the screen's edges: at rest the first chip stands on the pill's line, and a chip past the edge is whole once the
          row is swiped to it — so each chip is read where the row brings it, never cut, and the page itself never scrolls sideways */
-      const row = p.getByTestId('task-todos')
+      const row = p.locator('[data-testid="needs-strip"] [class*="chip-rail-module"][class*="__rail"]').first()
       await row.evaluate((el) => { el.scrollLeft = 0 }); await p.waitForTimeout(150)
-      const rb = await box(row), c0 = n ? await box(chips.first()) : null
-      ok(n > 0 && Math.abs(rb.l) <= 1 && Math.abs(rb.r - vw) <= 1 && Math.abs(c0.l - pb.l) <= 1, `${size}: the chips' row runs edge to edge, its first chip on the pill's line (row ${Math.round(rb.l)}–${Math.round(rb.r)} · chip ${c0 ? Math.round(c0.l) : '-'} · pill ${Math.round(pb.l)}) (Dane’s Tasks review, merged 2026-10-28)`)
+      const rb = await box(row), c0 = await box(p.locator('[data-testid="needs-strip"] button').first())
+      ok(n > 0 && Math.abs(rb.l - pb.l) <= 1 && rb.r <= vw && Math.abs(c0.l - pb.l) <= 1, `${size}: the strip's rail starts on the pill's line, inside the screen, its first pill there (r19 2026-12-03, a deliberate change) (row ${Math.round(rb.l)}–${Math.round(rb.r)} · chip ${c0 ? Math.round(c0.l) : '-'} · pill ${Math.round(pb.l)}) (Dane’s Tasks review, merged 2026-10-28)`)
       for (let i = 0; i < n; i++) {
         await chips.nth(i).evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'nearest' })); await p.waitForTimeout(150)
         const x = await box(chips.nth(i)); if (x.l < 0 || x.r > vw + 0.5) whole = false;   /* (the sales demo 2026-12-01, a deliberate change) the last chip ("Unassigned · 12", its figure now two digits) ends 0.3 px past the screen's edge — a fractional width, never a cut chip: half a pixel of slack */
-         if (x.t < pb.b) below = false; if (!(await onTop(chips.nth(i)))) top = false
+         if (x.b > pb.t) below = false;   /* (r19 2026-12-03, a deliberate change — REG-8142) the strip's line is above the pill */ if (!(await onTop(chips.nth(i)))) top = false
       }
       await row.evaluate((el) => { el.scrollLeft = 0 }); await p.waitForTimeout(150)
       ok(whole, `${size}: every to-do chip is whole on the screen where its row brings it (${n}) (Dane’s Tasks review, merged 2026-10-28)`)
-      ok(below, `${size}: the chips stand on a line of their own under the pill`)
+      ok(below, `${size}: the chips stand on a line of their own above the pill (r19 2026-12-03, a deliberate change)`)
       ok(top, `${size}: each chip is on top where it is drawn (nothing over it)`)
       ok(n > 0 && (await chips.evaluateAll((els) => els.every((e) => /^(Overdue|Today|Upcoming|Unassigned) · \d+$/.test((e.innerText.trim().split('\n').pop() || '').trim())))), `${size}: each chip says its words and its count (Dane’s Tasks review, merged 2026-10-28)`)
       ok(await p.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth), `${size}: the page never scrolls sideways (Dane’s Tasks review, merged 2026-10-28)`)
@@ -459,7 +465,10 @@ const SIZE = {
       await go(p, '/leads?view=table')
       await p.getByRole('button', { name: /^Assign members to / }).first().hover()
       await p.getByRole('button', { name: /^Assign members to / }).first().click(); await p.waitForTimeout(600)
-      ok(await dialogNamed(p, 'Assign members').evaluate((el) => getComputedStyle(el).maxHeight) === '440px', '1440: the Assign card keeps its 440')
+      /* (r19 2026-12-03, a deliberate change — REG-8149, LD-38: the card grows with the team up to the window's room) no longer capped at 440: as tall as its
+         members, inside the window */
+      const ac = await dialogNamed(p, 'Assign members').evaluate((el) => { const r = el.getBoundingClientRect(); return { max: parseFloat(getComputedStyle(el).maxHeight), h: r.height, b: r.bottom, vh: innerHeight } })
+      ok(ac.max > 440 && ac.b <= ac.vh, '1440: the Assign card grows past 440 with the team, inside the window (r19 2026-12-03, a deliberate change)', JSON.stringify(ac))
       await p.keyboard.press('Escape'); await p.waitForTimeout(300)
       await p.getByRole('button', { name: /^Filters/ }).first().click(); await p.waitForTimeout(600)
       ok(await dialogNamed(p, 'Filters').locator('[class*="filters-modal-module__"][class*="__rail"]').first().evaluate((el) => getComputedStyle(el).overflowY) === 'visible', '1440: the Filters rail is drawn, not a scroller')

@@ -4,36 +4,14 @@
  * template tile rail on the attach-files TILE module (276 wide, 16 apart, r4, p4, surface-bg, well r2) and the
  * "MORE WAYS TO START" list. Height to content (584 at 1440×1024), never taller than the viewport minus 96.
  */
-.overlay {
-  overscroll-behavior: contain;
-  position: fixed; inset: 0; z-index: 110;   /* (REG-725) the house layer */
-  background: var(--om-color-overlay-60p);
-  display: flex; align-items: safe center; justify-content: center;
-  padding: 48px 0; overflow-y: auto;
-}
-/* (REG-515 · REG-725) The fill, radius, shadow and clip belong to EVERY mode — they are the house panel's now (surfaceClasses.panel in
-   components/om/dialog: r12, level 5), as the head (SurfaceHead: 64, the rule inside it) and the picker / upload foot (SurfaceFoot). */
-.panel {
-  position: relative;
-  width: var(--om-modal-xl); max-height: calc(100dvh - 96px);
-  height: min(var(--om-modal-xl-height), calc(100dvh - 2 * var(--om-modal-xxl-margin)));   /* (REG-517) one height for the rail and the picker — and the ready-made design dialog's — so View all / New template never jump; (pending modules S17) the tall xl height every such dialog shares, 928 (was 960) */
-}
-/* (REG-494) the picker mode fills the panel, so the grid scrolls inside rather than the whole body */
-/* Body p24, the two blocks 24 apart; each block = eyebrow row + 12 + content. */
-.body {
-  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--om-spacing-6);
-  display: flex; flex-direction: column; gap: var(--om-spacing-6);
-}
+/* (round 19, F-6) The shell — scrim, panel (1200, or 600 for the upload steps; the gallery's tall xl), head, foot, the body's 24 and the phone's bottom sheet — is the
+   house Dialog's (components/om/dialog.tsx); what stays is the body's blocks and the gallery's fill. The body's `data-mode` is the step. */
 .block { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
-.panel[data-mode='all'] .body { overflow: hidden; }
-/* (the calm UI build 2026-10-27, the UI audit's 4-42) Upload a quote is one field and one drop box: the m width (600), height to content —
-   not 1200 of white around them. The phone keeps its sheet. */
-@media (min-width: 768px) { .panel.panel[data-mode='choose'], .panel.panel[data-mode='upload'] { width: var(--om-modal-m); } }
+.body.body[data-mode='all'] { overflow: hidden; }
 .rowTag { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 /* Only the picker block fills the height — the Client block above it (Tools › Quotes) keeps its own (REG-518 screenshot). */
-.panel[data-mode='all'] .block[data-fill] { flex: 1; min-height: 0; }
-.panel[data-mode='all'] .block[data-fill] > * { flex: 1; min-height: 0; max-height: none; }
+.body[data-mode='all'] .block[data-fill] { flex: 1; min-height: 0; }
+.body[data-mode='all'] .block[data-fill] > * { flex: 1; min-height: 0; max-height: none; }
 .eyebrowRow { display: flex; align-items: center; gap: var(--om-spacing-2); min-height: 36px; }
 .eyebrowRow .eyebrow { flex: 1; min-width: 0; }
 /* "FROM A DESIGN TEMPLATE · 3 SAVED" — caption-s uppercase secondary; the count in the same colour (AA at 12px). */
@@ -114,9 +92,6 @@
 
 /* ── Responsive (REG-269): ≤1024 the shell clamps to the viewport and the rail wraps; ≤767 the canvas' bottom sheet
    (REG-353) on the 16px gutter (REG-372), tiles two-up with the well keeping its 268:180 shape. */
-@media (max-width: 1024px) {
-  .panel { width: min(var(--om-modal-xl), calc(100vw - 48px)); max-height: calc(100dvh - 48px); }
-}
 /* (Quotes on the move, K4 — A-13) Under 1,100 the 276 tiles wrapped 3 + 1 beside an empty rail and pushed More ways to start below the fold
    of a landscape tablet: four across at 220 (the well keeps its 268:180 shape), so every tile and both rows sit on the first screen. */
 @media (min-width: 768px) and (max-width: 1100px) {
@@ -140,17 +115,6 @@
 .whoRow[aria-current] { color: var(--om-color-primary-default); }
 .whoName { flex: 1; min-width: 0; font: var(--om-type-body-l); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 767px) {
-  .overlay { padding: 0; align-items: flex-end; justify-content: stretch; }
-  /* (REG-725) `.overlay .panel` / `.panel .heading`: the house panel's r12 on every corner and the house head's padding must not win
-     the tie whatever the sheets' order. */
-  .overlay .panel {
-    width: 100vw; max-width: 100vw;
-    max-height: min(88dvh, calc(100dvh - 56px));
-    border-radius: var(--om-radius-3) var(--om-radius-3) 0 0;
-  }
-  .panel .heading { padding-top: var(--om-spacing-3); }
-  .panel .heading, .body { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); }
-  .body { padding-bottom: calc(var(--om-spacing-6) + env(safe-area-inset-bottom, 0px)); }
   /* The eyebrow keeps its line; the two text buttons drop under it (a 390 screen has no room beside a 4-line label). */
   .eyebrowRow { flex-direction: column; align-items: flex-start; gap: var(--om-spacing-2); min-height: 0; }
   .eyebrowRow .eyebrow { flex: none; }
@@ -164,12 +128,11 @@
    `icon-button-overlay`) no override here, which displaced it. */
 /* (REG-525) the pinned footer shares the sheet's 16 gutter and clears the home indicator (dialog.module.css); doubled (REG-725) so the
    house foot's padding never wins the tie */
-@media (max-width: 767px) { .panel .foot { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); padding-bottom: calc(var(--om-spacing-4) + env(safe-area-inset-bottom, 0px)); } }
 /* (REG-521) On a phone the picker mode scrolls its body as one — the desktop's overflow: hidden squeezed the tile grid to nothing. */
 @media (max-width: 767px) {
-  .panel[data-mode='all'] .body { overflow-y: auto; }
-  .panel[data-mode='all'] .block[data-fill] { flex: 0 0 auto; min-height: auto; }
-  .panel[data-mode='all'] .block[data-fill] > * { flex: 0 0 auto; }
+  .body.body[data-mode='all'] { overflow-y: auto; }
+  .body[data-mode='all'] .block[data-fill] { flex: 0 0 auto; min-height: auto; }
+  .body[data-mode='all'] .block[data-fill] > * { flex: 0 0 auto; }
 }
 
 /* (REG-627, parity Q-16) Upload a quote: the reading line, the lines read (a compact table: Section · Item · Qty · Unit · Amount), the rule. */
@@ -185,11 +148,3 @@
 @media (max-width: 767px) { .uploadRow { grid-template-columns: minmax(0, 1fr) 96px; } .uploadRow > span:nth-child(1), .uploadRow > span:nth-child(3), .uploadRow > span:nth-child(4) { display: none; } }
 /* (S42 B-21) up to a tablet the item's name wraps rather than cutting — a touch screen has no hover to read the rest (P8) */
 @media (max-width: 1024px) { .uploadRow:not([data-head]) { padding-block: var(--om-spacing-2); } .uploadRow:not([data-head]) > span:nth-child(2) { white-space: normal; overflow-wrap: anywhere; } }
-
-/* (responsive audit 2026-10-23, W6 — a bug fix, W1's hand-off) A phone held sideways (844 × 390, PHONE_SIDEWAYS): the 48 above and below
-   left a 294 panel — a head, a foot and two lines of body. There it spends 8 above and below, as the house Dialog does (W1-10), off a notched
-   phone's home indicator (env() is 0 everywhere else); its sides keep their margins. */
-@media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
-  .overlay { padding: var(--om-spacing-2) env(safe-area-inset-right, 0px) calc(var(--om-spacing-2) + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px); }
-  .panel { height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); }
-}

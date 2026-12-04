@@ -40,7 +40,7 @@
   border: 0; background: none; padding: 0; cursor: pointer; text-align: left; border-radius: var(--om-radius-1);
   text-underline-offset: 2px; text-decoration-thickness: 1px; transition: color var(--motion-hover);
 }
-.row:hover .name, .name:hover { color: var(--om-color-primary-default); text-decoration: underline; }
+@media (hover: hover) { .row:hover .name, .name:hover { color: var(--om-color-primary-default); text-decoration: underline; } }
 .name:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .sub { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* (REG-914) the worst reason it needs attention, leading the client line — the red of an overdue task */
@@ -82,7 +82,8 @@
 @media (hover: none) and (max-width: 1024px) {
   .card[data-tablet] .actions { position: sticky; right: 0; z-index: 2; align-self: stretch; justify-self: stretch; display: flex; align-items: center; justify-content: center;
     background: var(--om-color-surface-default); border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
-  .card[data-tablet] .row:hover .actions, .card[data-tablet] .row[data-selected] .actions { background: var(--om-color-primary-variant); }
+  .card[data-tablet] .row[data-selected] .actions { background: var(--om-color-primary-variant); }
+  @media (hover: hover) { .card[data-tablet] .row:hover .actions { background: var(--om-color-primary-variant); } }
   .card[data-tablet] .head::after { content: ''; grid-column: -2 / -1; grid-row: 1; position: sticky; right: 0; z-index: 3; background: var(--om-color-surface-default); }
   .card[data-tablet]:not([data-at-end]) .actions, .card[data-tablet]:not([data-at-end]) .head::after { box-shadow: var(--om-shadow-frozen-column-mirrored); }
   .card[data-tablet] .cell:not(.colSel), .card[data-tablet] .hCell:not(.colSel) { padding-right: var(--om-spacing-3); }

@@ -206,7 +206,7 @@ const putRow = (table, row) => { if (!row) return; const set = Object.entries(ro
       const tip = await words(desk.locator('[role="tooltip"]').first())
       ok(tip === SIGNED_RULE, 'the house tooltip says the rule', tip)
       await shot(desk, 'b14-signed-general')
-      ok(await words(desk.getByTestId('lock-words')) === `Its details, lines, Terms and Notes stay as ${ryan} signed them; to change them, revise`, 'the banner names the details first', await words(desk.getByTestId('lock-words')))
+      ok(new RegExp(`^Signed by ${ryan}\\b.* — locked\\.$`).test(await words(desk.getByTestId('lock-words'))), 'the banner says it once — who, when, locked; the details say their own lock (r19 2026-12-03, a deliberate change — REG-8084)', await words(desk.getByTestId('lock-words')))
       await menu()
       const rename = desk.getByTestId('quote-menu-rename')
       ok((await rename.getAttribute('aria-disabled')) === 'true' && (await words(rename)).includes(SIGNED_RULE), 'Rename rests with the rule in its row', await words(rename))

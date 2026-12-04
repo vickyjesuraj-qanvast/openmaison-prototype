@@ -13,13 +13,15 @@
 .pane { display: flex; flex-direction: column; min-height: 0; height: 100%; }
 .paneBody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tabs { display: flex; padding: 0 var(--om-spacing-2); border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); flex-shrink: 0; }
-.tab { flex: 1; height: 44px; border: 0; background: none; cursor: pointer; font: var(--om-type-subheading-m); color: var(--om-color-on-surface-secondary); position: relative; }
+.tab { flex: 1; white-space: nowrap; height: 44px; border: 0; background: none; cursor: pointer; font: var(--om-type-subheading-m); color: var(--om-color-on-surface-secondary); position: relative; }
 .tab[data-on] { color: var(--om-color-on-surface-default); }
 .tab[data-on]::after { content: ''; position: absolute; left: var(--om-spacing-2); right: var(--om-spacing-2); bottom: -1px; height: 2px; background: var(--om-color-primary-default); border-radius: 1px; }
 .tab:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
 .area { flex: 1; min-width: 0; min-height: 0; overflow: auto; position: relative; }
 .stage { min-height: 100%; padding: 32px; display: flex; justify-content: center; align-items: flex-start; }
-.paneToggles { position: sticky; top: var(--om-spacing-3); z-index: 3; display: flex; gap: var(--om-spacing-2); justify-content: flex-end; padding: 0 var(--om-spacing-3); height: 0; overflow: visible; }
+/* (round 19, ST-26 — REG-8350) below 1200 the two pane doors have a lane of their own above the paper — Page at the left, Edit at the right — not a pair floating over the paper's edge */
+.paneToggles + .stage { min-height: calc(100% - 52px); }
+.paneToggles { position: sticky; top: 0; z-index: 3; display: flex; gap: var(--om-spacing-2); justify-content: space-between; padding: var(--om-spacing-2) var(--om-spacing-3); background: var(--om-color-surface-bg); }
 .paneToggles > * { margin-top: 0; }
 .readOnlyNote { display: flex; align-items: center; gap: var(--om-spacing-2); padding: var(--om-spacing-2) var(--om-spacing-4); background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); font: var(--om-type-body-s); }
 /* (REG-542) The first-visit hint under the top bar. */

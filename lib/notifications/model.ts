@@ -710,7 +710,13 @@ export const SAMPLE_FIELDS: Record<string, string> = { '{lead_name}': 'Farah Ahm
  * Absent on every row this member may not answer, or whose record no longer waits — that row stays a link.
  */
 export type FeedActKind = 'update' | 'po' | 'expense' | 'invoice' | 'done' | 'more_time' | 'share' | 'handover'
-export type FeedAct = { kind: FeedActKind; id: string; projectId: string | null; door?: string; title: string; by: string | null; client: string | null
+  /** (Round 19, ASK-A — SH-04) the kinds the Dashboard answered and the bell only linked: a quote waiting on its approver, a supplier bill's OK, a Price book
+      proposal, a commission ask, a payment-schedule ask, a client's payment to confirm, a bill someone asked this member to check; `review` is an approval whose
+      answer is a screen of its own (a countersign, an AI credits ask, a held send, a request to add a member): its one verb is the `door` */
+  | 'quote' | 'bill' | 'price_book' | 'commission' | 'payment_ask' | 'payment' | 'bill_check' | 'review'
+export type FeedAct = { kind: FeedActKind; id: string; projectId: string | null; door?: string
+  /** (Round 19) the word on a `door` verb when it isn't "Approve and send" — "Countersign", "Review" */ doorLabel?: string
+  title: string; by: string | null; client: string | null
   /** a share ask: what it asked to share (Approve shares exactly that) and its note */ only?: string[]; note?: string | null
   /** more time: the last day it keeps when declined (schedule-model's day number, `dayOf`) */ end?: number
   /** (the consistency round 2026-11-25 — REG-6382, A2-02) false when the studio's menu keeps the Dashboard from this member: the row's words

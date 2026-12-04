@@ -25,7 +25,7 @@
 /* Frozen columns (REG-454): every pinned cell — the selection column, the locked title and up to two the user pins — wears
    `.pin`; the layout hook sets its `left`. The LAST pinned column is the edge: the 1px rule at rest and the shadow while scrolled. */
 .pin { composes: pin from '../../om/table-core.module.css'; }   /* (REG-727) the table core: sticky, the row's fill (REG-509), the 1px edge at rest (REG-144) */
-.scroller[data-scrolled] .pin[data-pin-edge] { box-shadow: var(--om-shadow-frozen-column); }   /* the core casts it off a scrolled frame; here the scroller inside the card is what scrolls */
+.scroller[data-scroll-edges]:where(:not([data-at-start-x])) .pin[data-pin-edge] { box-shadow: var(--om-shadow-frozen-column); }   /* the core casts it off a scrolled frame; here the scroller inside the card is what scrolls */
 
 /* ---- Head row 1244×56 ---- */
 .head {
@@ -46,7 +46,8 @@
 .colLead { flex: var(--cw-lead, 0 0 200px); min-width: 0; }   /* the rail's Tasks page only (REG-466); hidden by the layout on a lead's tab */
 .leadLink { display: flex; min-width: 0; text-decoration: none; color: inherit; }
 .leadName { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-underline-offset: 2px; text-decoration-thickness: 1px; }   /* (REG-729) 14/20/600 from the token it re-typed */
-.row:hover .leadName, .leadLink:focus-visible .leadName { color: var(--om-color-primary-default); text-decoration: underline; }   /* the listing's name on hover (REG-450) */
+.leadLink:focus-visible .leadName { color: var(--om-color-primary-default); text-decoration: underline; }
+@media (hover: hover) { .row:hover .leadName { color: var(--om-color-primary-default); text-decoration: underline; } }   /* the listing's name on hover (REG-450) */
 .leadStudio { display: inline-flex; align-items: center; gap: var(--om-spacing-1); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .colCreator { flex: var(--cw-creator, 0 0 160px); }   /* REG-239, not in the mock: Avatar 24 + name */
 .colDue { flex: var(--cw-due, 0 0 240px); }   /* (Dane UAT 5.13 · 5.05) the due's day and time, uncut — was the mock's 137 */
@@ -64,7 +65,8 @@
   .milestoneBtn { position: relative; }
   .milestoneBtn::after { content: ''; position: absolute; inset: -12px 0; }
 }
-.milestoneBtn:hover > span, .milestoneBtn:focus-visible > span { color: var(--om-color-primary-default); }
+.milestoneBtn:focus-visible > span { color: var(--om-color-primary-default); }
+@media (hover: hover) { .milestoneBtn:hover > span { color: var(--om-color-primary-default); } }
 
 /* ---- Rows 1244×48 ---- */
 .row {
@@ -137,7 +139,7 @@
   color: var(--om-color-on-surface-default);
 }
 .chip[data-action] { cursor: pointer; transition: background-color var(--motion-hover); }
-.chip[data-action]:hover { background: var(--om-color-surface-variant); }
+@media (hover: hover) { .chip[data-action]:hover { background: var(--om-color-surface-variant); } }
 .chip[data-action]:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 
 /* Member cell, unassigned: (the calm UI build 2026-10-27, 1-07) the members' grey person_add alone — the purple "Assign" link (REG-240) went. */
@@ -160,7 +162,7 @@
   text-decoration: none; text-underline-offset: 2px; white-space: nowrap;
   border-radius: var(--om-radius-1);
 }
-.dueBtn:hover { text-decoration: underline; }
+@media (hover: hover) { .dueBtn:hover { text-decoration: underline; } }
 .dueBtn[data-overdue] { color: var(--om-color-tertiary-red-default); }
 .dueBtn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 
@@ -187,7 +189,7 @@
   color: var(--om-color-primary-default);
   transition: color var(--motion-hover);
 }
-.tagsBtn:hover .link { color: var(--om-color-on-primary-variant); }   /* link hover = the token every other link uses (UI-18) */
+@media (hover: hover) { .tagsBtn:hover .link { color: var(--om-color-on-primary-variant); } }   /* link hover = the token every other link uses (UI-18) */
 .link[data-inert] { pointer-events: none; }
 
 /* ── (To-dos round 2 — his word 2026-11-20, the Calm screens rules: D7 · D8) ──────────────────────────────────────────────────────────────
@@ -475,7 +477,7 @@ button.confirmBtn { box-shadow: var(--om-elevation-level-2); background: var(--o
   display: inline-flex; align-items: center; gap: var(--om-spacing-1); flex: none; padding: 0; border: 0; background: none; cursor: pointer;
   font: var(--om-type-subheading-m); color: var(--om-color-primary-default); white-space: nowrap; border-radius: var(--om-radius-1);
 }
-.groupAdd:hover { color: var(--om-color-on-primary-variant); }
+@media (hover: hover) { .groupAdd:hover { color: var(--om-color-on-primary-variant); } }
 .groupAdd:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 @media (hover: hover) {
   .groupRow:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .groupAdd { opacity: 0; }   /* (the calm Leads follow-ups 2026-11-21) keyboard focus only, as the rows */
@@ -557,7 +559,7 @@ button.confirmBtn { box-shadow: var(--om-elevation-level-2); background: var(--o
   .actionsInner > .float:first-child { display: none; }   /* Edit steps out: the title opens, and so does the row */
   .float { box-shadow: none; background: transparent; }
   .actions button[class*='icon-button'] { border-color: transparent; }
-  .scroller[data-overflow]:not([data-at-end]) .hActions, .scroller[data-overflow]:not([data-at-end]) .actions { box-shadow: var(--om-shadow-frozen-column-mirrored); }
+  .scroller[data-overflows-x]:not([data-at-end-x]) .hActions, .scroller[data-overflows-x]:not([data-at-end-x]) .actions { box-shadow: var(--om-shadow-frozen-column-mirrored); }
 }
 
 /* (Leads on the move, L4 — REG-708) The ghost's three forms of a task list (components/leads/detail/tab-ghosts.tsx): the desk's table, a touch
@@ -635,3 +637,7 @@ button.confirmBtn { box-shadow: var(--om-elevation-level-2); background: var(--o
 @media (min-width: 1025px) and (max-width: 1439px) {
   .ghostTagsRest > * > :nth-last-child(2):not(:first-child) { display: none; }
 }
+
+/* (round 19 · LD-30) The quiet divider before the done to-dos in an All list — the house table core's row, composed (never copied) */
+.divider { composes: divider from '../../om/table-core.module.css'; }
+.dividerLabel { composes: dividerLabel from '../../om/table-core.module.css'; }

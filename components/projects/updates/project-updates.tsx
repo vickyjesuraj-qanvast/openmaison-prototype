@@ -1,4 +1,5 @@
 'use client'
+import { scrollBehavior } from '@/lib/motion'
 import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) the tab's top is Schedule first's
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -41,7 +42,7 @@ import styles from './updates.module.css'
 function pulse(id: string) {
   const el = document.querySelector<HTMLElement>(`[data-update-id="${CSS.escape(id)}"]`)
   if (!el) return false
-  el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  el.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
   el.removeAttribute('data-fresh'); void el.offsetWidth; el.setAttribute('data-fresh', '')
   window.setTimeout(() => el.removeAttribute('data-fresh'), 1500)
   return true

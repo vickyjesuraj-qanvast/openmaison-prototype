@@ -120,14 +120,16 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
         const line = lines[0]?.getBoundingClientRect(), flag = document.querySelector('[data-testid="schedule-today-flag"]')?.getBoundingClientRect()
         const names = [...document.querySelectorAll('[data-testid="phone-milestone"] [class*="__name"]')].map((e) => ({ fs: getComputedStyle(e).fontSize, cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1 }))
         const words = [...document.querySelectorAll('[data-testid="phone-milestone"] [class*="__line"]')].map((e) => { const cs = getComputedStyle(e); return { fs: cs.fontSize, clamp: cs.webkitLineClamp, cut: e.scrollHeight > e.clientHeight + 1 || cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1 } })
-        return { card: { l: card.left, r: card.right, t: card.top, b: card.bottom }, tracks, bars, lines: lines.length, line: line && { x: line.left + line.width / 2, t: line.top, b: line.bottom }, flag: flag && flag.left + flag.width / 2, names, words }
+        const ticks = [...lines].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, h: r.height, inTrack: !!e.closest('[data-testid="phone-track"]') } })   // (r19 2026-12-03) today's mark in each row's bar lane
+        return { card: { l: card.left, r: card.right, t: card.top, b: card.bottom }, tracks, bars, lines: lines.length, line: line && { x: line.left + line.width / 2, t: line.top, b: line.bottom }, flag: flag && flag.left + flag.width / 2, names, words, ticks }
       })
       const t0 = geo.tracks[0]
       ok(geo.tracks.length === RYAN_ALL + 1 && geo.tracks.every((t) => t.l === t0.l && t.w === t0.w), `${tag}: every row's bar on one track — ${geo.tracks.length} tracks at ${t0.l} · ${t0.w}px (PM-14)`, JSON.stringify(geo.tracks))
       ok(Math.round(t0.l - geo.card.l) === 52 && Math.round(geo.card.r - (t0.l + t0.w)) === 16, `${tag}: the track runs from the names' start to the card's right padding (${Math.round(t0.l - geo.card.l)} · ${Math.round(geo.card.r - t0.l - t0.w)})`)
       ok(geo.bars.length >= RYAN_ALL && geo.bars.every((h) => h === 8) && geo.tracks.every((t) => t.h === 8), `${tag}: the bars are 8 tall (were a 4 px hairline)`)
-      ok(geo.lines === 1 && geo.line && Math.abs(geo.line.x - geo.flag) <= 1 && geo.line.x >= t0.l && geo.line.x <= t0.l + t0.w, `${tag}: today's line drawn once, under the ruler's Today flag, on the track (${geo.line && Math.round(geo.line.x)} · flag ${geo.flag && Math.round(geo.flag)})`)
-      ok(geo.line && geo.line.b >= geo.card.b - 1 && geo.line.t <= geo.card.t + 1, `${tag}: …through the whole card`)
+      /* (r19 2026-12-03, a deliberate change — REG-8263 · PRJ-19: today is a tick in each row's bar lane, behind the bars, never one line across the card over the rows' words) */
+      ok(geo.ticks.length === geo.tracks.length && geo.ticks.every((k) => k.inTrack && Math.abs(k.x - geo.flag) <= 1 && k.x >= t0.l && k.x <= t0.l + t0.w), `${tag}: today's mark on every row's track, under the ruler's Today flag (${geo.ticks.length} of ${geo.tracks.length} · ${geo.ticks.map((k) => Math.round(k.x)).join(',')} · flag ${geo.flag && Math.round(geo.flag)})`)
+      ok(geo.ticks.every((k) => k.h <= 24), `${tag}: …and no line through the whole card (${geo.ticks.map((k) => Math.round(k.h)).join(',')})`)
       ok(geo.names.every((n) => n.fs === '16px' && !n.cut), `${tag}: every name 16 and whole`, JSON.stringify(geo.names))
       ok(geo.words.every((w) => w.fs === '14px' && !w.cut), `${tag}: every row's line 14 and whole — it wraps, never cut`, JSON.stringify(geo.words.filter((w) => w.cut || w.fs !== '14px')))
       /* (3) Mark done: the row's text verb on the name's line, 44 */
@@ -171,7 +173,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       if (tag !== '768 upright') {
         const facts = (await p.getByTestId('schedule-facts').innerText()).replace(/\s+/g, ' ').trim()
         const late = await p.locator('[data-testid="phone-milestone"] [data-late]').count()
-        ok(facts.includes(`${RYAN_DONE} of ${RYAN_ALL} done`) && (late ? facts.includes(`${late} overdue`) : /On track|On hold|\d+ days? (later|earlier)/.test(facts) /* (the sales demo 2026-12-01, a deliberate change) A3-04: a handover that moved since the client last saw it reads "15 days later" — never "On track" under a headline that says it moved; the demo's shared plan differs now (R209) */) && /handover|ends/.test(facts) && / days?( past)?/.test(facts), `${tag}: the summary is one line of facts — "${facts}"`)   // (Overdue again 2026-11-25, a deliberate change)
+        ok(facts.includes(`${RYAN_DONE} of ${RYAN_ALL} done`) && (late ? facts.includes(`${late} overdue`) : /On track|On hold|\d+ days? (later|earlier)/.test(facts) /* (the sales demo 2026-12-01, a deliberate change) A3-04: a handover that moved since the client last saw it reads "15 days later" — never "On track" under a headline that says it moved; the demo's shared plan differs now (R209) */) && /handover|ends/i.test(facts) /* (r19 2026-12-03, a deliberate change — PRJ-34: "Handover 4 Jan ’27 · …", each fact with its noun) */ && / days?( past)?/.test(facts), `${tag}: the summary is one line of facts — "${facts}"`)   // (Overdue again 2026-11-25, a deliberate change)
         ok(await p.getByTestId('schedule-details-body').count() === 0, `${tag}: …the sentence and the figures folded behind Details`)
         await p.getByTestId('schedule-details').tap(); await settle(p, 400)
         const body = await p.getByTestId('schedule-details-body').innerText()
@@ -190,7 +192,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       }
       if (tag === '768 upright') {
         ok(await p.getByTestId('schedule-facts').count() === 0 && await p.getByTestId('schedule-summary').locator('dl').isVisible() && await p.getByTestId('next-payment').count() === 1, '768 upright: the desk\'s summary — the sentence and its figures, Next payment among them again: the standard\'s payment marks (the studio knobs 2026-11-27, a deliberate change)')
-        ok(await p.getByTestId('schedule-asks').count() === 1, '768 upright: the ask band stays above the rows (the header and the band — the desk\'s rule) (the standard page 2026-11-25, a deliberate change)')   // no Schedule top on the demo
+        ok(await p.getByTestId('schedule-asks').count() === 0, '768 upright: no ask band above the rows — the ask is said once, by its row (r19 2026-12-03, a deliberate change — REG-8255)')
         await shot(p, '01-768-rows')
       }
       await c.close()
@@ -231,7 +233,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
     for (const [tag, o] of [['1440', DESK], ['1025', DESK_1025]]) {
       const c = await ctxOf(o, () => { try { localStorage.setItem('om.schedule.view', '0'); localStorage.setItem('om.schedule.doneOpen', '1') } catch { /* */ } }); const p = await c.newPage(); watch(p, `desk-${tag}`)
       await go(p, `/projects/${RYAN}/schedule`, 1400)
-      ok(await p.getByTestId('schedule-timeline').count() === 1 && await p.getByTestId('schedule-view').count() === 0 && await p.getByTestId('schedule-phone').count() === 0 && await p.getByTestId('schedule-asks').count() === 1, `${tag}: the timeline alone, no switch, the band as before (the standard page 2026-11-25, a deliberate change)`)   // no Schedule top on the demo
+      ok(await p.getByTestId('schedule-timeline').count() === 1 && await p.getByTestId('schedule-view').count() === 0 && await p.getByTestId('schedule-phone').count() === 0 && await p.getByTestId('schedule-asks').count() === 0, `${tag}: the timeline alone, no switch, no ask band (r19 2026-12-03, a deliberate change — REG-8255: the row says the ask)`)   // no Schedule top on the demo
       await c.close()
     }
 

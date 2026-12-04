@@ -1,0 +1,5 @@
+/* (round 19, ST-27) the library header's two small pieces; the frame is the template editor's (editor-topbar.module.css) */
+.plainName.plainName { margin: 0; }
+.contents { display: contents; }
+.ghostName.ghostName { display: inline-flex; align-items: center; }
+.libName.libName { flex: 0 1 auto; field-sizing: content; min-width: 120px; max-width: min(520px, 60%); }   /* the name reads in full while there is room (the quote editor's 260 cut it) */

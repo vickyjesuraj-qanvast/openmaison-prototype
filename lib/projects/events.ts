@@ -38,6 +38,7 @@ export type ProjectEventKind = 'project_created' | 'project_renamed' | 'project_
   /* (Projects round 5) money in — `detail.id` names the variation order or the invoice, `number` its number, `name` the client who approved,
      `via` how, `from` · `to` the contract value or the amount as words, `n` · `names` the Drafts a rebalance re-sized, `reason` · `note` */
   | 'project_vo_created' | 'project_vo_approved' | 'project_money_rebalanced'
+  | 'project_vo_joined'   // (Round 19, ASK-E) a variation order made before the project joined it
   | 'project_vo_reopened'   // (fix-D, D-01) an approved variation order revised: its approval stops counting until the client approves the new version
   | 'project_invoice_submitted' | 'project_invoice_sent_back' | 'project_invoice_sent' | 'project_invoice_voided' | 'project_invoice_edited'
   /* (Projects round 6) money in, part two — `detail.id` names the payment, `invoice` its invoice, `stage` · `title` the invoice's stage and

@@ -1,16 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
 import { Button, Checkbox } from '@/components/ds'
 import { ColumnResizer, gridTracks, useColumnWidths } from '@/components/om/column-resize'
 import { Icon } from '@/components/om/icon'
 import { Avatar } from '@/components/om/avatar'
 import { DetailBulkBar } from '@/components/leads/tasks/detail-bulk-bar'
-import { DangerButton, Dialog, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
-import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
-import { modalPanel, overlayFade } from '@/lib/motion'
+import { DangerButton, Dialog } from '@/components/om/dialog'
 import { displayDate, displayDateNear, fileSize } from '@/lib/format'
 import { fileGlyph, fileTypeLabel, isFolder, type FileRow } from '@/lib/leads/file-model'
 import styles from './deleted-files-sheet.module.css'
@@ -47,7 +43,6 @@ export function DeletedFilesSheet({
 }) {
   const deletedWidths = useColumnWidths('deleted-files')
   const deletedTracks = gridTracks([{ key: 'sel', track: '40px' }, { key: 'title', track: 'minmax(208px, 1fr)' }, { key: 'owner', track: '152px' }, { key: 'updated', track: '116px' }, { key: 'type', track: '119px' }, { key: 'size', track: '114px' }, { key: 'location', track: '149px' }, { key: 'actions', track: '252px' }], deletedWidths)   // REG-427
-  useScrollLock(open)   // the page never scrolls behind this surface
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirm, setConfirm] = useState<{ kind: 'forever'; ids: string[] } | { kind: 'empty' } | null>(null)
   const [wasOpen, setWasOpen] = useState(false)
@@ -77,13 +72,9 @@ export function DeletedFilesSheet({
   const prune = (ids: string[]) => setSelected((s) => { const n = new Set(s); ids.forEach((id) => n.delete(id)); return n })
 
   /* (REG-287) `aria-modal` promises the page behind is inert, so the sheet owes the WAI-ARIA dialog contract:
-     focus moves in on open, Tab cycles inside it, and focus returns to the opener on close. Esc rides the shared
-     layer policy (components/om/surface.ts) — an open confirm Dialog renders after this panel, so it owns Esc —
-     and the `!confirm` guard the hand-rolled window listener carried is kept as the same belt and braces. */
-  const panel = useRef<HTMLDivElement>(null)
+     focus moves in on open, Tab cycles inside it, and focus returns to the opener on close — the house Dialog gives all three (round 19, F-6); an
+     open confirm Dialog renders after it, so it owns Esc — and the `!confirm` guard the hand-rolled window listener carried is kept as the same belt and braces. */
   const escape = useCallback(() => { if (!confirm) onClose() }, [confirm, onClose])
-  useEscapeLayer(open, panel, escape)
-  useDialogFocus(open, panel)
 
   // A trashed folder's children are trashed with it, so a parent may live in either list.
   const byId = useMemo(() => new Map([...files, ...trashed].map((f) => [f.id, f] as const)), [files, trashed])
@@ -101,106 +92,94 @@ export function DeletedFilesSheet({
 
   return (
     <>
-      <AnimatePresence>
-        {open ? (
-          <motion.div className={styles.overlay} variants={overlayFade} initial="initial" animate="animate" exit="exit"
-                      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-            {/* (REG-287) tabIndex={-1} so the panel can hold focus; the house panel (surfaceClasses.panel) carries the
-                `outline: none` every panel that takes focus on open wears. The ring belongs to the panel's own controls. */}
-            <motion.div ref={panel} className={`${surfaceClasses.panel} ${styles.panel}`} variants={modalPanel}
-                        role="dialog" aria-modal aria-label="Deleted files" tabIndex={-1}>
-              {/* (REG-725) the house head and foot: the crumb is the head's eyebrow, Empty Trash its one action before the close; no foot. */}
-              <SurfaceHead title="Deleted files" eyebrow="Files /" className={styles.heading} onClose={onClose}
-                           actions={
-                             <Button variant="secondary" appearance="outlined" onPress={() => setConfirm({ kind: 'empty' })}
-                                     isDisabled={trashed.length === 0}>
-                               Delete all forever
-                             </Button>
-                           } />
-
-              <div className={styles.body} data-bulk={liveSelected.size > 0 || undefined}>
-                {/* (REG-727) The table core: Selection + Title wear .pin, and Title — the last frozen column, data-pin-edge — draws
-                    the 1px edge at rest and the shadow while the card is scrolled sideways. */}
-                <div className={styles.card} role="table" aria-label="Deleted files" data-cols="deleted-files" style={deletedTracks ? ({ '--tracks': deletedTracks } as React.CSSProperties) : undefined}
-                     onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0)}>
-                  <div className={styles.head} role="row">
-                    <div className={`${styles.hCell} ${styles.colSel} ${styles.pin}`} role="columnheader">
-                      <Checkbox
-                        isSelected={trashed.length > 0 && liveSelected.size === trashed.length}
-                        isIndeterminate={liveSelected.size > 0 && liveSelected.size < trashed.length}
-                        onChange={toggleAll}
-                        aria-label="Select all deleted files"
-                      />
-                    </div>
-                    <div className={`${styles.hCell} ${styles.colTitle} ${styles.pin}`} data-pin-edge="" role="columnheader"><span className={styles.hLabel}>Title</span><ColumnResizer table="deleted-files" column="title" label="Title" min={72} /></div>
-                    <div className={`${styles.hCell} ${styles.colOwner}`} role="columnheader"><span className={styles.hLabel}>Owner</span><ColumnResizer table="deleted-files" column="owner" label="Owner" min={72} /></div>
-                    <div className={`${styles.hCell} ${styles.colUpdated}`} role="columnheader"><span className={styles.hLabel}>Updated</span><ColumnResizer table="deleted-files" column="updated" label="Updated" min={72} /></div>
-                    <div className={`${styles.hCell} ${styles.colType}`} role="columnheader"><span className={styles.hLabel}>File type</span><ColumnResizer table="deleted-files" column="type" label="File type" min={72} /></div>
-                    <div className={`${styles.hCell} ${styles.colSize}`} role="columnheader"><span className={styles.hLabel}>File size</span><ColumnResizer table="deleted-files" column="size" label="File size" min={72} /></div>
-                    <div className={`${styles.hCell} ${styles.colLocation}`} role="columnheader"><span className={styles.hLabel}>File location</span><ColumnResizer table="deleted-files" column="location" label="File location" min={72} /></div>
-                    <div className={`${styles.hCell} ${styles.colActions}`} role="columnheader"><span className={styles.hLabel}>Actions</span></div>
-                  </div>
-
-                  {trashed.length === 0 ? (
-                    <div className={styles.emptyRow}>No deleted files.</div>
-                  ) : trashed.map((f) => (
-                    /* (REG-286) ARIA grid roles: role="table"/role="row" were declared but the cells carried no role,
-                       so a screen reader saw rows of generic children and dropped out of table mode — no column
-                       announcements, no cell navigation. Additive only; nothing here is styled by role. */
-                    <div key={f.id} className={styles.row} role="row" data-selected={liveSelected.has(f.id) || undefined}>
-                      <div className={`${styles.cell} ${styles.colSel} ${styles.pin}`} role="cell">
-                        <Checkbox isSelected={liveSelected.has(f.id)} onChange={() => toggle(f.id)} aria-label={`Select ${f.name}`} />
-                      </div>
-                      <div className={`${styles.cell} ${styles.colTitle} ${styles.pin}`} data-pin-edge="" role="cell">
-                        <span className={styles.thumb}>
-                          {f.thumb ? (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img src={f.thumb} alt="" className={styles.thumbImg} width={36} height={36} />
-                          ) : (
-                            <Icon name={fileGlyph(f)} size={20} weight={300} />   /* (gaps build E, item 1) every kind its own glyph */
-                          )}
-                        </span>
-                        <span className={styles.name}>{f.name}</span>
-                      </div>
-                      <div className={`${styles.cell} ${styles.colOwner}`} role="cell">
-                        {f.owner ? (
-                          <>
-                            <Avatar name={f.owner.name} color={f.owner.color} size={24} tooltip={false} />
-                            <span className={styles.plain}>{f.owner.name}</span>
-                          </>
-                        ) : <span className={styles.plain}>—</span>}
-                      </div>
-                      <div className={`${styles.cell} ${styles.colUpdated}`} role="cell"><span className={styles.plain}>{now !== undefined ? displayDateNear(f.updatedAt ?? f.createdAt, now) : displayDate(f.updatedAt ?? f.createdAt)}</span></div>
-                      <div className={`${styles.cell} ${styles.colType}`} role="cell"><span className={styles.plain}>{fileTypeLabel(f)}</span></div>
-                      <div className={`${styles.cell} ${styles.colSize}`} role="cell"><span className={styles.plain}>{fileSize(f.sizeBytes)}</span></div>
-                      <div className={`${styles.cell} ${styles.colLocation}`} role="cell">
-                        <Icon name="folder" size={20} weight={300} className={styles.locIcon} />
-                        <span className={styles.plain}>{locationOf(f)}</span>
-                      </div>
-                      <div className={`${styles.cell} ${styles.colActions}`} role="cell">
-                        <button type="button" className={styles.link} disabled={pending.has(f.id)}
-                                onClick={() => { prune([f.id]); void run([f.id], () => onRestore([f.id])) }}>Restore</button>
-                        <button type="button" className={styles.link} data-danger disabled={pending.has(f.id)}
-                                onClick={() => setConfirm({ kind: 'forever', ids: [f.id] })}>Delete forever</button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <DetailBulkBar
-                inset
-                count={liveSelected.size}
-                actions={[
-                  { label: 'Restore', onClick: () => { const ids = [...liveSelected]; prune(ids); void run(ids, () => onRestore(ids)) } },
-                  { label: 'Delete forever', tone: 'danger', onClick: () => setConfirm({ kind: 'forever', ids: [...liveSelected] }) },
-                ]}
-                onClear={() => setSelected(new Set())}
+      {/* (round 19, F-6) The house Dialog: the Deleted trio's shape — the crumb as the eyebrow, Empty Trash the one action before the close, no foot, the full
+          screen on a phone. The overlay, panel, phone rules and height caps are the Dialog's; the floating bar anchors on its panel. */}
+      <Dialog open={open} onClose={escape} title="Deleted files" eyebrow="Files /" size="modal" width={1200} minHeight={480} phoneFull anchor capped tight band={liveSelected.size > 0}
+              bodyProps={{ className: styles.body }}
+              actions={(
+                  <Button variant="secondary" appearance="outlined" onPress={() => setConfirm({ kind: 'empty' })}
+                          isDisabled={trashed.length === 0}>
+                    Delete all forever
+                  </Button>
+              )}>
+        {/* (REG-727) The table core: Selection + Title wear .pin, and Title — the last frozen column, data-pin-edge — draws
+            the 1px edge at rest and the shadow while the card is scrolled sideways. */}
+        <div className={styles.card} role="table" aria-label="Deleted files" data-cols="deleted-files" style={deletedTracks ? ({ '--tracks': deletedTracks } as React.CSSProperties) : undefined}
+             onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0)}>
+          <div className={styles.head} role="row">
+            <div className={`${styles.hCell} ${styles.colSel} ${styles.pin}`} role="columnheader">
+              <Checkbox
+                isSelected={trashed.length > 0 && liveSelected.size === trashed.length}
+                isIndeterminate={liveSelected.size > 0 && liveSelected.size < trashed.length}
+                onChange={toggleAll}
+                aria-label="Select all deleted files"
               />
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+            </div>
+            <div className={`${styles.hCell} ${styles.colTitle} ${styles.pin}`} data-pin-edge="" role="columnheader"><span className={styles.hLabel}>Title</span><ColumnResizer table="deleted-files" column="title" label="Title" min={72} /></div>
+            <div className={`${styles.hCell} ${styles.colOwner}`} role="columnheader"><span className={styles.hLabel}>Owner</span><ColumnResizer table="deleted-files" column="owner" label="Owner" min={72} /></div>
+            <div className={`${styles.hCell} ${styles.colUpdated}`} role="columnheader"><span className={styles.hLabel}>Updated</span><ColumnResizer table="deleted-files" column="updated" label="Updated" min={72} /></div>
+            <div className={`${styles.hCell} ${styles.colType}`} role="columnheader"><span className={styles.hLabel}>File type</span><ColumnResizer table="deleted-files" column="type" label="File type" min={72} /></div>
+            <div className={`${styles.hCell} ${styles.colSize}`} role="columnheader"><span className={styles.hLabel}>File size</span><ColumnResizer table="deleted-files" column="size" label="File size" min={72} /></div>
+            <div className={`${styles.hCell} ${styles.colLocation}`} role="columnheader"><span className={styles.hLabel}>File location</span><ColumnResizer table="deleted-files" column="location" label="File location" min={72} /></div>
+            <div className={`${styles.hCell} ${styles.colActions}`} role="columnheader"><span className={styles.hLabel}>Actions</span></div>
+          </div>
+
+          {trashed.length === 0 ? (
+            <div className={styles.emptyRow}>No deleted files.</div>
+          ) : trashed.map((f) => (
+            /* (REG-286) ARIA grid roles: role="table"/role="row" were declared but the cells carried no role,
+               so a screen reader saw rows of generic children and dropped out of table mode — no column
+               announcements, no cell navigation. Additive only; nothing here is styled by role. */
+            <div key={f.id} className={styles.row} role="row" data-selected={liveSelected.has(f.id) || undefined}>
+              <div className={`${styles.cell} ${styles.colSel} ${styles.pin}`} role="cell">
+                <Checkbox isSelected={liveSelected.has(f.id)} onChange={() => toggle(f.id)} aria-label={`Select ${f.name}`} />
+              </div>
+              <div className={`${styles.cell} ${styles.colTitle} ${styles.pin}`} data-pin-edge="" role="cell">
+                <span className={styles.thumb}>
+                  {f.thumb ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={f.thumb} alt="" className={styles.thumbImg} width={36} height={36} />
+                  ) : (
+                    <Icon name={fileGlyph(f)} size={20} weight={300} />   /* (gaps build E, item 1) every kind its own glyph */
+                  )}
+                </span>
+                <span className={styles.name}>{f.name}</span>
+              </div>
+              <div className={`${styles.cell} ${styles.colOwner}`} role="cell">
+                {f.owner ? (
+                  <>
+                    <Avatar name={f.owner.name} color={f.owner.color} size={24} tooltip={false} />
+                    <span className={styles.plain}>{f.owner.name}</span>
+                  </>
+                ) : <span className={styles.plain}>—</span>}
+              </div>
+              <div className={`${styles.cell} ${styles.colUpdated}`} role="cell"><span className={styles.plain}>{now !== undefined ? displayDateNear(f.updatedAt ?? f.createdAt, now) : displayDate(f.updatedAt ?? f.createdAt)}</span></div>
+              <div className={`${styles.cell} ${styles.colType}`} role="cell"><span className={styles.plain}>{fileTypeLabel(f)}</span></div>
+              <div className={`${styles.cell} ${styles.colSize}`} role="cell"><span className={styles.plain}>{fileSize(f.sizeBytes)}</span></div>
+              <div className={`${styles.cell} ${styles.colLocation}`} role="cell">
+                <Icon name="folder" size={20} weight={300} className={styles.locIcon} />
+                <span className={styles.plain}>{locationOf(f)}</span>
+              </div>
+              <div className={`${styles.cell} ${styles.colActions}`} role="cell">
+                <button type="button" className={styles.link} disabled={pending.has(f.id)}
+                        onClick={() => { prune([f.id]); void run([f.id], () => onRestore([f.id])) }}>Restore</button>
+                <button type="button" className={styles.link} data-danger disabled={pending.has(f.id)}
+                        onClick={() => setConfirm({ kind: 'forever', ids: [f.id] })}>Delete forever</button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <DetailBulkBar
+          inset
+          count={liveSelected.size}
+          actions={[
+            { label: 'Restore', onClick: () => { const ids = [...liveSelected]; prune(ids); void run(ids, () => onRestore(ids)) } },
+            { label: 'Delete forever', tone: 'danger', onClick: () => setConfirm({ kind: 'forever', ids: [...liveSelected] }) },
+          ]}
+          onClear={() => setSelected(new Set())}
+        />
+      </Dialog>
 
       {/* Permanent-delete confirmations — the Deleted Leads sheet's dialogs with file copy (unmocked; destructive actions must confirm).
           `nested`: over the open sheet, the lighter scrim on the layer above it (REG-725). */}

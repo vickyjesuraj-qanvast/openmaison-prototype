@@ -166,7 +166,7 @@ const heldOn = (leadId) => sql(`select id from meetings where lead_id = '${leadI
       await go(p, `/meetings/${KM}`, 1600)
       await p.getByTestId('room-move-step').click()
       await p.waitForURL(new RegExp(`/leads/${KELVIN}`), { timeout: 10000 }).catch(() => {}); await settle(p, 2200)
-      await win(p).getByRole('button', { name: 'Save', exact: true }).click(); await settle(p, 1200)
+      await win(p).getByRole('button', { name: /^Save( & move)?$/ }).click(); await settle(p, 1200)   /* (r19 2026-12-03, a deliberate change) the desk's primary reads Save & move */
       const sug = p.getByRole('dialog', { name: 'Suggested to-dos' })
       if (await sug.isVisible().catch(() => false)) { await sug.getByRole('button', { name: 'Move without to-dos' }).click(); await settle(p, 1500) }
       await waitSnack(p, /Contacted/, 6000)
@@ -212,7 +212,7 @@ const heldOn = (leadId) => sql(`select id from meetings where lead_id = '${leadI
       ok(await win(p).isVisible() && /Met$/.test(await winStep(p)) && /In person/.test(mt) && !!summary && remarks.trim() === summary.trim() && /Site vi/.test(mt),
         'the header’s Move to Met opens the Met step with the held meeting already its log — where, the brief’s summary, its photo (G-04)', { remarks: remarks.slice(0, 80), summary: summary.slice(0, 80) })
       await shot(p, '05-met-carried-1440')
-      await win(p).getByRole('button', { name: 'Save', exact: true }).click(); await settle(p, 1800)
+      await win(p).getByRole('button', { name: /^Save( & move)?$/ }).click(); await settle(p, 1800)   /* (r19 2026-12-03, a deliberate change) the desk's primary reads Save & move */
       const sug2 = p.getByRole('dialog', { name: 'Suggested to-dos' })
       if (await sug2.isVisible().catch(() => false)) { await sug2.getByRole('button', { name: 'Move without to-dos' }).click(); await settle(p, 1500) }
       await settle(p, 1200)

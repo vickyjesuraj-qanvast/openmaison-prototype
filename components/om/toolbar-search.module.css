@@ -36,3 +36,13 @@
 /* (the Projects polish 2026-11-26) a placeholder longer than its box ends in "…" — under a finger the box types at 16 and the Projects listing's
    "Search project, client, number…" stood cut mid-letter ("… client, nur") on a tablet */
 .wrap input, .wrap input::placeholder { text-overflow: ellipsis; }
+
+/* (round 19, ASK-B — REG-8310) `fold="always"` (Settings' head): the glyph is the door at every width, however wide the room, and the box grows from it
+   in place — the title steps aside (the caller's `:has([data-om-search-open])`). Doubled classes so no load order of the rules above beats it. */
+.btn.btn[data-fold='always'] { display: inline-flex; }
+.wrap.wrap[data-fold='always'] { display: none; }
+.wrap.wrap[data-fold='always'][data-open] { display: flex; flex: 1 1 0; min-width: 0; animation: foldGrow var(--motion-toggle) both; }
+.wrap[data-fold='always'] .field { width: 100%; }
+.wrap[data-fold='always'] > span { flex: 1; min-width: 0; }
+@keyframes foldGrow { from { opacity: 0; clip-path: inset(0 0 0 calc(100% - 36px)); } to { opacity: 1; clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .wrap.wrap[data-fold='always'][data-open] { animation: none; } }

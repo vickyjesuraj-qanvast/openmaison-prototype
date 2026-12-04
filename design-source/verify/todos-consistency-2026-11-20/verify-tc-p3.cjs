@@ -146,7 +146,7 @@ async function countIn(loc) {
     const w = p.getByRole('dialog', { name: 'Move stage' })
     await pickIn(p, w, CHAT)
     await pickOutcome(p, w, 'Callback requested')
-    await w.getByRole('button', { name: 'Save', exact: true }).click(); await settle(p, 900)
+    await w.getByTestId('move-primary').click() /* (r19 2026-12-03, a deliberate change — REG-8137: "Save & move") */; await settle(p, 900)
     const d = p.getByRole('dialog', { name: 'Suggested to-dos' })
     await d.waitFor({ timeout: 8000 }); await p.mouse.move(2, 2); await settle(p, 400)
     return d
@@ -253,7 +253,7 @@ async function countIn(loc) {
       ok(!(await sug.getByRole('checkbox').isChecked()), '…and again unticks it')
       await auto.locator('label').first().click({ force: true }); await p.waitForTimeout(200)
       ok(await autoBox.isChecked(), 'the auto row stays ticked (its lock kept)')
-      ok(await d.getByRole('button', { name: 'Move without to-dos' }).isVisible() && await d.getByRole('button', { name: 'Save', exact: true }).isVisible(), 'the foot keeps Move without to-dos · Save')
+      ok(await d.getByRole('button', { name: 'Move without to-dos' }).isVisible() && /^Add \d+ to-dos? and move$/.test((await d.getByTestId('suggested-primary').innerText()).trim()), 'the foot keeps Move without to-dos · the primary that says what it does (r19 2026-12-03, a deliberate change — REG-8139: "Add n to-dos and move")')
       /* ✕ goes back to the log, nothing moved */
       await d.getByRole('button', { name: /close/i }).first().click(); await settle(p, 500)
       ok(await p.getByRole('dialog', { name: 'Suggested to-dos' }).count() === 0 && await p.getByRole('dialog', { name: 'Move stage' }).isVisible(), '✕ goes back to the log')
@@ -266,7 +266,7 @@ async function countIn(loc) {
       const tasks0 = Number(one(`select count(*) from lead_tasks where lead_id = '${KELVIN}'`))
       const d = await openMoveSuggested(p)
       await d.locator('[data-testid="suggested-row"]:not([data-auto]) label').first().click(); await p.waitForTimeout(200)
-      await d.getByRole('button', { name: 'Save', exact: true }).click(); await settle(p, 2500)
+      await d.getByTestId('suggested-primary').click() /* (r19 2026-12-03, a deliberate change — REG-8139) */; await settle(p, 2500)
       const added = sql(`select kind || '|' || (due_at is not null) from lead_tasks where lead_id = '${KELVIN}' order by created_at desc limit 2`).split('\n').sort()
       ok(Number(one(`select count(*) from lead_tasks where lead_id = '${KELVIN}'`)) === tasks0 + 2 && added.join(',') === 'Follow-up|1,General|0', 'two to-dos: the dated Follow-up and the plain suggestion', added.join(','))
       ok(one(`select stage from leads where id = '${KELVIN}'`) === 'Contacted', 'the move completed')
@@ -453,6 +453,8 @@ async function countIn(loc) {
       as('dane')
       const { c, p } = await ctx({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true })
       await go(p, '/tasks?scope=all', 1800)
+      /* (r19 2026-12-03, a deliberate change — REG-8152) To-dos opens on Open to-dos; the done one is under All to-dos, one press away */
+      await p.getByRole('button', { name: /^Open to-dos/ }).first().click(); await settle(p, 500); await p.getByTestId('task-whole-all').click(); await settle(p, 1200)
       for (const title of ['Wardrobe laminate delivered', 'Install the quartz countertop']) {
         const row = p.locator('[data-testid="task-row"]').filter({ hasText: title }).first()
         if (!(await row.count())) { ok(false, `“${title}” listed`); continue }

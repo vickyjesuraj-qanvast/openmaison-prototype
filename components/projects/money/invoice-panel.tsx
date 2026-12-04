@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { Tag } from '@/components/ds'
+import { ApprovalMark } from '@/components/om/approval-mark'
 import { useSheetLayout } from '@/components/om/sheet'
 import { CostPanel, type PanelHistory, type PanelList } from '@/components/finance/cost-panel'
 import { tagOf, type RowAction } from '@/components/finance/cost-tables'
@@ -21,7 +22,8 @@ import styles from './money.module.css'
 /* (the consistency round 2026-11-25, R1 · R4) a day without this year's year on the record's clock; an empty one the house "—" */
 const dayAt = (now: number) => (ms: number | null | undefined) => (ms ? displayDateNear(new Date(ms), now) : EMPTY)
 const pctWords = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`
-export const invoiceTag = (s: InvoiceView['state']) => { const t = INVOICE_STATE_TONE[s]; return t === 'default' ? <Tag appearance="outlined">{INVOICE_STATE_LABEL[s]}</Tag> : <Tag appearance="outlined" color={t}>{INVOICE_STATE_LABEL[s]}</Tag> }
+/** (Round 19, PRJ-M2) an invoice waiting for approval wears the house approval mark — the one look for "waits for approval" */
+export const invoiceTag = (s: InvoiceView['state']) => { if (s === 'awaiting') return <ApprovalMark who={null}>{INVOICE_STATE_LABEL.awaiting}</ApprovalMark>; const t = INVOICE_STATE_TONE[s]; return t === 'default' ? <Tag appearance="outlined">{INVOICE_STATE_LABEL[s]}</Tag> : <Tag appearance="outlined" color={t}>{INVOICE_STATE_LABEL[s]}</Tag> }
 
 /** What opened the panel: the invoice, and the line a `?open=` named (a payment, a credit note), and the step a `&do=` asked for. */
 export type InvoiceFocus = { id: string; line?: string | null; step?: 'remind' | 'confirm' | null }

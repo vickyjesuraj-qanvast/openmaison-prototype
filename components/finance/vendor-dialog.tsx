@@ -1,5 +1,6 @@
 'use client'
 
+import { DialogLead } from './dialog-lead'
 import { useState } from 'react'
 import { Button, Switch } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
@@ -61,9 +62,9 @@ export function VendorDialog({ open, initial, name: seed, onSite, asContractor =
   }
   return (
     <Dialog open={open} onClose={onClose} title={initial ? `Edit ${initial.name}` : 'New vendor'} size="form" width={600} nested={nested} closeOnScrim={false} portal={nested}
-            subtitle={initial ? undefined : 'A sub-contractor or a supplier — the studio’s directory, for POs, bills and expenses.'}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={save} isDisabled={busy} data-testid="vendor-save">{busy ? 'Saving…' : initial ? 'Save' : 'Add vendor'}</Button></>}>
       <div className={money.fields} data-testid="vendor-dialog">
+        <DialogLead>{initial ? undefined : 'A sub-contractor or a supplier — the studio’s directory, for POs, bills and expenses.'}</DialogLead>   {/* (round 19, ST-23) was the head's subtitle */}
         <TextField label="Name" value={f.name} onChange={(v) => set({ name: v })} maxLength={NAME_MAX} required autoFocus={!initial} error={tried ? nameWhy : undefined} helper="The company, as it bills you — “Woodcraft Carpentry Pte Ltd”" />
         <div className={money.pairs}>
           <TextField label="Trade" mode="select" options={tradeOptions} value={f.trade} onChange={(v) => set({ trade: v })} searchable helper="What they do — the studio’s trades" />

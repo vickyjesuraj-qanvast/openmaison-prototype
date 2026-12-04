@@ -46,7 +46,7 @@ export function DetailSkeleton({ wide = false, tab, tabs, shape }: { wide?: bool
   const body = wide ? (tabGhost(tab) ? <TabGhostFor tab={tab} /> : null) : null
   return (
     <GhostSheet label="Loading lead">
-      <LeadHeadGhost shape={s} />
+      <LeadHeadGhost shape={s} chips={!!tab && tab !== 'overview'} />   {/* (round 19, LD-M2) the Overview's header carries no chips — the other tabs keep theirs */}
       {/* (REG-708) one bone per tab the strip shows (DETAIL_TABS — Meetings is hidden, REG-552), as wide as its label reads; (one-home N-10)
           three once the lead's other tabs live on its project */}
       {/* (S43E, F3-03 W3-04) the open tab’s place, so the strip never jumps sideways at the hand-over (S42 A-10’s rule, here too) */}
@@ -76,7 +76,7 @@ export function DetailSkeleton({ wide = false, tab, tabs, shape }: { wide?: bool
 /** The L2 header on its own classes: back · the crumb over the name and its four chips · Stage ▾ and the one filled primary · ⋮ — on a phone the
     name and ⋮ share the first line and the pill and the primary fill the second (REG-359). (the calm lead Overview 2026-11-21) The locked Convert
     waits in the ⋮ now. */
-function LeadHeadGhost({ shape }: { shape: LeadGhostShape }) {   // (the restore 2026-10-31, R-41…R-43) the header's chips on every tab and the locked Convert, as the page draws them again
+function LeadHeadGhost({ shape, chips = true }: { shape: LeadGhostShape; /** (round 19, LD-M2) the Overview's header draws none */ chips?: boolean }) {   // (the restore 2026-10-31, R-41…R-43) the header's chips on every tab and the locked Convert, as the page draws them again
   return (
     <div className={`${hdr.header} ${styles.head}`}>
       <span className={hdr.back}><Bone w={24} h={24} r={4} /></span>
@@ -84,7 +84,7 @@ function LeadHeadGhost({ shape }: { shape: LeadGhostShape }) {   // (the restore
         <span className={hdr.crumb}><Line w={44} lh={16} h={10} /></span>
         <div className={hdr.titleRow}>
           <span className={hdr.title}><Line w={148} lh={24} h={20} /></span>
-          <span className={hdr.chips}>{[80, 71, 94, 80].map((w, i) => <Slot key={i} kind="chip" w={w} />)}</span>
+          {chips ? <span className={hdr.chips}>{[80, 71, 94, 80].map((w, i) => <Slot key={i} kind="chip" w={w} />)}</span> : null}
         </div>
       </div>
       <div className={hdr.actions}>
@@ -287,6 +287,11 @@ function OverviewGhost({ onProject, quotes = true, empty, briefMore = true, todo
       lead last, else as the server knows them now (tab-ghost-for.tsx `useLeadShape`) */
   briefMore?: boolean; todos?: TodoShape }) {
   const { stages } = useJourney()
+  /* (round 19, LD-M2 · LD-09 — D's item 2) The stage decides which cards speak: a Quotes, Questionnaire or Files card that holds nothing is not drawn — they fold
+     into ONE quiet centred line under the grid, as the page does (a project's lead keeps its sales record, as before) */
+  const foldQuotes = quotes && !onProject && !!empty?.quotes, foldFiles = !onProject && !!empty?.files, foldQuestions = !onProject && !!empty?.questionnaire
+  const foldedNames = [...(foldQuotes ? [wordsFor('quotes').many.toLowerCase()] : []), ...(foldFiles ? ['files'] : []), ...(foldQuestions ? ['questions'] : [])]
+  const foldedWords = foldedNames.length ? `No ${foldedNames.length > 1 ? `${foldedNames.slice(0, -1).join(', ')} or ${foldedNames[foldedNames.length - 1]}` : foldedNames[0]} yet` : null
   const runs = useViewerShape('role.runs')   // the empty QUESTIONNAIRE card's Set up questions — an Owner's or an Admin's
   return (
     <>
@@ -301,7 +306,7 @@ function OverviewGhost({ onProject, quotes = true, empty, briefMore = true, todo
               </section>
             </div>
           )}
-          {quotes ? <div data-card="quotes">
+          {quotes && !foldQuotes ? <div data-card="quotes">
             <section className={card.card}>
               <CardHead title={wordsFor('quotes').place} />
               {empty?.quotes ? <EmptyLine words="No quote yet" buttons={[{ w: EMPTY_BTN.scratch }, { w: EMPTY_BTN.template }]} /> : <div className={qc.body}>
@@ -316,7 +321,7 @@ function OverviewGhost({ onProject, quotes = true, empty, briefMore = true, todo
               </div>}
             </section>
           </div> : null}
-          {onProject ? null : (
+          {onProject || foldQuestions ? null : (
             <div data-card="questionnaire">
               <section className={card.card}>
                 <CardHead title="Questionnaire" link={empty?.questionnaire ? undefined : 64} />   {/* (the calm UI build 2026-10-27, 3-41 — B2's request) the cards' sentence-case heads; (the calm lead Overview) no "Ask" link while there are no questions */}
@@ -342,7 +347,7 @@ function OverviewGhost({ onProject, quotes = true, empty, briefMore = true, todo
               </div>
             </section>
           </div>
-          {onProject ? null : (
+          {onProject || foldFiles ? null : (
             <div data-card="files">
               <section className={card.card}>
                 <CardHead title="Files" meta={empty?.files ? undefined : 20} />
@@ -357,6 +362,7 @@ function OverviewGhost({ onProject, quotes = true, empty, briefMore = true, todo
           <div data-card="recent-activity"><RecentActivityGhost /></div>
         </div>
       </div>
+      {foldedWords ? <Words as="p" className={ov.folded}>{foldedWords}</Words> : null}   {/* the page's one quiet line (overview.module.css .folded) */}
     </>
   )
 }

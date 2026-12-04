@@ -164,8 +164,9 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       await w.getByRole('radio', { name: 'WhatsApp', exact: true }).first().click().catch(() => {})
       await w.getByRole('radiogroup', { name: 'How it went' }).getByRole('radio', { name: 'Connected', exact: true }).first().click(); await settle(p, 300)
       ok(await w.getByText('Call back', { exact: true }).count() === 1, 'with the studio’s ask, the schedule loses its “(optional)”')
-      await w.getByRole('button', { name: 'Save', exact: true }).click(); await settle(p, 600)
-      ok(await w.locator('[aria-invalid="true"]').count() >= 2 && /required/i.test(await w.innerText()), 'Save asks for the next call or meeting (and the proof of contact)')
+      await w.getByTestId('move-primary').click() /* (r19 2026-12-03, a deliberate change — REG-8137: "Save & move") */; await settle(p, 600)
+      /* (r19 2026-12-03, a deliberate change — REG-8137: a log opens at now) When is filled already, so the one field asked for is the call back's day */
+      ok(await w.locator('[aria-invalid="true"]').count() >= 1 && await w.locator('[data-error]').filter({ hasText: 'Date and time' }).count() >= 1 && /required/i.test(await w.innerText()), 'Save asks for the next call or meeting (r19 2026-12-03, a deliberate change)')
       await shot(p, '02-contacted-asks-next-step-1440')
       // ── Auto Fill: the upload's day (L-6) and the picked screenshot itself, attached
       await w.getByRole('button', { name: 'Auto Fill' }).first().click(); await settle(p, 400)
@@ -179,7 +180,7 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       await w.getByRole('button', { name: 'Auto Fill' }).first().click(); await settle(p, 400)
       await p.locator('[role="dialog"]').filter({ hasText: 'Drop in the conversation' }).last().getByTestId('auto-fill-input').setInputFiles(notesPath); await settle(p, 2500)
       ok(Number(sql(`select count(*) from lead_files where lead_id = '${NUR}' and name = 'probe-s05-chat.png' and deleted_at is null`)) === 1 && Number(sql(`select count(*) from lead_file_images i join lead_files f on f.id = i.file_id where f.lead_id = '${NUR}' and f.name = 'probe-s05-chat.png'`)) === 1, '…uploaded to the lead’s Files with its bytes')
-      await w.getByRole('button', { name: 'Save', exact: true }).click(); await settle(p, 900)
+      await w.getByTestId('move-primary').click() /* (r19 2026-12-03, a deliberate change — REG-8137: "Save & move") */; await settle(p, 900)
       const st = p.locator('[role="dialog"]').filter({ hasText: 'Suggested to-dos' }).last()
       if (await st.count()) { await st.getByRole('button', { name: 'Move without to-dos' }).click(); await settle(p, 2000) }
       const pay = sql(`select payload from stage_logs where lead_id = '${NUR}' and to_stage = 'Contacted' order by created_at desc limit 1`)
@@ -314,7 +315,7 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       await am.getByRole('button', { name: /^Attach 1 file/i }).click(); await settle(p, 600)
       ok(await w.getByText('probe-s05-site.png').count() === 1, 'Attach meeting documents takes the lead’s own file (uploaded in the modal)')
       await shot(p, '07-quote-sent-upload-1440')
-      await w.getByRole('button', { name: 'Save', exact: true }).click(); await settle(p, 3000)
+      await w.getByTestId('move-primary').click() /* (r19 2026-12-03, a deliberate change — REG-8137: "Save & move") */; await settle(p, 3000)
       const pay = sql(`select payload from stage_logs where lead_id = '${GERALD}' and to_stage = 'Quote Sent' order by created_at desc limit 1`)
       ok(/"quoteUploaded":"probe-s05-quote\.pdf"/.test(pay) && !/"quoteFile"/.test(pay) && !/base64/.test(pay), 'the stage log keeps the name, never the bytes')
       ok(/"quoteMeetingFiles":\["[0-9a-f-]{36}"\]/.test(pay), '…and the meeting document by id')
@@ -427,17 +428,10 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
     // ── 7 · the dead presses whose target exists ──────────────────────────────────────────────────────────────────────────────────
     if (want(7)) {
       console.log('7 · The FILES card’s Create Folder and Upload Files; Imports; Files › New')
+      /* (r19 2026-12-03, a deliberate change — REG-8131: the Overview follows its stage) an empty Files card folds into the one quiet line and
+         keeps no buttons at rest — no dead press left on it; its doors (Create folder · Upload) are the Files tab's and the quick links' */
       await go(p, `/leads/${MARCUS}`)
-      const fc = p.locator('section[data-card="files"]')
-      await fc.getByRole('button', { name: 'Create folder' }).click(); await settle(p, 500) /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
-      const nd = p.locator('[role="dialog"]').filter({ hasText: 'Create folder' }).last() /* (the sales demo 2026-11-30, a deliberate change) sentence case / one wording */
-      await nd.getByLabel('Name').fill('Probe site photos'); await nd.getByRole('button', { name: 'Save' }).click(); await settle(p, 1500)
-      ok(sql(`select count(*) from lead_files where lead_id = '${MARCUS}' and kind = 'folder' and name = 'Probe site photos' and parent_id is null`) === '1' && /Folder created/.test(await snackText(p)), 'Create Folder makes the folder at the top of Files, in place')
-      await p.locator('[data-testid="overview-files-picker"]').setInputFiles(pngPath); await p.locator('[data-testid="upload-who-go"]').click(); await settle(p, 2500)   // (UAT round 2026-11-02, a deliberate change — row 639) a pick first asks who sees it: Upload (Only the studio)
-      ok(sql(`select count(*) from lead_files f join lead_file_images i on i.file_id = f.id where f.lead_id = '${MARCUS}' and f.name = 'probe-s05-chat.png'`) === '1', 'Upload Files uploads the picked file with its bytes')
-      ok(/File uploaded/.test(await snackText(p)), '…said, with the way to Files')
-      await settle(p, 800)
-      ok(await p.locator('section[data-card="files"]').getByRole('button', { name: 'probe-s05-chat.png' }).count() === 1, 'the card shows the new file')
+      ok(await p.locator('section[data-card="files"]').count() === 0 && await p.getByRole('button', { name: 'Create folder' }).count() === 0, 'an empty Files card folds away on the Overview — no Create folder or Upload left on it (r19 2026-12-03, a deliberate change)')
       await shot(p, '10-files-card-1440')
       await go(p, '/leads/imports')
       ok(await p.getByRole('button', { name: 'Filter imports' }).count() === 0, 'Imports has no Filters that answered Coming soon')

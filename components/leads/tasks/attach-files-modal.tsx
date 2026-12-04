@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Button, Checkbox, SearchBar } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
-import { useOverflow } from '@/components/om/use-overflow'
 import { IconButton } from '@/components/om/icon-button'
 import { SegmentedIconToggle } from '@/components/om/segmented'
 import { PortalMenu } from '@/components/om/portal-menu'
@@ -13,12 +12,10 @@ import { FolderCrumbs } from '@/components/om/folders/folder-crumbs'
 import { AppliedDot } from '@/components/om/applied-dot'
 import { descendantIds, fileTypeLabel } from '@/lib/leads/file-model'
 import { Tooltip } from '@/components/om/tooltip'
-import { SurfaceFoot, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
-import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
+import { Dialog } from '@/components/om/dialog'
 import { Dropzone } from '@/components/leads/move-stage/fields'
-import { bottomSheet, modalPanel, overlayFade, snackbarRise } from '@/lib/motion'
-import { useSheetLayout } from '@/components/om/sheet'
+import { snackbarRise } from '@/lib/motion'
+import { useMediaQuery } from '@/lib/breakpoint'
 import { displayDate, startOfDay } from '@/lib/format'
 import { filterByQuery } from '@/lib/search'
 import type { LeadFile } from '@/lib/db/schema'
@@ -72,7 +69,6 @@ export function AttachFilesModal({
 }) {
   const imageMode = mode === 'image'
   const quoteChrome = chrome === 'quote'
-  useScrollLock(open)
   const [selected, setSelected] = useState<Set<string>>(() => new Set(attached))
   const [query, setQuery] = useState('')
   /* (pending modules S05 — the card's "Attach files dialog: type chip, Sort, list view, select all, folder ⋮ answer Coming soon · revisit: the
@@ -98,12 +94,8 @@ export function AttachFilesModal({
      as in components/om/dialog.tsx): Esc closes the TOPMOST surface only (the date picker / a portal menu above wins
      first), focus moves onto the panel on open — unless a field inside already autofocused — Tab cycles inside it, and
      focus returns to the opener on close. */
-  const panel = useRef<HTMLDivElement>(null)
-  /* (REG-353) ≤767 this modal is the canvas' bottom sheet: it rises off the bottom edge and wears the grabber. */
-  const sheet = useSheetLayout()
-  useEscapeLayer(open, panel, onClose)
-  useDialogFocus(open, panel)
-  const [scrollRef, bodyScrolls] = useOverflow()   // the footer's shadow follows the body's scroll (REG-322)
+  /* (REG-353) ≤767 this modal is the canvas' bottom sheet (the Dialog's); (round 19, F-6) the tall xl height is the desk's — below 1025 it is as high as its content. */
+  const desk = useMediaQuery('(min-width: 1025px)')
 
   // Fresh state per opening (render-phase adjust): selection = what the task already has.
   if (open !== wasOpen) {
@@ -219,272 +211,258 @@ export function AttachFilesModal({
     : uploadingCount === 1 ? 'Uploading 1 file' : `Uploading ${uploadingCount} files`
 
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.div className={styles.overlay} data-layered={layered || undefined} variants={overlayFade} initial="initial" animate="animate" exit="exit"
-                    onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-          {/* (REG-287) tabIndex={-1} so the panel can hold focus; the shared panel's `outline: none` (surfaceClasses.panel)
-              leaves the ring to the panel's own controls. */}
-          <motion.div ref={panel} className={`${surfaceClasses.panel} ${styles.panel}`} variants={sheet ? bottomSheet : modalPanel}
-                      role="dialog" aria-modal aria-label={imageMode ? 'Add image' : 'Attach files'} tabIndex={-1}>
-            {sheet ? <span className={surfaceClasses.grabber} aria-hidden /> : null}
-            {/* (REG-725) the house head and foot — head 64 (p20/24): title 20/Bold · bare 24px close · 1px rule (779:26016). */}
-            <SurfaceHead title={imageMode ? 'Add image' : 'Attach files'} onClose={onClose} className={styles.head} />
+    /* (round 19, F-6) The house Dialog, the tall xl window (a content-high sheet below 1025, a bottom sheet on a phone); the upload toast is placed inside its panel (`anchor`). */
+    <Dialog open={open} onClose={onClose} title={imageMode ? 'Add image' : 'Attach files'} size="modal" width={1200} height={desk ? 'xl' : undefined} anchor nested={layered}
+            footer={(
+              <>
+                <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
+                <Button isDisabled={count === 0} onPress={() => onAttach(picks)}>{attachLabel}</Button>
 
-            <div ref={scrollRef} className={styles.body}>
-              {/* Upload block (V g12): title 16/Semi Bold + dropzone 140 (p40, 2px dashed #cccccc on surface-bg). */}
-              <div className={styles.uploadBlock}>
-                <span className={styles.blockTitle}>Upload from your computer</span>   {/* (the calm UI build 2026-10-27, W-634) "local" is jargon */}
-                <div className={styles.dropWrap}>
-                  <Dropzone
-                    title={<>Drop your file or <b>browse</b></>}
-                    helper={quoteChrome ? undefined : imageMode ? 'Supports: JPEG or PNG' : 'Supports: JPEG, PNG, PDF'}
-                    accept={imageMode ? 'image/*' : 'image/*,.pdf'}
-                    onPick={(f) => { if (f) pickMany([f]) }}
-                    onPickMany={imageMode ? undefined : pickMany}
-                  />
+              </>
+            )}>
+      {/* Upload block (V g12): title 16/Semi Bold + dropzone 140 (p40, 2px dashed #cccccc on surface-bg). */}
+      <div className={styles.uploadBlock}>
+        <span className={styles.blockTitle}>Upload from your computer</span>   {/* (the calm UI build 2026-10-27, W-634) "local" is jargon */}
+        <div className={styles.dropWrap}>
+          <Dropzone
+            title={<>Drop your file or <b>browse</b></>}
+            helper={quoteChrome ? undefined : imageMode ? 'Supports: JPEG or PNG' : 'Supports: JPEG, PNG, PDF'}
+            accept={imageMode ? 'image/*' : 'image/*,.pdf'}
+            onPick={(f) => { if (f) pickMany([f]) }}
+            onPickMany={imageMode ? undefined : pickMany}
+          />
+        </div>
+      </div>
+
+      <div className={styles.rule} />
+
+      {/* "Your files" block (V g16): bar (title · search 240 · File Type chip · sort · grid/list) then the groups (V g40). */}
+      <div className={styles.filesBlock}>
+        <div className={styles.bar}>
+          <span className={styles.blockTitle}>Your files</span>
+          <SearchBar
+            className={styles.search}
+            appearance="outlined"
+            placeholder={quoteChrome ? 'Search files' : 'Search'}
+            aria-label="Search files"
+            value={query}
+            onChange={setQuery}
+          />
+          {/* File Type filter chip — the listing toolbar's chip (components/leads/toolbar.module.css); the quote's frame draws it 93 wide (12/600,
+              expand_more 16). (pending modules S05) It narrows to one kind of file — the kinds the library holds — and names the one picked. */}
+          <button ref={typeRef} type="button" className={styles.chip} data-chrome={chrome} data-applied={kindPick ? 'true' : undefined}
+                  aria-haspopup="menu" aria-expanded={menu === 'type'} onClick={() => setMenu((m) => (m === 'type' ? null : 'type'))} data-testid="attach-type">
+            <span>{kindPick ? `File type: ${kindPick}` : 'File type'}</span>
+            <span className={styles.chipChevron}><Icon name={quoteChrome ? 'expand_more' : 'keyboard_arrow_down'} size={quoteChrome ? 16 : 20} /></span>
+            {kindPick ? <AppliedDot /> : null}
+          </button>
+          <PortalMenu open={menu === 'type'} anchor={typeRef} onClose={() => setMenu(null)} align="left" width={MENU_WIDTH.standard} role="menu" sheetTitle="File type">
+            <DropdownItem role="menuitemradio" checked={!kindPick} onSelect={() => { setKindPick(null); setMenu(null) }}>All types</DropdownItem>
+            {kinds.map((k) => <DropdownItem key={k} role="menuitemradio" checked={kindPick === k} onSelect={() => { setKindPick(k); setMenu(null) }}>{k}</DropdownItem>)}
+          </PortalMenu>
+          <span ref={sortRef} style={{ display: 'inline-flex' }}>
+            <Tooltip label={`Sort · ${SORT_WORDS[order]}`} disabled={menu === 'sort'}>
+              <IconButton icon={quoteChrome ? 'sort' : 'swap_vert'} label={`Sort — ${SORT_WORDS[order]}`} aria-haspopup="menu" aria-expanded={menu === 'sort'} onClick={() => setMenu((m) => (m === 'sort' ? null : 'sort'))} data-testid="attach-sort" />
+            </Tooltip>
+          </span>
+          <PortalMenu open={menu === 'sort'} anchor={sortRef} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle="Sort">
+            {(['newest', 'oldest', 'name'] as const).map((o) => <DropdownItem key={o} role="menuitemradio" checked={order === o} onSelect={() => { setOrder(o); setMenu(null) }}>{SORT_WORDS[o]}</DropdownItem>)}
+          </PortalMenu>
+          <span className={styles.viewToggle}>
+            <SegmentedIconToggle
+              label="View"
+              value={layout}
+              options={quoteChrome
+                ? [{ value: 'list', icon: 'view_list', label: 'List view' }, { value: 'grid', icon: 'grid_view', label: 'Grid view' }]
+                : [{ value: 'grid', icon: 'grid_view', label: 'Grid view' }, { value: 'list', icon: 'view_list', label: 'List view' }]}
+              onChange={(v) => setLayout(v === 'list' ? 'list' : 'grid')}
+            />
+          </span>
+        </div>
+        {/* (pending modules S05) inside a folder: the house crumb, Back one level */}
+        {trail.length ? <FolderCrumbs root="Your files" trail={trail} onGo={openFolder} /> : null}
+
+        {library.length === 0 || (folders.length === 0 && groups.length === 0) ? (
+          /* Empty state (frame 64): illustration 140×120, "No files yet" 20/600, "Uploaded files will appear here." 14/400. (pending modules S05)
+             A library with files that a type, a search or an empty folder leaves nothing of says so instead. */
+          <div className={styles.empty}>
+            <div className={styles.emptyInner}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/figma-assets/empty-files.svg" width={140} height={120} alt="" className={styles.emptyArt} />
+              <div className={styles.emptyText}>
+                <p className={styles.emptyTitle}>{library.length === 0 ? 'No files yet' : 'Nothing here'}</p>
+                <p className={styles.emptyBody}>{library.length === 0 ? 'Uploaded files will appear here.' : query.trim() || kindPick ? 'No files match — clear the search or the file type.' : 'This folder is empty.'}</p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className={styles.groups} data-view={layout}>
+            {folders.length > 0 ? (
+              /* Folders (frames 56/58): header row + 276-wide folder cards. (pending modules S05) A card opens its folder; the group's own
+                 checkbox is gone — a folder isn't attached, its files are (its ⋮ › Select ticks them). */
+              <div className={styles.group}>
+                <div className={styles.groupHead}>
+                  <span className={styles.groupTitle}>Folders</span>
+                </div>
+                <div className={styles.row}>
+                  {folders.map((f) => {
+                    const inIt = filesIn(f.id)
+                    const menuOpen = menu === `folder:${f.id}`
+                    const picked = inIt.length > 0 && inIt.every((x) => selected.has(x.id))
+                    return (
+                    /* (pending modules S05) the card opens its folder; its ⋮ opens it or ticks every file inside it (one pick in Add Image: no ⋮) */
+                    <div key={f.id} className={styles.folder} data-chrome={chrome} role="button" tabIndex={0} aria-label={`Open folder ${f.name}`} data-testid="attach-folder"
+                         /* a press inside its ⋮ menu (a portal) reaches here through React's tree — only the card's own presses open it */
+                         onClick={(e) => { if (e.currentTarget.contains(e.target as Node)) openFolder(f.id) }}
+                         onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openFolder(f.id) } }}>
+                      <Icon name="folder" size={24} className={styles.folderIcon} />
+                      {quoteChrome ? (
+                        /* The quote's folder card (1238:30353): name 14/600 over "n items" 10/400 — the folder's own count. */
+                        <span className={styles.folderText}>
+                          <span className={styles.folderName}>{f.name}</span>
+                          <span className={styles.folderCount}>{(() => { const n = files.filter((x) => x.parentId === f.id && x.kind !== 'folder').length; return `${n} ${n === 1 ? 'item' : 'items'}` })()}</span>
+                        </span>
+                      ) : <span className={styles.folderName}>{f.name}</span>}
+                      {imageMode ? null : (
+                        <>
+                          <Tooltip label="Folder actions" disabled={menuOpen}>
+                            <button type="button" className={styles.folderKebab} aria-label={`${f.name} actions`} aria-haspopup="menu" aria-expanded={menuOpen}
+                                    onClick={(e) => { e.stopPropagation(); folderMenuRef.current = e.currentTarget; setMenu((m) => (m === `folder:${f.id}` ? null : `folder:${f.id}`)) }}>
+                              <Icon name="more_vert" size={24} weight={300} />
+                            </button>
+                          </Tooltip>
+                          <PortalMenu open={menuOpen} anchor={folderMenuRef} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={f.name}>
+                            <DropdownItem onSelect={() => openFolder(f.id)}>Open</DropdownItem>
+                            <DropdownItem disabled={!inIt.length} title={!inIt.length ? 'No files in it yet' : undefined}
+                                          onSelect={() => { setMenu(null); toggleGroup(inIt.map((x) => x.id), !picked) }}>
+                              {`${picked ? 'Untick' : 'Tick'} its ${inIt.length === 1 ? 'file' : inIt.length ? `${inIt.length} files` : 'files'}`}
+                            </DropdownItem>
+                          </PortalMenu>
+                        </>
+                      )}
+                    </div>
+                    )
+                  })}
                 </div>
               </div>
+            ) : null}
 
-              <div className={styles.rule} />
-
-              {/* "Your files" block (V g16): bar (title · search 240 · File Type chip · sort · grid/list) then the groups (V g40). */}
-              <div className={styles.filesBlock}>
-                <div className={styles.bar}>
-                  <span className={styles.blockTitle}>Your files</span>
-                  <SearchBar
-                    className={styles.search}
-                    appearance="outlined"
-                    placeholder={quoteChrome ? 'Search files' : 'Search'}
-                    aria-label="Search files"
-                    value={query}
-                    onChange={setQuery}
-                  />
-                  {/* File Type filter chip — the listing toolbar's chip (components/leads/toolbar.module.css); the quote's frame draws it 93 wide (12/600,
-                      expand_more 16). (pending modules S05) It narrows to one kind of file — the kinds the library holds — and names the one picked. */}
-                  <button ref={typeRef} type="button" className={styles.chip} data-chrome={chrome} data-applied={kindPick ? 'true' : undefined}
-                          aria-haspopup="menu" aria-expanded={menu === 'type'} onClick={() => setMenu((m) => (m === 'type' ? null : 'type'))} data-testid="attach-type">
-                    <span>{kindPick ? `File type: ${kindPick}` : 'File type'}</span>
-                    <span className={styles.chipChevron}><Icon name={quoteChrome ? 'expand_more' : 'keyboard_arrow_down'} size={quoteChrome ? 16 : 20} /></span>
-                    {kindPick ? <AppliedDot /> : null}
-                  </button>
-                  <PortalMenu open={menu === 'type'} anchor={typeRef} onClose={() => setMenu(null)} align="left" width={MENU_WIDTH.standard} role="menu" sheetTitle="File type">
-                    <DropdownItem role="menuitemradio" checked={!kindPick} onSelect={() => { setKindPick(null); setMenu(null) }}>All types</DropdownItem>
-                    {kinds.map((k) => <DropdownItem key={k} role="menuitemradio" checked={kindPick === k} onSelect={() => { setKindPick(k); setMenu(null) }}>{k}</DropdownItem>)}
-                  </PortalMenu>
-                  <span ref={sortRef} style={{ display: 'inline-flex' }}>
-                    <Tooltip label={`Sort · ${SORT_WORDS[order]}`} disabled={menu === 'sort'}>
-                      <IconButton icon={quoteChrome ? 'sort' : 'swap_vert'} label={`Sort — ${SORT_WORDS[order]}`} aria-haspopup="menu" aria-expanded={menu === 'sort'} onClick={() => setMenu((m) => (m === 'sort' ? null : 'sort'))} data-testid="attach-sort" />
-                    </Tooltip>
-                  </span>
-                  <PortalMenu open={menu === 'sort'} anchor={sortRef} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle="Sort">
-                    {(['newest', 'oldest', 'name'] as const).map((o) => <DropdownItem key={o} role="menuitemradio" checked={order === o} onSelect={() => { setOrder(o); setMenu(null) }}>{SORT_WORDS[o]}</DropdownItem>)}
-                  </PortalMenu>
-                  <span className={styles.viewToggle}>
-                    <SegmentedIconToggle
-                      label="View"
-                      value={layout}
-                      options={quoteChrome
-                        ? [{ value: 'list', icon: 'view_list', label: 'List view' }, { value: 'grid', icon: 'grid_view', label: 'Grid view' }]
-                        : [{ value: 'grid', icon: 'grid_view', label: 'Grid view' }, { value: 'list', icon: 'view_list', label: 'List view' }]}
-                      onChange={(v) => setLayout(v === 'list' ? 'list' : 'grid')}
-                    />
-                  </span>
-                </div>
-                {/* (pending modules S05) inside a folder: the house crumb, Back one level */}
-                {trail.length ? <FolderCrumbs root="Your files" trail={trail} onGo={openFolder} /> : null}
-
-                {library.length === 0 || (folders.length === 0 && groups.length === 0) ? (
-                  /* Empty state (frame 64): illustration 140×120, "No files yet" 20/600, "Uploaded files will appear here." 14/400. (pending modules S05)
-                     A library with files that a type, a search or an empty folder leaves nothing of says so instead. */
-                  <div className={styles.empty}>
-                    <div className={styles.emptyInner}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/figma-assets/empty-files.svg" width={140} height={120} alt="" className={styles.emptyArt} />
-                      <div className={styles.emptyText}>
-                        <p className={styles.emptyTitle}>{library.length === 0 ? 'No files yet' : 'Nothing here'}</p>
-                        <p className={styles.emptyBody}>{library.length === 0 ? 'Uploaded files will appear here.' : query.trim() || kindPick ? 'No files match — clear the search or the file type.' : 'This folder is empty.'}</p>
-                      </div>
-                    </div>
+            {groups.map((g) => {
+              const ids = g.files.map((f) => f.id)
+              const on = ids.filter((id) => selected.has(id)).length
+              return (
+                <div key={g.day} className={styles.group}>
+                  <div className={styles.groupHead}>
+                    {quoteChrome ? null : (
+                      <Checkbox
+                        isSelected={on === ids.length}
+                        isIndeterminate={on > 0 && on < ids.length}
+                        onChange={(next) => toggleGroup(ids, next)}
+                        aria-label={`Select all files from ${g.label}`}
+                      />
+                    )}
+                    <span className={styles.groupTitle}>{g.label}</span>
                   </div>
-                ) : (
-                  <div className={styles.groups} data-view={layout}>
-                    {folders.length > 0 ? (
-                      /* Folders (frames 56/58): header row + 276-wide folder cards. (pending modules S05) A card opens its folder; the group's own
-                         checkbox is gone — a folder isn't attached, its files are (its ⋮ › Select ticks them). */
-                      <div className={styles.group}>
-                        <div className={styles.groupHead}>
-                          <span className={styles.groupTitle}>Folders</span>
-                        </div>
-                        <div className={styles.row}>
-                          {folders.map((f) => {
-                            const inIt = filesIn(f.id)
-                            const menuOpen = menu === `folder:${f.id}`
-                            const picked = inIt.length > 0 && inIt.every((x) => selected.has(x.id))
-                            return (
-                            /* (pending modules S05) the card opens its folder; its ⋮ opens it or ticks every file inside it (one pick in Add Image: no ⋮) */
-                            <div key={f.id} className={styles.folder} data-chrome={chrome} role="button" tabIndex={0} aria-label={`Open folder ${f.name}`} data-testid="attach-folder"
-                                 /* a press inside its ⋮ menu (a portal) reaches here through React's tree — only the card's own presses open it */
-                                 onClick={(e) => { if (e.currentTarget.contains(e.target as Node)) openFolder(f.id) }}
-                                 onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openFolder(f.id) } }}>
-                              <Icon name="folder" size={24} className={styles.folderIcon} />
-                              {quoteChrome ? (
-                                /* The quote's folder card (1238:30353): name 14/600 over "n items" 10/400 — the folder's own count. */
-                                <span className={styles.folderText}>
-                                  <span className={styles.folderName}>{f.name}</span>
-                                  <span className={styles.folderCount}>{(() => { const n = files.filter((x) => x.parentId === f.id && x.kind !== 'folder').length; return `${n} ${n === 1 ? 'item' : 'items'}` })()}</span>
-                                </span>
-                              ) : <span className={styles.folderName}>{f.name}</span>}
-                              {imageMode ? null : (
-                                <>
-                                  <Tooltip label="Folder actions" disabled={menuOpen}>
-                                    <button type="button" className={styles.folderKebab} aria-label={`${f.name} actions`} aria-haspopup="menu" aria-expanded={menuOpen}
-                                            onClick={(e) => { e.stopPropagation(); folderMenuRef.current = e.currentTarget; setMenu((m) => (m === `folder:${f.id}` ? null : `folder:${f.id}`)) }}>
-                                      <Icon name="more_vert" size={24} weight={300} />
-                                    </button>
-                                  </Tooltip>
-                                  <PortalMenu open={menuOpen} anchor={folderMenuRef} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={f.name}>
-                                    <DropdownItem onSelect={() => openFolder(f.id)}>Open</DropdownItem>
-                                    <DropdownItem disabled={!inIt.length} title={!inIt.length ? 'No files in it yet' : undefined}
-                                                  onSelect={() => { setMenu(null); toggleGroup(inIt.map((x) => x.id), !picked) }}>
-                                      {`${picked ? 'Untick' : 'Tick'} its ${inIt.length === 1 ? 'file' : inIt.length ? `${inIt.length} files` : 'files'}`}
-                                    </DropdownItem>
-                                  </PortalMenu>
-                                </>
-                              )}
-                            </div>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {groups.map((g) => {
-                      const ids = g.files.map((f) => f.id)
-                      const on = ids.filter((id) => selected.has(id)).length
+                  <div className={styles.row}>
+                    {g.files.map((f) => {
+                      const isOn = selected.has(f.id)
                       return (
-                        <div key={g.day} className={styles.group}>
-                          <div className={styles.groupHead}>
-                            {quoteChrome ? null : (
-                              <Checkbox
-                                isSelected={on === ids.length}
-                                isIndeterminate={on > 0 && on < ids.length}
-                                onChange={(next) => toggleGroup(ids, next)}
-                                aria-label={`Select all files from ${g.label}`}
-                              />
-                            )}
-                            <span className={styles.groupTitle}>{g.label}</span>
-                          </div>
-                          <div className={styles.row}>
-                            {g.files.map((f) => {
-                              const isOn = selected.has(f.id)
-                              return (
-                                <div key={f.id} className={styles.tile} data-selected={isOn || undefined} data-chrome={chrome} role={quoteChrome ? 'button' : undefined} tabIndex={quoteChrome ? 0 : undefined}
-                                     aria-pressed={quoteChrome ? isOn : undefined} aria-label={quoteChrome ? `${isOn ? 'Deselect' : 'Select'} ${f.name}` : undefined}
-                                     onClick={() => toggle(f.id)} onKeyDown={quoteChrome ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(f.id) } } : undefined}>
-                                  {f.thumb ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={f.thumb} alt="" className={styles.tileImg} />
-                                  ) : (
-                                    /* No thumbnail (a PDF): the overview file tile's surface-variant box with the kind's glyph. */
-                                    <span className={styles.tileBox}><Icon name={f.kind === 'pdf' ? 'picture_as_pdf' : 'image'} size={24} className={styles.tileBoxIcon} /></span>
-                                  )}
-                                  {quoteChrome ? (
-                                    /* The quote's caption (1238:30353): kind glyph 20 red · name 14/600 · kebab Light — the tile itself is the pick. */
-                                    <div className={styles.caption}>
-                                      <Icon name={f.kind === 'pdf' ? 'picture_as_pdf' : 'image'} size={20} className={styles.kindIcon} />
-                                      <span className={styles.tileName}>{f.name}</span>
-                                      {/* (pending modules S05) the mock's kebab is gone: the tile itself is the pick, and nothing else belongs to a file here */}
-                                    </div>
-                                  ) : (
-                                    <div className={styles.caption} onClick={(e) => e.stopPropagation()}>
-                                      <Checkbox isSelected={isOn} onChange={() => toggle(f.id)} aria-label={`Select ${f.name}`} />
-                                      <span className={styles.tileName} onClick={() => toggle(f.id)}>{f.name}</span>
-                                      <span className={styles.kind}>
-                                        <Icon name={f.kind === 'pdf' ? 'picture_as_pdf' : 'image'} size={12} className={styles.kindIcon} />
-                                        {f.kind}
-                                      </span>
-                                    </div>
-                                  )}
-                                </div>
-                              )
-                            })}
-                          </div>
+                        <div key={f.id} className={styles.tile} data-selected={isOn || undefined} data-chrome={chrome} role={quoteChrome ? 'button' : undefined} tabIndex={quoteChrome ? 0 : undefined}
+                             aria-pressed={quoteChrome ? isOn : undefined} aria-label={quoteChrome ? `${isOn ? 'Deselect' : 'Select'} ${f.name}` : undefined}
+                             onClick={() => toggle(f.id)} onKeyDown={quoteChrome ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(f.id) } } : undefined}>
+                          {f.thumb ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={f.thumb} alt="" className={styles.tileImg} />
+                          ) : (
+                            /* No thumbnail (a PDF): the overview file tile's surface-variant box with the kind's glyph. */
+                            <span className={styles.tileBox}><Icon name={f.kind === 'pdf' ? 'picture_as_pdf' : 'image'} size={24} className={styles.tileBoxIcon} /></span>
+                          )}
+                          {quoteChrome ? (
+                            /* The quote's caption (1238:30353): kind glyph 20 red · name 14/600 · kebab Light — the tile itself is the pick. */
+                            <div className={styles.caption}>
+                              <Icon name={f.kind === 'pdf' ? 'picture_as_pdf' : 'image'} size={20} className={styles.kindIcon} />
+                              <span className={styles.tileName}>{f.name}</span>
+                              {/* (pending modules S05) the mock's kebab is gone: the tile itself is the pick, and nothing else belongs to a file here */}
+                            </div>
+                          ) : (
+                            <div className={styles.caption} onClick={(e) => e.stopPropagation()}>
+                              <Checkbox isSelected={isOn} onChange={() => toggle(f.id)} aria-label={`Select ${f.name}`} />
+                              <span className={styles.tileName} onClick={() => toggle(f.id)}>{f.name}</span>
+                              <span className={styles.kind}>
+                                <Icon name={f.kind === 'pdf' ? 'picture_as_pdf' : 'image'} size={12} className={styles.kindIcon} />
+                                {f.kind}
+                              </span>
+                            </div>
+                          )}
                         </div>
                       )
                     })}
                   </div>
-                )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+        {/* Uploading toast (902:28261): 360×200 bottom-right of the modal (right 16, bottom 76), dark 56px head, 64px rows. */}
+        <AnimatePresence>
+          {toast ? (
+            <motion.div className={styles.toast} data-collapsed={toastCollapsed || undefined} role="status" aria-live="polite"
+                        variants={snackbarRise} initial="initial" animate="animate" exit="exit">
+              <div className={styles.toastHead}>
+                <span className={styles.toastTitle}>{toastTitle}</span>
+                <Tooltip label={toastCollapsed ? 'Expand' : 'Collapse'} side="top">
+                  <button type="button" className={styles.toastBtn} aria-label={toastCollapsed ? 'Expand' : 'Collapse'} aria-expanded={!toastCollapsed}
+                          onClick={() => setToastCollapsed((c) => !c)}>
+                    <Icon name={toastCollapsed ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} size={24} />
+                  </button>
+                </Tooltip>
+                <Tooltip label="Dismiss" side="top">
+                  <button type="button" className={styles.toastBtn} aria-label="Dismiss upload status" onClick={() => setToast(null)}>
+                    <Icon name="close" size={24} />
+                  </button>
+                </Tooltip>
               </div>
-            </div>
-
-            {/* Foot 68 (p16/24, top rule): Cancel (secondary outlined) · Attach n File(s) (primary; "Attach Files" disabled at 0). */}
-            <SurfaceFoot shadow={bodyScrolls} className={styles.foot}>
-              <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
-              <Button isDisabled={count === 0} onPress={() => onAttach(picks)}>{attachLabel}</Button>
-            </SurfaceFoot>
-
-            {/* Uploading toast (902:28261): 360×200 bottom-right of the modal (right 16, bottom 76), dark 56px head, 64px rows. */}
-            <AnimatePresence>
-              {toast ? (
-                <motion.div className={styles.toast} data-collapsed={toastCollapsed || undefined} role="status" aria-live="polite"
-                            variants={snackbarRise} initial="initial" animate="animate" exit="exit">
-                  <div className={styles.toastHead}>
-                    <span className={styles.toastTitle}>{toastTitle}</span>
-                    <Tooltip label={toastCollapsed ? 'Expand' : 'Collapse'} side="top">
-                      <button type="button" className={styles.toastBtn} aria-label={toastCollapsed ? 'Expand' : 'Collapse'} aria-expanded={!toastCollapsed}
-                              onClick={() => setToastCollapsed((c) => !c)}>
-                        <Icon name={toastCollapsed ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} size={24} />
-                      </button>
-                    </Tooltip>
-                    <Tooltip label="Dismiss" side="top">
-                      <button type="button" className={styles.toastBtn} aria-label="Dismiss upload status" onClick={() => setToast(null)}>
-                        <Icon name="close" size={24} />
-                      </button>
-                    </Tooltip>
-                  </div>
-                  {toastCollapsed ? null : (
-                    <div className={styles.toastRows}>
-                    {toast.map((row) => (
-                    <div key={row.key} className={styles.toastRow} data-state={row.state}>
-                      {row.pdf ? (
-                        /* A PDF takes the tiles' surface-variant box + glyph at the thumb's 40×40: the mock's photograph
-                           beside "Quotation.pdf" drew the same pick two ways at once (the tile below already got it right). */
-                        <span className={styles.toastThumb} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--om-color-surface-variant)' }}>
-                          <Icon name="picture_as_pdf" size={24} className={styles.tileBoxIcon} />
-                        </span>
-                      ) : (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={row.thumb ?? '/figma-assets/file-thumb-1.png'} alt="" className={styles.toastThumb} width={40} height={40} />
-                      )}
-                      <span className={styles.toastFile}>{row.name}</span>
-                      {row.state === 'uploading' ? (
-                        <>
-                          <span className={styles.toastStatus}>Uploading…</span>
-                          <span className={`${styles.toastIcon} ${styles.spin}`}><Icon name="progress_activity" size={20} /></span>
-                        </>
-                      ) : row.state === 'failed' ? (
-                        <>
-                          <span className={styles.toastFailed}>Failed</span>
-                          <Tooltip label="Retry upload" side="top">
-                            <button type="button" className={styles.toastRetry} aria-label={`Retry uploading ${row.name}`} disabled={!row.file} onClick={() => retry(row.key)}>
-                              <Icon name="refresh" size={20} />
-                            </button>
-                          </Tooltip>
-                        </>
-                      ) : (
-                        <span className={styles.toastIcon}><Icon name="check_circle" size={20} fill /></span>
-                      )}
-                    </div>
-                    ))}
-                    </div>
+              {toastCollapsed ? null : (
+                <div className={styles.toastRows}>
+                {toast.map((row) => (
+                <div key={row.key} className={styles.toastRow} data-state={row.state}>
+                  {row.pdf ? (
+                    /* A PDF takes the tiles' surface-variant box + glyph at the thumb's 40×40: the mock's photograph
+                       beside "Quotation.pdf" drew the same pick two ways at once (the tile below already got it right). */
+                    <span className={styles.toastThumb} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--om-color-surface-variant)' }}>
+                      <Icon name="picture_as_pdf" size={24} className={styles.tileBoxIcon} />
+                    </span>
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={row.thumb ?? '/figma-assets/file-thumb-1.png'} alt="" className={styles.toastThumb} width={40} height={40} />
                   )}
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-          </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+                  <span className={styles.toastFile}>{row.name}</span>
+                  {row.state === 'uploading' ? (
+                    <>
+                      <span className={styles.toastStatus}>Uploading…</span>
+                      <span className={`${styles.toastIcon} ${styles.spin}`}><Icon name="progress_activity" size={20} /></span>
+                    </>
+                  ) : row.state === 'failed' ? (
+                    <>
+                      <span className={styles.toastFailed}>Failed</span>
+                      <Tooltip label="Retry upload" side="top">
+                        <button type="button" className={styles.toastRetry} aria-label={`Retry uploading ${row.name}`} disabled={!row.file} onClick={() => retry(row.key)}>
+                          <Icon name="refresh" size={20} />
+                        </button>
+                      </Tooltip>
+                    </>
+                  ) : (
+                    <span className={styles.toastIcon}><Icon name="check_circle" size={20} fill /></span>
+                  )}
+                </div>
+                ))}
+                </div>
+              )}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+    </Dialog>
   )
 }

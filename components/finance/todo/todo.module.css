@@ -20,7 +20,7 @@
   font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; border-radius: var(--om-radius-1);
   transition: color var(--motion-hover);
 }
-.title:hover { color: var(--om-color-primary-default); }
+@media (hover: hover) { .title:hover { color: var(--om-color-primary-default); } }
 .title:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .titleText { font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
 /* the WhatsApp glyph beside Remind (the calm UI build, W-584) */

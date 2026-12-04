@@ -1,7 +1,7 @@
 /* (UX audit S3) A link inside a help sentence: the house text link (REG-729), composed — at the sentence's own size, so the line wraps as it
    did. The house link sits in a cascade layer and the global `a { color: inherit }` reset does not, so on an anchor its ink is said again here. */
 .link { composes: link from '../om/text-link.module.css'; font: inherit; color: var(--om-color-primary-default); }
-.link:hover { color: var(--om-color-primary-hover); }
+@media (hover: hover) { .link:hover { color: var(--om-color-primary-hover); } }
 /* (the phone pass's call q33, Vicky 2026-12-01 — REG-7819) a link inside a help sentence takes a 44 press under a finger without moving a line:
    an inline link's padding moves no line (REG-273's exemption kept the line, not the 17 press), lifted so the sentence's words don't take it */
 @media (max-width: 767px), (hover: none) and (max-width: 1199px) {

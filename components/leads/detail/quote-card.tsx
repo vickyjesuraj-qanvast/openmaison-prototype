@@ -41,7 +41,7 @@ export function quoteStateLine(q: Pick<Quote, 'status' | 'sentAt' | 'clientSentA
   }
 }
 
-export function QuoteCard({ quote, approval, client = null, onOpenTab, onFromScratch, onFromTemplate, now }: {
+export function QuoteCard({ quote, approval, client = null, markedBy = null, onOpenTab, onFromScratch, onFromTemplate, now }: {
   /** (the calm lead Overview 2026-11-21) the page's clock — the state line's day without this year's year */
   now?: number
   quote: Quote | null
@@ -49,6 +49,8 @@ export function QuoteCard({ quote, approval, client = null, onOpenTab, onFromScr
   approval: QuoteApproval
   /** (the calm UI build) The client's first name — the state line and the visibility speak of them. */
   client?: string | null
+  /** (Round 19, DOC-32 — REG-8089) the member who marked it Confirmed or Signed by hand, by name — a quote marked that way never went to the client, so the card says who marked it, never "{client} can see it" */
+  markedBy?: string | null
   onOpenTab: () => void
   /** (the restore 2026-10-31 — R-55) the empty card's two: a blank quote at once, and the Create Quote window (a template · Upload a quote) —
    *  the calm build's one "Create a quote" went (it was From template's press) */
@@ -121,7 +123,7 @@ export function QuoteCard({ quote, approval, client = null, onOpenTab, onFromScr
                 <span className={styles.meta}>
                   <span className={styles.sub}>{quote.number}</span>
                   <span className={styles.sub}>·</span>
-                  <span className={styles.sub}>{quoteVisibilityLabel(quote.visibility, client)}</span>
+                  <span className={styles.sub} data-testid="quote-card-visibility">{quote.confirmedVia === 'marked' && !quote.clientSentAt && (quote.status === 'Signed' || quote.status === 'Confirmed') ? `Marked ${quote.status === 'Signed' ? 'signed' : 'confirmed'} by ${markedBy ?? 'the studio'}` : quoteVisibilityLabel(quote.visibility, client)}</span>
                 </span>
               </div>
             </div>
@@ -152,7 +154,7 @@ export function QuoteCard({ quote, approval, client = null, onOpenTab, onFromScr
               <Button variant="secondary" appearance="outlined" onPress={onFromScratch}>From scratch</Button>
               {/* (the pending calls build 2026-11-03 — card c02-r41, REG-4890) the outlined primary look, as Maison AI's buttons on the same page: on a
                   record page the header's next step is the page's one filled button (REG-735 kept for first-run pages; the calm build's T-03 here) */}
-              <Button variant="primary" appearance="outlined" onPress={onFromTemplate}>From template</Button>
+              <Button variant="primary" appearance="outlined" onPress={onFromTemplate}>From a template</Button>
             </>
           )}
         />

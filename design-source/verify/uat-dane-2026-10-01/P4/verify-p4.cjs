@@ -162,10 +162,20 @@ function slowNextAction(ctx, ms = 1600) {
     await inline('contract', `${BASE}/contracts/${OLIVIA_C}`); await menuRename('contract')
     await shot(page, 'g-pencil-contract', { x: 0, y: 60, width: 900, height: 140 })
     await check('contract template', `${BASE}/templates/contracts/${TPL.contracts}`); await menuRename('contract template')
-    await check('tasks template', `${BASE}/templates/tasks/${TPL.tasks}`)
+    /* (r19 2026-12-03, a deliberate change — REG-8364: the library editors take the quote template editor's frame — the name is typed in place in
+       the header, as that editor's is, with no pencil; no name row under the header) */
+    const inPlace = async (label, url) => {
+      await page.goto(url); await page.getByTestId('library-name').waitFor(); await ready(page)
+      const name = page.locator('[data-library-header] [data-testid="library-name"]')
+      ok(`g-pencil ${label}: the name is the header's, typed in place — no name row under it (r19 2026-12-03, a deliberate change)`, await name.count() === 1 && await page.getByTestId('library-meta').count() === 0)
+      await name.click(); await page.waitForTimeout(250)
+      ok(`g-pencil ${label}: a press types into it`, await name.evaluate((i) => document.activeElement === i && !i.readOnly))
+      await page.keyboard.press('Escape'); await page.waitForTimeout(250)
+    }
+    await inPlace('tasks template', `${BASE}/templates/tasks/${TPL.tasks}`)
     await shot(page, 'g-pencil-tasks-template', { x: 0, y: 60, width: 900, height: 140 })
-    await check('T&Cs template', `${BASE}/templates/terms/${TPL.terms}`)
-    await check('payments template', `${BASE}/templates/payments/${TPL.payments}`)
+    await inPlace('T&Cs template', `${BASE}/templates/terms/${TPL.terms}`)
+    await inPlace('payments template', `${BASE}/templates/payments/${TPL.payments}`)
     await page.goto(`${BASE}/contracts/${RYAN_C}`); await page.getByTestId('title-field').waitFor(); await ready(page)
     ok('g-pencil a signed contract’s title shows no pencil (it can’t change)', await page.getByTestId('title-field').evaluate((f) => getComputedStyle(f.lastElementChild).display === 'none'))
     await menuRename('a signed contract', true)

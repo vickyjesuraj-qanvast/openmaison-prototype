@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
+import { approvalTone } from '@/components/om/approval-mark'
 import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { useSheetLayout } from '@/components/om/sheet'
@@ -80,7 +81,7 @@ export function Row({ icon, iconFill, state, name, caption, meta, href, onPress,
       {meta !== undefined && meta !== null ? <span className={styles.meta}>{meta}</span> : null}
     </span>
   )
-  const lead = glyph ?? <Icon name={icon} size={20} weight={300} fill={iconFill} className={styles.icon} />
+  const lead = glyph ?? <Icon name={icon} size={20} weight={300} fill={iconFill} className={tone === 'approve' ? `${styles.icon} ${approvalTone.ink}` : styles.icon} />
   const btns = buttons.length || rowMenu ? (
     <span ref={actionsAt} className={styles.rowActions} data-row-actions="">
       {buttons.map((b) => (

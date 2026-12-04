@@ -148,6 +148,7 @@ const FAB = '[data-maison-fab]'
       f = await fab(p)
       ok(f.side === 'left' && Math.round(f.x) === 16, `390: dropped on the left half, it settles 16 in from the left edge (${Math.round(f.x)})`)
       ok(Math.abs(centre(f).y - drop.y) <= 2 && f.lifted, `390: at the height it was let go (${Math.round(centre(f).y)} for ${drop.y})`)
+      const fFloor = await floorTop(p)   // (r19 2026-12-03) the floor it was let go above
       ok(!(await sheetOpen(p)), '390: the drop is not a press — Maison AI stays closed')
       const s1 = await stored(p)
       ok(s1.phone?.side === 'left' && s1.phone.y > 0 && !s1.tablet, `390: remembered for the phone only — om.fab.place ${JSON.stringify(s1)}`)
@@ -160,7 +161,10 @@ const FAB = '[data-maison-fab]'
       ok(down.tucked && down.r <= 0, `390: scrolling down tucks it out past its left edge, not down across the page (right edge ${Math.round(down.r)})`)
       await p.evaluate(() => window.scrollBy(0, -200)); await settle(p, 900)
       const up = await fab(p)
-      ok(!up.tucked && Math.round(up.x) === 16 && Math.abs(up.y - f.y) <= 1, '390: scrolling up brings it back to its place')
+      /* (r19 2026-12-03, a deliberate change — F-4, the one bottom inset) its place is kept from its floor (`--om-inset-bottom`: the dock, or the pinned
+         quick add mid-list), so it comes back at the same height above whichever floor the list stands on now */
+      const upFloor = await floorTop(p)
+      ok(!up.tucked && Math.round(up.x) === 16 && Math.abs((upFloor - up.b) - (fFloor - f.b)) <= 1, '390: scrolling up brings it back to its place (its height above the floor) (r19 2026-12-03, a deliberate change)', JSON.stringify({ up: { x: up.x, b: up.b, floor: upFloor, tucked: up.tucked }, f: { x: f.x, b: f.b, floor: fFloor } }))
       await go(p, TASKS)
       await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)   // (the phone pass 2026-11-29, a deliberate change) where it was dropped: the list's end
       const again = await fab(p)
@@ -208,7 +212,9 @@ const FAB = '[data-maison-fab]'
       /* the card opens beside it */
       await p.locator(`${FAB} button`).tap(); await settle(p, 800)
       const card = await p.evaluate(() => { const d = document.querySelector('[role="dialog"][aria-label="Maison AI suggestions"]'); if (!d) return null; const r = d.getBoundingClientRect(); return { x: r.left, b: r.bottom, t: r.top } })
-      ok(card && Math.abs(card.x - f.x) <= 1 && (card.b <= f.y - 11 || card.t >= f.b + 11), `${tag}: Maison AI's card opens beside the button, on its side (${card && Math.round(card.x)} · the button at ${Math.round(f.x)})`)
+      /* (r19 2026-12-03, a deliberate change — REG-8033) a phone held sideways is a phone: Maison AI opens as the phone's bottom sheet there (the button keeps the tablet's place) */
+      if (tag === '844 sideways') ok(card && card.x <= 1 && card.b >= f.vh - 1, `${tag}: Maison AI opens as the phone's sheet, on the screen's foot (${card && Math.round(card.x)} · ${card && Math.round(card.b)}) (r19 2026-12-03, a deliberate change)`)
+      else ok(card && Math.abs(card.x - f.x) <= 1 && (card.b <= f.y - 11 || card.t >= f.b + 11), `${tag}: Maison AI's card opens beside the button, on its side (${card && Math.round(card.x)} · the button at ${Math.round(f.x)})`)
       if (tag === '768 upright') await shot(p, '01-768-left-card')
       await closeSheet(p)
       await c.close()
@@ -237,7 +243,8 @@ const FAB = '[data-maison-fab]'
       await p.locator(`${FAB} button`).tap(); await settle(p, 800)
       const rows = await p.locator('[role="dialog"]').filter({ has: p.getByTestId('maison-sheet') }).locator('button').allInnerTexts()
       const hi = rows.findIndex((t) => /Hide this button/.test(t)), re = rows.findIndex((t) => /Reset prototype to base/.test(t))
-      ok(hi >= 0 && re > hi, `390: the sheet's foot offers "Hide this button" before "Reset prototype to base"`)
+      /* (r19 2026-12-03, a deliberate change — REG-8197) Reset prototype to base moved to the studio menu's Demo group: the sheet's foot offers Hide this button alone */
+      ok(hi >= 0 && re < 0, `390: the sheet's foot offers "Hide this button" — Reset lives in the studio menu (r19 2026-12-03, a deliberate change)`, rows.join(' · '))
       await p.getByTestId('maison-fab-hide').tap(); await settle(p, 900)
       let f = await fab(p)
       const snack = await p.locator('[data-om-snackbar]').first().innerText().catch(() => '')
@@ -255,7 +262,8 @@ const FAB = '[data-maison-fab]'
       const mi = more.findIndex((t) => /(^|\n)Maison AI$/.test(t.trim()))
       const vi = more.findIndex((t) => /View as/.test(t))
       /* (One Settings 2026-11-28, a deliberate change) REG-7100 · 7104: Company's item reads Settings now — More holds that one row (the menu's place), never a second */
-      ok(mi >= 0 && vi === mi + 1 && more.filter((t) => /(^|\n)Settings$/.test(t.trim())).length <= 1, '390: while hidden, More carries "Maison AI" after the places, before View as', more.map((t) => t.trim().split('\n').pop()).join(' · '))
+      /* (r19 2026-12-03, a deliberate change — REG-8208) More holds places: View as is the You sheet's — Maison AI is More's last row, after the places */
+      ok(mi >= 0 && mi === more.length - 1 && vi < 0 && more.filter((t) => /(^|\n)Settings$/.test(t.trim())).length <= 1, '390: while hidden, More carries "Maison AI" after the places, last (r19 2026-12-03, a deliberate change)', more.map((t) => t.trim().split('\n').pop()).join(' · '))
       await shot(p, '02-390-more')
       await p.getByTestId('more-maison-ai').tap(); await settle(p, 900)
       ok(await sheetOpen(p), '390: More › Maison AI opens the page’s sheet')

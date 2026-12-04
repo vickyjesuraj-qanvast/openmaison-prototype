@@ -2,7 +2,7 @@
 
 import { ReadOnlyScope } from '@/components/om/read-only'
 import { ModuleHead } from '@/app/settings/module-head'
-import { FINANCE_GROUP_LABELS, FINANCE_PROFILE_POINTER, financeModuleHelp } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too · (the calm UI build 2026-10-27) the groups' names
+import { FINANCE_GROUP_LABELS, financeModuleHelp } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too · (the calm UI build 2026-10-27) the groups' names
 import { moduleLinks } from '@/lib/settings/modules'
 import type { CostRules } from '@/lib/finance/rules'
 import { CostSettings } from './cost-settings'
@@ -62,8 +62,7 @@ export function FinanceSettings({ costs, books, money, numbers, studio, canManag
         {/* (the restore 2026-10-31, R-286 · R-293) the head's Kept in Company doors and the line under it, back — the calm build's Related line went */}
         <ModuleHead id="settings-finance-title" title="Finance" help={financeModuleHelp(studio)} readOnly={readOnly}
                     links={moduleLinks('finance', from).filter((l) => linksOpen(l.href))} />   {/* (REG-1360) Finance is a Company section — its records are kept in Company · (simplify S-15) Profile and Payment schedules join them */}
-        {/* what the two new links hold, said once (the links above open them) */}
-        <span className={s.settingHelp} data-testid="finance-profile-pointer">{FINANCE_PROFILE_POINTER}</span>
+        {/* (round 19, ST-17 — REG-8360) what Profile and Payment schedules hold is each door's hover words now (lib/settings/modules.ts `tip`) — the fourth line of preamble is gone */}
       </div>
       <ReadOnlyScope readOnly={readOnly}>
         {numbers ? <DocumentNumbersSetting data={numbers} canManage={canManage} /> : null}

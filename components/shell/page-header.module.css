@@ -26,7 +26,8 @@
   box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant);   /* the 1px INSIDE bottom stroke, as page-header-l2.module.css */
 }
 /* (REG-331) Level-1 joins the stroke only while the page is scrolled under the header — at the top, or on a page that fits, the hairline alone. */
-.header[data-scrolled]::after { box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant), var(--om-elevation-level-1); }
+:global(html[data-scroll-edges]:not([data-at-start])) .header[data-owns-shadow]::after {   /* (round 19, F-1) the page writes where it stands on <html> (scroll-edges.ts) — no per-header scroll state */
+  box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant), var(--om-elevation-level-1); }
 .header::after { transition: box-shadow var(--motion-toggle); }
 .title {
   flex: 1;
@@ -81,4 +82,13 @@
     width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: -4px; padding: 0 0 0 8px; gap: 20px; justify-content: flex-start; overflow: hidden;
     border: 4px solid transparent; background-clip: padding-box; border-radius: var(--om-radius-2);
   }
+}
+
+/* (round 19, lane M — ST-21) A phone held sideways pins only the tab strip (the standing rule): the page header scrolls away, so the first row of the
+   work is on the screen on arrival — the header was 76 of 390 pinned over the strip's 48. It keeps its plate as its own background and stroke (the
+   REG-373 recipe: no stacking context, so no plates behind it); the strips that followed it at 8 + 68 take 0 in their own sheets (company-shell,
+   qanvast-leads, hangouts, the timeline's ruler). */
+@media screen and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .header.header { position: relative; top: auto; z-index: auto; background: var(--om-color-surface-default); box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
+  .header.header::before, .header.header::after { display: none; }
 }

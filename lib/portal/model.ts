@@ -154,9 +154,11 @@ export const portalTabHref = (slug: string, t: PortalTab) => portalPath(slug, t.
 /** (REG-1050, the consistency walk) The phone's bar is the studio's own dock (MobileChrome, REG-298/300): four tabs and More — Home ·
     Schedule · Updates · Payments in the bar, the rest (Choices · Designs · Files) in More's sheet. A section that is off leaves either list; More
     goes when nothing is left in it. At a desk the header keeps every tab (the restore 2026-10-31, R-159: the calm build's desk More ▾ went). */
-export const PORTAL_BAR_KEYS: readonly string[] = ['home', 'schedule', 'updates', 'money']
+/** (Round 19, PRJ-27 · M7 — revisits REG-1050) Messages takes Updates' slot: the client's one conversation is on the bar, in the bar's own order;
+    Updates moves to More and keeps its dot (the bar's More wears it while an update waits). */
+export const PORTAL_BAR_KEYS: readonly string[] = ['home', 'schedule', 'messages', 'money']
 export const portalBar = <T extends PortalTab>(tabs: readonly T[]) => ({
-  bar: tabs.filter((t) => PORTAL_BAR_KEYS.includes(t.key)),
+  bar: PORTAL_BAR_KEYS.flatMap((k) => tabs.filter((t) => t.key === k)),
   more: tabs.filter((t) => !PORTAL_BAR_KEYS.includes(t.key)),
 })
 

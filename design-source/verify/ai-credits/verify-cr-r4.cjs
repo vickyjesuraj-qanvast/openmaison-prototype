@@ -50,7 +50,8 @@ const fmt = (n) => n.toLocaleString('en-SG')
   ok(/Runs out|Lasts past/.test(await page.getByTestId('tile-pace').innerText()), 'At this pace: a date')
   /* (the restore 2026-10-31, a deliberate change) R-314 · R-315: By member lists every active member again, with no fold, and its Status column always stands */
   ok((await page.getByTestId('usage-members-more').count()) === 0, 'By member: no fold — every member is a row')
-  ok(/status/i.test(await page.getByTestId('usage-members').locator('[role="row"]').first().innerText()), 'By member: the Status column stands')   /* the head is set in capitals — innerText reads them */
+  /* (r19 2026-12-03, a deliberate change — REG-8355, ST-16) a column of "—" earns no room: Status joins once a member is asked, at or near a limit — none is in the base */
+  ok(!/status/i.test(await page.getByTestId('usage-members').locator('[role="row"]').first().innerText()), 'By member: the Status column rests while no member has a state (r19 2026-12-03, a deliberate change)')   /* the head is set in capitals — innerText reads them */
   const members = page.getByTestId('usage-members').locator('[role="row"]')
   const active = Number(q(`SELECT count(*) FROM members WHERE is_active = 1`))
   ok((await members.count()) - 1 >= active, `By member lists every active member (${(await members.count()) - 1})`)

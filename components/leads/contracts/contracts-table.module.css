@@ -62,7 +62,7 @@
    "hover state is inconsistent compared to lead listing where there is underline and highlight on the names and font emphasis"):
    14 bold at rest, primary + underline on row hover, a button that opens the record. */
 .title { font: var(--om-type-heading-h5); color: var(--om-color-on-surface-default); min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; border-radius: var(--om-radius-1); text-decoration: none; text-underline-offset: 2px; text-decoration-thickness: 1px; transition: color var(--motion-hover); }
-.row:hover .title, .title:hover { color: var(--om-color-primary-default); text-decoration: underline; }
+@media (hover: hover) { .row:hover .title, .title:hover { color: var(--om-color-primary-default); text-decoration: underline; } }
 .title:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 /* Signed Copy: the file name 14/Regular ink, truncated to the 142 column. */
 .oneLine { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -122,7 +122,7 @@
 
 /* (Contracts on the move, C4 — P-08 · A-04 · A-05; the Quotes table's rule, K4 — P-11) 768–1024 on a touch pointer the row's ⋮ is a FROZEN
    cell at the right: the trail track (48, ACTIONS_TRAIL.kebab) holds it, the head draws its empty cell over it, both carry the row's fill and
-   a 1px left rule, and the mirrored frozen shadow while columns still hide under them (`data-at-end` off). View is dropped — the title opens,
+   a 1px left rule, and the mirrored frozen shadow while columns still hide under them (`data-at-end-x` off). View is dropped — the title opens,
    and so does the menu's first row. 12 inside every cell (the mock's 24 right is a desk's measure): with the tracks in contracts-table.tsx,
    Title · Lead · Status · Sent stand on a 768 frame's first screen. A status cell never lets its words run under the Sent: it clips (every
    status fits its 196 anyway). The desk keeps the mock's parked pair (REG-430 · REG-733). */
@@ -142,7 +142,7 @@
   .actionsInner > .float:first-child { display: none; }   /* View is dropped: the title opens */
   .float { box-shadow: none; background: transparent; }
   .actions button[class*='icon-button'] { border-color: transparent; }   /* (REG-389) a bare glyph in a column that always shows it — not a stack of outlined squares */
-  .card[data-overflow]:not([data-at-end]) .hActions, .card[data-overflow]:not([data-at-end]) .actions { box-shadow: var(--om-shadow-frozen-column-mirrored); }
+  .card[data-overflows-x]:not([data-at-end-x]) .hActions, .card[data-overflows-x]:not([data-at-end-x]) .actions { box-shadow: var(--om-shadow-frozen-column-mirrored); }
   /* (A-08 · P-13) the since line under the status reads 14, as every secondary line on the move */
   .waiting.waiting { font: var(--om-type-body-m); white-space: normal; }
 }
@@ -185,8 +185,9 @@
     border-radius: var(--om-radius-2);
     cursor: pointer;
   }
-  .row:hover { background: var(--om-color-surface-default); }   /* a finger has no hover; the fill only muddied the card */
-  .row[data-selected], .row[data-selected]:hover { background: var(--om-color-primary-variant); border-color: var(--om-color-primary-default); }   /* (P-07) a held card — the Quotes card's */
+  @media (hover: hover) { .row:hover { background: var(--om-color-surface-default); } }   /* a finger has no hover; the fill only muddied the card */
+  .row[data-selected] { background: var(--om-color-primary-variant); border-color: var(--om-color-primary-default); }
+  @media (hover: hover) { .row[data-selected]:hover { background: var(--om-color-primary-variant); border-color: var(--om-color-primary-default); } }   /* (P-07) a held card — the Quotes card's */
   .row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }   /* a hold selects; it never raises the system's copy bubble */
   .cell { padding: 0; border-top: 0; border-right: 0; min-width: 0; min-height: 0; }
   .cell.colTitle { grid-column: 1 !important; grid-row: 1 !important; padding: 0; }
@@ -219,7 +220,7 @@
 
 /* (REG-534) The Lead link (Tools › Contracts) — the quotes list's client link. */
 .leadLink { font: var(--om-type-body-m); color: var(--om-color-primary-default); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: var(--om-radius-1); }
-.leadLink:hover { color: var(--om-color-on-primary-variant); text-decoration: underline; }
+@media (hover: hover) { .leadLink:hover { color: var(--om-color-on-primary-variant); text-decoration: underline; } }
 .leadLink:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 /* (UX audit C5) Under a status out for signature, whether the client opened it and how long it has waited — "Not opened in 3d" in the
    table's 128 column, beside the Sent date — the Sent cell’s second-line type (body-s grey). On a touch pointer the status
@@ -228,7 +229,7 @@
 .waiting { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 .waiting[data-form='full'] { display: none; }
 .waiting[data-expired] { color: var(--om-color-tertiary-red-default); }   /* (pending modules S03) late, and ours to fix — the only red in the row */
-.copyLink { composes: link from '../../om/text-link.module.css'; font: var(--om-type-body-m); display: block; max-width: 100%; text-align: left; }   /* (pending modules S03) the signed copy opens */
+.copyLink { composes: link from '../../om/text-link.module.css'; font: var(--om-type-body-m); display: inline-flex; align-items: center; gap: var(--om-spacing-1); max-width: 100%; text-align: left; }   /* (pending modules S03) the signed copy opens */
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   .cell.colStatus[data-sub] { padding-block: 0; }
   .statusStack { gap: 0; }

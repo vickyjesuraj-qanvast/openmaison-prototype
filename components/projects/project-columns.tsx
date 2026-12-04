@@ -10,7 +10,7 @@ import type { StatementSpec } from '@/lib/leads/export'
 import { IconButton } from '@/components/om/icon-button'
 import { useMediaQuery } from '@/lib/breakpoint'
 const NO_HOVER = '(hover: none)'   // (REG-6341) the Leads listing's own query (components/leads/table.tsx): the person-plus's ink
-import { displayDate, displayDateNear, displayDateTime, displayDayNear, moneyCard, relativeTime, daysSince } from '@/lib/format'
+import { displayDate, displayDateNear, displayDateTime, moneyCard, relativeTime, daysSince } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { holdSummary } from '@/lib/projects/hold'   // (gaps build, package A — M-01)
 import { marginCell } from '@/lib/finance/profit'   // (gaps build F2)
@@ -59,7 +59,7 @@ export function StageTag({ stage, hold, now }: { stage: ProjectRow['stage']; /**
 /** (gaps build, package A — M-01) The row's words for a hold — the Leads listing's "On hold till: …" (REG-329's place: the row's second line).
     (parity P-14, B-11) Its words to the letter: the colon and the day ("On hold till: Sat, 24 Oct ’26", Dane UAT 5.13). */
 /* (the consistency round 2026-11-25 — R1, REG-6350) the day without its comma or this year's year: "On hold till: Sun 27 Dec" (the Leads row's "Till Fri 11 Dec") */
-export const holdWords = (hold: NonNullable<ProjectRow['hold']>, now: number) => (hold.until ? `On hold till: ${displayDayNear(new Date(hold.until), now)}` : 'On hold')
+export const holdWords = (hold: NonNullable<ProjectRow['hold']>, now: number) => (hold.until ? `On hold till ${displayDateNear(new Date(hold.until), now)}` : 'On hold')
 
 /**
  * (parity P-17, B-05 · REG-290) The project's people are its lead's members, and the cell is the Leads listing's Members cell

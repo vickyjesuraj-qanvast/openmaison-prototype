@@ -7,7 +7,7 @@
  */
 
 /* the page under the L1 header: 24 in, the bar · the categories · the cards 24 apart (16 between the bar and the categories) */
-.content { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); padding-bottom: var(--fab-clearance); min-width: 0; }
+.content { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); min-width: 0; }
 .filters { display: flex; flex-direction: column; gap: var(--om-spacing-4); min-width: 0; }
 .bar { composes: bar from '../om/tab-toolbar.module.css'; }
 .views { flex: 1; min-width: 0; display: flex; align-items: center; }
@@ -99,7 +99,7 @@
 .eyebrowLink { composes: link from '../om/text-link.module.css'; font: var(--om-type-body-s); }
 
 @media (max-width: 767px) {
-  .content { padding: var(--om-spacing-4); gap: var(--om-spacing-4); padding-bottom: var(--fab-clearance); }
+  .content { padding: var(--om-spacing-4); gap: var(--om-spacing-4); }
   .banner { flex-basis: 88%; height: 112px; }
   .bannerTrack { gap: var(--om-spacing-3); scroll-padding-left: 0; }
   .bannerText { padding: var(--om-spacing-4); }

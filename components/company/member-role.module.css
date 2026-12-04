@@ -7,7 +7,7 @@
   border: 0; border-radius: var(--om-radius-1); background: none; cursor: pointer;
   font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary);
 }
-.fold:hover { background: color-mix(in srgb, var(--om-color-on-surface-default) 6%, transparent); }
+@media (hover: hover) { .fold:hover { background: color-mix(in srgb, var(--om-color-on-surface-default) 6%, transparent); } }
 .fold:focus-visible { outline: 2px solid var(--om-color-primary-default); outline-offset: 2px; }
 .count { text-transform: none; font: var(--om-type-body-s); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-1) var(--om-spacing-3); min-height: 44px; padding-inline-start: var(--om-spacing-1); }

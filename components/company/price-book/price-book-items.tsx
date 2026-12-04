@@ -7,6 +7,7 @@ import { useRun } from '@/components/leads/tasks/use-run'
 import { useSnackbar } from '@/components/om/snackbar'
 import { Icon } from '@/components/om/icon'
 import { MetaChip } from '@/components/om/meta-chip'
+import { ApprovalMark } from '@/components/om/approval-mark'   // (Round 19, ASK-C — REG-8079)
 import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { money2 } from '@/lib/quotes/math'
 import { BOOK_RULE, PERSONAL_SHORT, isPersonal, itemChangeBlock } from '@/lib/company/price-book-rules'
@@ -222,7 +223,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
       filters={[...(imported && imported.size ? [{ key: 'imported', label: 'Just imported', test: (t: Row) => imported.has(t.id), attention: (n: number) => `${n} just imported`, icon: 'upload_file' }] : []), ...(proposedCount ? [{ key: 'proposed', label: 'Waiting for approval', test: (t: Row) => t.status === 'proposed', attention: (n: number) => `${n} ${n === 1 ? 'approval' : 'approvals'}` }] : []), ...(personalCount ? [{ key: 'personal', label: 'Personal', test: (t: Row) => isPersonal(t) }] : []), ...kindsPresent.map((k) => ({ key: k, label: ITEM_KIND_LABEL[k], test: (t: Row) => t.status !== 'proposed' && !isPersonal(t) && kindOf(t) === k }))]}   /* (row 551) a personal item counts once, under Personal — the kinds still add up to All */
       focusFilter={focus} defaultView="list"   /* (UX audit S8) a member who never picked a view gets the list — the listing's table model */
       filterLabel="Type"   /* (the calm UI build 2026-10-27, W-536) the quote’s Items table calls the field Type. (REG-666) a proposal counts once — under Proposed, the to-do — so the kinds add up to All */
-      chips={(t) => (t.status === 'proposed' ? <MetaChip color="yellow">Waiting for approval</MetaChip> : isPersonal(t) ? <MetaChip>Personal</MetaChip> : null)}   /* (row 551) */
+      chips={(t) => (t.status === 'proposed' ? <ApprovalMark who={runsBook ? 'you' : null} /> :   /* (Round 19, ASK-C — REG-8079) the house mark, filled for whoever approves it */ isPersonal(t) ? <MetaChip>Personal</MetaChip> : null)}   /* (row 551) */
       listChips={() => null}   /* (REG-820) the list says it in its Status column — the chip in the name cell cut "Skirting, PVC 80 mm" to "Skirting, PVC 8…" (the restore 2026-10-31, R-236: the column is a default again, so the name cell's chip left) */
       byColumn openLabel={(t) => (block(t) ? 'Open' : 'Edit')} mayChange={block} duplicateBlock={(t) => (isPersonal(t) ? block(t) : runsBook ? null : BOOK_RULE)}   /* (row 551) a personal item's maker copies it */
       restoreBlock={block} purgeBlock={runsBook ? null : BOOK_RULE}
@@ -245,7 +246,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
         /* (REG-820) Status, as Templates › Quotes lists it (the status word and its note): 1.0's words — an item is Approved unless it waits */
         /* (the restore 2026-10-31, R-236) a default column again, with the proposer's name, as before the calm build */
         { key: 'status', label: 'Status', track: '176px' /* (Cut 9 2026-11-07, f1 — REG-5377) "Waiting for approval" whole: 16 · 133 · 24 (150 cut it to "Waiting for app…") */, sortable: (t) => (t.status === 'proposed' ? 0 : isPersonal(t) ? 1 : 2),
-          cell: (t) => <span className={table.status}><span className={table.statusWord} data-tone={t.status === 'proposed' ? 'await' : undefined}>{t.status === 'proposed' ? 'Waiting for approval' : isPersonal(t) ? 'Personal' : 'Approved'}</span>{t.status === 'proposed' && t.proposer ? <span className={table.statusNote}>by {t.proposer}</span> : isPersonal(t) ? <span className={table.statusNote}>Only you</span> : null}</span> },   /* (UAT round 2026-11-01, row 551) */
+          cell: (t) => <span className={table.status}>{t.status === 'proposed' ? <ApprovalMark who={runsBook ? 'you' : null} /> : <span className={table.statusWord}>{isPersonal(t) ? 'Personal' : 'Approved'}</span>}   {/* (Round 19, ASK-C — REG-8079 · DOC-26) the outlined Tag in the waiting tone, never purple link text */}{t.status === 'proposed' && t.proposer ? <span className={table.statusNote}>by {t.proposer}</span> : isPersonal(t) ? <span className={table.statusNote}>Only you</span> : null}</span> },   /* (UAT round 2026-11-01, row 551) */
         /* (Vicky's fixes 2026-11-26, F1 — "fewer default columns so they fit 1440") at a desk the list opens on Item · Status · Unit · (Cost · Markup) ·
            Unit price · Trade · Sub-category so a 1314 frame at 1440 holds them and the ⋮'s band with no sideways scroll (it ran 766 past); Type, Vendor,
            Used by, Updated and Updated by rest in Column settings (`deskHidden`, `deskRest`), one press away. A phone's cards and a touch tablet's set are

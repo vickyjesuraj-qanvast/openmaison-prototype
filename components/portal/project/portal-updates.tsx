@@ -6,7 +6,7 @@ import { TextField } from '@/components/om/text-field'
 import { Icon } from '@/components/om/icon'
 import { PhotoCompare } from '@/components/projects/updates/photo-compare'
 import { filterByQuery } from '@/lib/search'
-import { money2 } from '@/lib/quotes/math'
+import { moneyCard } from '@/lib/format'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { ClientUpdateCard } from '@/components/projects/updates/client-card'
 import { portalPath } from '@/lib/portal/model'
@@ -77,7 +77,7 @@ export function PortalUpdatesView({ data, homes }: { data: PortalData; homes: Po
                                     {u.invoice ? (
                                       <a className={styles.updateInvoice} href={`${portalPath(data.slug, 'money')}?open=${encodeURIComponent(u.invoice.id)}`} data-state={u.invoice.state} data-testid="portal-update-invoice">
                                         <Icon name="receipt_long" size={16} weight={300} />
-                                        {`Invoice ${u.invoice.number} · ${u.invoice.name} · ${money2(u.invoice.amountMinor)} · ${u.invoice.state === 'paid' ? 'Paid' : u.invoice.state === 'to_confirm' ? 'Paid · being confirmed' : 'Due'}`}
+                                        {`Invoice ${u.invoice.number} · ${u.invoice.name} · ${moneyCard(u.invoice.amountMinor)} · ${u.invoice.state === 'paid' ? 'Paid' : u.invoice.state === 'to_confirm' ? 'Paid · being confirmed' : 'Due'}`}
                                       </a>
                                     ) : null}
                                     {u.milestone && asks.includes(u.milestone.id)

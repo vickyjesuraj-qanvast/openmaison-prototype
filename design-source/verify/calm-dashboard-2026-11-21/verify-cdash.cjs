@@ -99,8 +99,9 @@ const slotBox = async (p, k) => p.locator(`${PAGE} [data-slot="${k}"]`).bounding
         return { grey, ink, purple, rows: rows.map((r) => { const g = r.querySelector('[data-tone-row] [aria-hidden] , [aria-hidden][data-tone]') ?? r.querySelector('[data-tone]'); const v = r.querySelector('[data-row-actions] button'); return { tone: g?.getAttribute('data-tone'), bg: g ? getComputedStyle(g).backgroundColor : null, fg: g ? getComputedStyle(g).color : null, verb: v ? getComputedStyle(v).color : null } }) }
       }, PAGE)
       ok(tiles.rows.length > 0, `Needs your attention draws rows (${tiles.rows.length})`)
-      const calm = tiles.rows.filter((r) => r.tone !== 'late')
-      ok(calm.length > 0 && calm.every((r) => r.bg === tiles.grey && r.fg === tiles.ink), 'every row’s glyph tile: the surface-variant grey with the secondary ink', calm.slice(0, 3))
+      /* (r19 2026-12-03, a deliberate change — REG-8191) an approval's tile wears the approval tone's disc (the yellow), never the grey */
+      const calm = tiles.rows.filter((r) => r.tone !== 'late' && r.tone !== 'ok'), oks = tiles.rows.filter((r) => r.tone === 'ok')
+      ok(calm.length + oks.length > 0 && calm.every((r) => r.bg === tiles.grey && r.fg === tiles.ink) && oks.every((r) => r.bg !== tiles.grey),   /* the band may fill the card's first rows: the approvals alone then */ 'every row’s glyph tile: the surface-variant grey with the secondary ink — an approval’s the approval disc (r19 2026-12-03, a deliberate change)', [...calm.slice(0, 2), ...oks.slice(0, 1)])
       ok(tiles.rows.filter((r) => r.tone === 'late').every((r) => r.bg !== tiles.grey), 'a late row’s tile stays red (S-05)')
       ok(tiles.rows.filter((r) => r.verb).every((r) => r.verb === tiles.purple), 'each row’s one verb stays purple')
       ok((await filledPrimaries(p)).length === 0, 'at rest no filled primary on the page', await filledPrimaries(p))

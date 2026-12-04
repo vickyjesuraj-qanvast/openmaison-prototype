@@ -27,8 +27,8 @@
 .go { composes: stepGo from '../portal.module.css'; }
 .goOutline { composes: stepGo from '../portal.module.css'; background: var(--om-color-surface-default); color: var(--brand); box-shadow: inset 0 0 0 var(--om-border-1) var(--brand); }
 .go:disabled, .goOutline:disabled { cursor: default; filter: none; opacity: 0.6; }
-.goOutline:hover { filter: none; background: var(--om-color-primary-variant); }
-.goOutline:disabled:hover { background: var(--om-color-surface-default); }
+@media (hover: hover) { .goOutline:hover { filter: none; background: var(--om-color-primary-variant); } }
+@media (hover: hover) { .goOutline:disabled:hover { background: var(--om-color-surface-default); } }
 /* (fix-F, F-40) board 2: both answers on one line at 390 — 14/500, no side padding */
 .confirmActions .go, .confirmActions .goOutline { font: var(--om-type-subtitle-m); white-space: nowrap; }
 .wasDates { color: var(--om-color-on-surface-secondary); }
@@ -71,7 +71,7 @@
 .momentDot { flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; color: var(--om-color-on-surface-secondary); }
 .momentName { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
 .momentName a { color: inherit; }
-.momentName a:hover { text-decoration: underline; }
+@media (hover: hover) { .momentName a:hover { text-decoration: underline; } }
 .stagesNone { padding: var(--om-spacing-4); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 /* (parity map, CP-062) the chips' rail takes the column's width and scrolls inside it: on a phone `.split` is a WRAPPING column, whose line is
    as wide as its widest item — the chips' natural width would widen every stage card and the page (530 at 390) */
@@ -176,7 +176,7 @@
 .stagePay[data-state='paid'] { color: var(--om-color-tertiary-green-default); }
 .stagePay[data-state='due'] { color: var(--om-color-on-tertiary-yellow-variant); }
 .stagePay a { color: inherit; }
-.stagePay a:hover { text-decoration: underline; }
+@media (hover: hover) { .stagePay a:hover { text-decoration: underline; } }
 /* (responsive audit 2026-10-23, W3-07) a stage's payment line opens its invoice — under a finger its press reaches 15 above and below the
    line (the portal's text links' rule, portal.module.css), the line itself unmoved */
 @media (hover: none) and (max-width: 1024px) { .stagePay a { padding-block: 15px; margin-block: -15px; } }
@@ -184,6 +184,11 @@
 /* (gaps build D, item 10) the Updates search past three (the column's width), and the invoice chip under an update tied to an invoiced stage */
 .feedSearch { width: 100%; max-width: 760px; }
 .updateInvoice { display: inline-flex; align-items: center; gap: var(--om-spacing-2); align-self: flex-start; min-height: 32px; padding: 0 var(--om-spacing-3); border-radius: var(--om-radius-1); background: var(--om-color-surface-bg); font: var(--om-type-body-s); color: var(--om-color-on-surface-default); text-decoration: none; overflow-wrap: anywhere; }
-.updateInvoice:hover { text-decoration: underline; }
+@media (hover: hover) { .updateInvoice:hover { text-decoration: underline; } }
 .updateInvoice[data-state='paid'] { color: var(--om-color-tertiary-green-default); }
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) { .updateInvoice { min-height: 44px; } }
+
+/* (round 19, PRJ-25) the schedule's invoice links under a finger are 44 targets (the moment's name, the stage's payment line) */
+@media (hover: none) and (max-width: 1024px) {
+  .momentName a, .stagePay a { display: inline-flex; align-items: center; min-height: 44px; }
+}

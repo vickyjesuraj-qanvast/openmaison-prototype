@@ -3,8 +3,8 @@
  * only the gaps between them (the dialogs' body column is the house dialog's 24 gap).
  */
 .tab { display: flex; flex-direction: column; gap: var(--om-spacing-6); min-width: 0; flex: 1; }   /* the house tab's 24 between the toolbar and the table (lead-tasks · lead-contracts) */
-.tab[data-studio] { padding: var(--om-spacing-6); padding-bottom: var(--fab-clearance); }   /* Tools › Meeting Copilot: the listing's content frame (app/leads/leads.module.css .content) */
-@media (max-width: 767px) { .tab[data-studio] { padding: var(--om-spacing-4); padding-bottom: var(--fab-clearance); } }
+.tab[data-studio] { padding: var(--om-spacing-6); }   /* Tools › Meeting Copilot: the listing's content frame (app/leads/leads.module.css .content) */
+@media (max-width: 767px) { .tab[data-studio] { padding: var(--om-spacing-4); } }
 .form { display: flex; flex-direction: column; gap: var(--om-spacing-5); }
 .group { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
 .groupLabel { font: var(--om-type-subtitle-s); color: var(--om-color-on-surface-default); }

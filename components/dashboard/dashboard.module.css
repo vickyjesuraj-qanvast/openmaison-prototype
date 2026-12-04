@@ -73,7 +73,7 @@
    dock, the house FAB clearance */
 @media (max-width: 767px) {
   .page.page { --dash-card-pad: var(--om-spacing-4); }
-  .content { padding: var(--om-spacing-5) var(--om-spacing-4); padding-bottom: var(--fab-clearance); }
+  .content { padding: var(--om-spacing-5) var(--om-spacing-4); }
   .content > .slot[data-slot='pulse'] { order: 4; }
 }
 
@@ -108,7 +108,7 @@
 .slot[data-lifted] { opacity: 0.35; }
 .slot[data-held] { border-radius: var(--om-radius-2); box-shadow: var(--om-elevation-level-3); outline: var(--om-border-2) solid var(--om-color-primary-default); }
 /* the clone that follows the pointer (fixed to the window, appended to the page so it keeps the page's measures) — the boards' lift */
-.lift { position: fixed; z-index: 60; margin: 0; pointer-events: none; border-radius: var(--om-radius-2); box-shadow: var(--om-elevation-level-3); transform-origin: top left; will-change: transform; }
+.lift { position: fixed; z-index: var(--om-z-rail); margin: 0; pointer-events: none; border-radius: var(--om-radius-2); box-shadow: var(--om-elevation-level-3); transform-origin: top left; will-change: transform; }
 /* while arranging, both columns stand where there are two (a desk, a tablet held sideways — an empty one is where a card may go); one column
    keeps its columns dissolved */
 @media (min-width: 1025px), (min-width: 768px) and (orientation: landscape) and (min-height: 501px) {
@@ -205,3 +205,9 @@
 .needsVerb { display: inline-flex; align-items: center; height: 36px; padding-inline: var(--om-spacing-2); }
 .needsVerbWords { font: var(--om-type-subheading-m); }
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) { .needsVerb { height: 44px; } }
+
+/* (Round 19 — the audit's SH-16, REG-8209) "Cards on your page" ⋮ (36) takes a 44 touch box under a finger, by the house `::before` target */
+@media (hover: none) {
+  .dashMenu button { position: relative; }
+  .dashMenu button::before { content: ''; position: absolute; inset: -4px; }
+}

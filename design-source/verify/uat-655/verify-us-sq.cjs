@@ -107,7 +107,7 @@ const folded = (list, k) => list?.find?.((s) => s.key === k)?.collapsed
     await step('2 · General info’s folded line says what it holds', async () => {
       const r = sql(`select l.name, coalesce(q.client2_name, ''), coalesce(q.site_address, ''), coalesce(m.name, ''), q.valid_until, coalesce(t.name, '') from quotes q join leads l on l.id = q.lead_id left join members m on m.id = q.prepared_by left join quote_templates t on t.id = q.template_id where q.id = '${Q8}'`).split('|')
       const d = new Date(Number(r[4]) * 1000)
-      const want = [[r[0], r[1]].filter(Boolean).join(' & '), r[2], r[3] && `Prepared by ${r[3]}`, r[4] && `Valid until ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`, `Prints with ${r[5] || 'the studio default'}`].filter(Boolean).join(' · ')
+      const want = [[r[0], r[1]].filter(Boolean).join(' & '), r[2], r[3] && `Prepared by ${r[3]}`, r[4] && `Valid until ${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() === Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Singapore', year: 'numeric' }).format(new Date())) ? '' : ' ' + d.getFullYear()}`   /* (r19 2026-12-03, a deliberate change — REG-8093: this year's date drops its year) */, `Prints with ${r[5] || 'the studio default'}`].filter(Boolean).join(' · ')
       await open(desk, Q8)
       const note = desk.locator('[data-testid="section-general-note"]')
       ok((await note.innerText()).trim() === want, 'the line, from the records', `${await note.innerText()} ≠ ${want}`)

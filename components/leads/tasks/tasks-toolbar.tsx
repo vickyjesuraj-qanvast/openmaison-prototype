@@ -9,11 +9,12 @@ import { Dropdown, DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } fr
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { ScopePill } from '@/components/om/scope-pill'
+import { NeedsStrip, type NeedPill } from '@/components/leads/needs-strip'
 import { SegmentedIconToggle } from '@/components/om/segmented'
 import { Tooltip } from '@/components/om/tooltip'
 import { ToolbarSearch } from '@/components/om/toolbar-search'
 import { useSheetLayout } from '@/components/om/sheet'
-import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
+import { useMediaQuery } from '@/lib/breakpoint'
 import { TASK_SCOPE_LABEL, TASK_SCOPES_IN_PILL, TASK_SOURCE_IN, TASK_SOURCE_LABEL, type TaskScope, type TaskSource } from '@/lib/leads/task-filters'
 import { TASK_GROUP_BY_LABEL, groupedWords, type TaskGroupBy } from '@/lib/leads/task-groups'
 import type { TodoView } from '@/lib/leads/todo-prefs'
@@ -36,11 +37,16 @@ export type TasksToolbarProps = {
   /** The rail's Tasks page (REG-466): the scope chip in place of the "All Tasks" title, and a search placeholder that names the lead.
       (To-dos round 2, D5) `default` — the member's own default (a Designer's My to-dos, everyone else's All): the pill's applied dot shows
       only off it (REG-5658: no "View all" beside it). */
-  scope?: { value: TaskScope; onChange: (s: TaskScope) => void; count: number; default?: TaskScope }
+  scope?: { value: TaskScope; onChange: (s: TaskScope) => void; count: number; default?: TaskScope
+    /** (round 19 · LD-30) Open to-dos · All to-dos — the scope All's two readings, by the studio's `listsOpenOn` (its `default` first in the menu). */
+    whole?: { value: 'open' | 'all'; default: 'open' | 'all'; onChange: (w: 'open' | 'all') => void } }
   /** (UX audit 2026-09-30, T5 · T4) The rail page's to-do chips after the scope pill — "Overdue · 3" · "Due today · 2" · "Unassigned · 5": the
       house ScopePill's attention tone (REG-666), shown only while something waits; a press narrows the list to it, a second press lets go.
       (To-dos round 2, D6) The caller steps them aside while the list is grouped by due date — the heads carry their counts — unless one is on. */
   todos?: { key: string; label: string; short: string; icon: string; selected: boolean; onClick: () => void }[]
+  /** (round 19 · LD-M1, LD-06) "Approvals · n" — Owners' and Admins' decisions that wait, first in the "needs me" strip, wearing the approval mark's tone;
+      it opens what it opened (the Dashboard's Needs your OK, with the way back). Shown only while n > 0; replaces the lavender sentence. */
+  approvals?: { count: number; onOpen: () => void }
   searchPlaceholder?: string
   /** Column settings (REG-454) — omitted on a phone, where the cards place every cell themselves, and on the Kanban (no columns to set). */
   onColumns?: () => void
@@ -78,7 +84,7 @@ export type TasksToolbarProps = {
  */
 export function AddTaskButton({ onAdd, header = false }: { onAdd: (kind: 'new' | 'template') => void; header?: boolean }) {
   const [open, setOpen] = useState(false)
-  const sheet = useSheetLayout()
+  const sheet = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the one-row toolbar is a ≤767 stylesheet; held sideways the tablet's toolbar has the width
   const T = wordsFor('todo')
   const offer = useUsualTodos()
   const usual = offer?.offered ? offer.usual : null
@@ -140,7 +146,7 @@ export function TasksMoreButton({ onMenu, deleteAll = true, templates = true, gr
       group under "Group by" (moved, not removed): the pill had a row of its own there, a second row of chrome over the list. */
   group?: TasksToolbarProps['group'] }) {
   const [open, setOpen] = useState(false)
-  const sheet = useSheetLayout()
+  const sheet = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the one-row toolbar is a ≤767 stylesheet; held sideways the tablet's toolbar has the width
   const pick = (fn: () => void) => () => { setOpen(false); fn() }
   const grouping = sheet && group ? group : null
   return (
@@ -194,13 +200,11 @@ function GroupPill({ group }: { group: NonNullable<TasksToolbarProps['group']> }
  * on a tab the "Grouped by …" pill stands first in the left, where "All to-dos" stood (the heading stays for a screen reader, and on a phone,
  * where the pill takes a line of its own).
  */
-export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filterCount, onMenu, scope, todos, searchPlaceholder, inHeader = false, bare = false, views, group, view, templates = true, source }: TasksToolbarProps) {
+export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filterCount, onMenu, scope, todos, approvals, searchPlaceholder, inHeader = false, bare = false, views, group, view, templates = true, source }: TasksToolbarProps) {
   const [scopeOpen, setScopeOpen] = useState(false)
-  const sheet = useSheetLayout()
+  const sheet = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the one-row toolbar is a ≤767 stylesheet; held sideways the tablet's toolbar has the width
   /* (Dane's Tasks review, 2026-10-27) a finger can't hover a chip to read its tooltip: on a phone and a touch tablet the to-do chips say their
      words ("Overdue · 9") and sit in one row that swipes sideways when they don't all fit */
-  const touchTablet = useMediaQuery(TOUCH_TABLET)
-  const spelled = sheet || touchTablet
   const pick = (fn: () => void) => () => { setScopeOpen(false); fn() }
   /* (pending modules S46C · H4) The to-do chips don't always fit beside the scope and the search — an expanded rail, a 1280 screen: then every
      chip says only its glyph and count (its words stay its name and its tooltip), and the full words come back once the row has room for them.
@@ -214,11 +218,10 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
   const [fit, setFit] = useState<0 | 1 | 2>(0)
   const fitRef = useRef<0 | 1 | 2>(0)
   const needRef = useRef<[number, number]>([0, 0])
-  const todoKey = (todos ?? []).map((t) => t.label).join('|')
   const hasSource = !!source && !sheet
   useLayoutEffect(() => {
     const el = wrapRef.current
-    if (!el || (!todoKey && !hasSource)) return
+    if (!el || !hasSource) return
     const last: 1 | 2 = hasSource ? 2 : 1
     const step = (n: 0 | 1 | 2) => { fitRef.current = n; setFit(n) }
     const measure = () => {
@@ -228,40 +231,35 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
     }
     const ro = new ResizeObserver(measure)
     ro.observe(el)
-    const chips = el.querySelector('[data-testid="task-todos"]')
-    if (chips) ro.observe(chips)   // a count that grows, or the words coming back, re-measures too
     return () => ro.disconnect()
-  }, [todoKey, hasSource, fit])
-  const compact = fit >= 1 && !!todoKey
+  }, [hasSource, fit])
   /* in the pill's menu: always on a phone (the handoff's way), and at a desk or a tablet once the bar can't hold the switch */
   /* …and on a touch tablet held upright (768), where the bar wraps instead of overflowing: the switch there made the bar three lines (scope ·
      switch · group / the tools / the chips) — in the pill it is two, as the bar was before */
   const uprightTouch = useMediaQuery(UPRIGHT_TOUCH)
-  const sourceInPill = !!source && (sheet || uprightTouch || fit >= (todoKey ? 2 : 1))
+  const sourceInPill = !!source && (sheet || uprightTouch || fit >= 1)
 
   /* (To-dos round 2, D5) The pill's applied dot shows only off the member's own default — a Designer opens on My to-dos (no dot there).
      (REG-5658, Vicky 2026-11-21) No "View all" beside the pill (the Leads listing's, Dane's UAT 1.05 — reversed on both): the pill's own menu
      opens on All to-dos, its first row, which does the same. */
   const home = scope?.default ?? 'all'
   /* (the studio knobs 2026-11-27 — call 10) …and while the pill holds Leads · Projects too, off All there (the handoff's rule on a phone) */
-  const pillScoped = !!scope && (scope.value !== home || (sourceInPill && !!source && source.value !== 'all'))
+  const pillScoped = !!scope && (scope.value !== home || (scope.value === 'all' && !!scope.whole && scope.whole.value !== scope.whole.default) || (sourceInPill && !!source && source.value !== 'all'))
   const T = wordsFor('todo')
 
   /* (the phone pass 2026-11-29 — B3 · B7, REG-7264) a phone keeps "Grouped by …" in the ⋮ (TasksMoreButton's Group by) — one row of chrome */
   const groupPill = group && !bare && !sheet ? <GroupPill group={group} /> : null
-  const chips = todos?.length ? (
-    <span className={styles.todos} data-testid="task-todos" data-spelled={spelled || undefined}>
-      {/* (responsive audit W2-04) a phone's chips have a line of their own — (the calm UI build 2026-10-27, 1-27) and keep their words;
-          (Dane's Tasks review, 2026-10-27 — change 4) so do a touch tablet's, on one row of their own that swipes sideways */}
-      {todos.map((t) => (
-        <Tooltip key={t.key} label={t.label} disabled={spelled || !compact}>
-          <ScopePill tone="attention" icon={t.icon} menu={false} label={t.label} short={spelled ? undefined : t.short} compact={!spelled && compact} selected={t.selected} onClick={t.onClick} />
-        </Tooltip>
-      ))}
-    </span>
-  ) : null
+  /* (round 19 · LD-M1 — replaces the chips beside the scope pill, LD-05) the "needs me" strip under the header: Approvals · Overdue · Today · Upcoming ·
+     Unassigned, each spelled out at every width (the old chips said an icon and a bare number at a desk), a press narrows the list to it and a
+     second lets go; one sideways rail on a phone. (To-dos round 2, D6) the caller still steps the due ones aside while grouped by due date. */
+  const strip: NeedPill[] = [
+    ...(approvals && approvals.count > 0 ? [{ key: 'approvals', label: `Approvals · ${approvals.count}`, selected: false, onClick: approvals.onOpen, tone: 'approval' as const, icon: 'approval', testId: 'tasks-approvals' }] : []),
+    ...(todos ?? []).map((t) => ({ key: t.key, label: t.label, selected: t.selected, onClick: t.onClick, testId: `task-todo-${t.key}` })),
+  ]
 
   return (
+    <div className={styles.stack}>
+    {bare ? null : <NeedsStrip pills={strip} />}
     <div className={styles.bar} data-grouped={groupPill ? '' : undefined}>
       {scope && !bare ? (
         /* (REG-466) The rail's Tasks page: the listing's "All leads ▾" chip — All to-dos · My to-dos · General to-dos, with the open count.
@@ -272,12 +270,17 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
           {/* (Dane's Tasks review, 2026-10-27) the pill and its menu in their own box: where the chips take a line of their own the scope box
               steps aside (`display: contents`) and the menu lost its anchor — on a touch tablet it opened ~4,000px down the page */}
           <span className={styles.pillWrap}>
-          <ScopePill label={`${TASK_SCOPE_LABEL[scope.value]}${source && sourceInPill ? TASK_SOURCE_IN[source.value] : ''} · ${scope.count}`} open={scopeOpen}
+          <ScopePill label={`${scope.value === 'all' && scope.whole?.value === 'open' ? `Open ${T.many}` : TASK_SCOPE_LABEL[scope.value]}${source && sourceInPill ? TASK_SOURCE_IN[source.value] : ''} · ${scope.count}`} open={scopeOpen}
                      scoped={pillScoped} onClick={() => setScopeOpen((o) => !o)} />
           <Dropdown open={scopeOpen} onClose={() => setScopeOpen(false)} align="left" sheetTitle="Show">
-            {[...TASK_SCOPES_IN_PILL, ...(TASK_SCOPES_IN_PILL.includes(scope.value) ? [] : [scope.value])].map((k) => (
+            {[...TASK_SCOPES_IN_PILL, ...(TASK_SCOPES_IN_PILL.includes(scope.value) ? [] : [scope.value])].map((k) => (k === 'all' && scope.whole ? (
+              /* (round 19 · LD-30) the first row is two: the studio's default reading first (Leads' pill does the same) */
+              (scope.whole.default === 'open' ? (['open', 'all'] as const) : (['all', 'open'] as const)).map((w) => (
+                <DropdownItem key={`all-${w}`} role="menuitemradio" checked={scope.value === 'all' && scope.whole?.value === w} onSelect={pick(() => scope.whole?.onChange(w))} testId={`task-whole-${w}`}>{w === 'open' ? `Open ${T.many}` : TASK_SCOPE_LABEL.all}</DropdownItem>
+              ))
+            ) : (
               <DropdownItem key={k} role="menuitemradio" checked={scope.value === k} onSelect={pick(() => scope.onChange(k))}>{TASK_SCOPE_LABEL[k]}</DropdownItem>
-            ))}
+            )))}
             {/* (the studio knobs 2026-11-27 — call 10; the handoff's phone sheet, the calm UI build 1-26) the pill's second group: whose to-dos */}
             {source && sourceInPill ? <><DropdownDivider /><div role="group" aria-label={`Whose ${T.many}`} data-testid="task-source-menu">{(Object.keys(TASK_SOURCE_LABEL) as TaskSource[]).map((k) => (
               <DropdownItem key={`src-${k}`} role="menuitemradio" checked={source.value === k} onSelect={pick(() => source.onChange(k))} testId={`task-source-${k}`}>{k === 'all' ? 'Leads and projects' : TASK_SOURCE_LABEL[k]}</DropdownItem>
@@ -294,7 +297,7 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
             </span>
           ) : null}
           {/* (To-dos round 2, D3 · D6) "Grouped by …" right after the scope, then the to-do chips when they stand — one line of their own on a phone */}
-          {groupPill || chips ? <span className={styles.groupLine}>{groupPill}{chips}</span> : null}
+          {groupPill ? <span className={styles.groupLine}>{groupPill}</span> : null}
         </span>
       ) : (
         <span className={styles.tabLeft}>
@@ -334,6 +337,7 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
         </>)}
         {inHeader ? null : <TasksMoreButton onMenu={onMenu} templates={templates} group={bare ? undefined : group} />}
       </div>
+    </div>
     </div>
   )
 }

@@ -22,7 +22,7 @@ export function RecordNotFound({ section, noun, back, title, help, backWords, te
     <div className={styles.page} data-testid={testId ?? 'record-not-found'}>
       <PageHeader title={section} />
       <div className={styles.body}>
-        <EmptyState icon="lock" tone="plain" testId="record-not-found-notice" title={title ?? own?.title ?? `This ${noun} isn’t one you can open`}
+        <EmptyState icon={!title && own ? 'link_off' : 'lock'} tone="plain" testId="record-not-found-notice" title={title ?? own?.title ?? `This ${noun} isn’t one you can open`}
                     help={help ?? own?.help ?? `It may be on a team you aren’t on (Settings › Roles & access › Who sees leads), or it was deleted for good. An Owner or an Admin can add you to its team.`}
                     primary={{ label: backWords ?? `Back to ${section}`, onPress: () => router.push(back), testId: 'record-not-found-back' }} />
       </div>

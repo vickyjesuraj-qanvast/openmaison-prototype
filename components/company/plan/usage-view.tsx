@@ -60,7 +60,7 @@ const MEMBER_DEFS = [
   { key: 'used', label: 'Used', track: 'minmax(240px, 240fr)' },
   { key: 'credits', label: 'AI credits', track: 'minmax(120px, 120fr)' },
   { key: 'amount', label: 'Monthly limit', track: 'minmax(170px, 170fr)' },   /* (the calm UI build 2026-10-27 — 5-38 · W-265) */
-  { key: 'state', label: 'Status', track: 'minmax(170px, 170fr)' },
+  { key: 'state', label: 'Status', track: 'minmax(170px, 170fr)', deskHidden: true },   /* (ST-16, round 19) a column of "—" earns no room: it joins once a member has a state — see `memberDefs` */
 ] as const
 const TOOL_DEFS = [
   { key: 'tool', label: 'Tool', track: 'minmax(220px, 220fr)', locked: true },
@@ -208,7 +208,7 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
         <span className={styles.limitCell}>
           <span className={styles.amount} data-none={cap == null || undefined} data-testid="member-limit">{amountWords(cap)}</span>
           <Tooltip label="Set a limit" disabled={menu?.memberId === m.id}>
-            <IconButton icon="more_vert" variant="bare" label={`Set ${possessive(m.name)} monthly limit`} aria-haspopup="menu" aria-expanded={menu?.memberId === m.id}
+            <IconButton className={styles.restTool} icon="more_vert" variant="bare" label={`Set ${possessive(m.name)} monthly limit`} aria-haspopup="menu" aria-expanded={menu?.memberId === m.id}
                         onClick={(e) => { menuRef.current = e.currentTarget; setMenu({ memberId: m.id, el: e.currentTarget }) }} data-testid="member-amount" />
           </Tooltip>
         </span>
@@ -274,8 +274,7 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
             <StatTile size="compact" label="AI credits left" value={fmtCredits(s.balance ?? 0)} help={`Refreshes ${refreshLine(s.periodEnd, s.now)}${(s.balance ?? 0) > 0 ? ` · about ${fmtCredits(aboutRenders(s.balance ?? 0))} renders` : ''}`} testId="tile-left">
               <span className={styles.tileBar} role="img" aria-label={`This month’s ${fmtCredits(plan)}, top-ups ${fmtCredits(top)}`}><i className={styles.barPlan} style={{ width: `${(plan / whole) * 100}%` }} /><i className={styles.barTop} style={{ width: `${(top / whole) * 100}%` }} /></span>
             </StatTile>
-            <StatTile size="compact" label={`Used · ${rangeLabel.toLowerCase()}`} value={fmtCredits(used)} help={[workLine(works), s.viewer.canBuy && used > 0 ? `about ${sgd(Math.round((used / TOPUP_CREDITS) * TOPUP_PRICE))} at the top-up price` : null, usage.refunded > 0 ? `${fmtCredits(usage.refunded)} given back` : null].filter(Boolean).join(' · ')} testId="tile-used">
-              {delta != null ? <span className={styles.tileNote}><MetaChip icon={delta > 0 ? 'arrow_upward' : 'arrow_downward'}>{`${Math.abs(delta)}% vs the month before`}</MetaChip></span> : null}
+            <StatTile size="compact" label={`Used · ${rangeLabel.toLowerCase()}`} value={fmtCredits(used)} delta={delta != null ? { text: `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs the month before` } : undefined} help={[workLine(works), s.viewer.canBuy && used > 0 ? `about ${sgd(Math.round((used / TOPUP_CREDITS) * TOPUP_PRICE))} at the top-up price` : null, usage.refunded > 0 ? `${fmtCredits(usage.refunded)} given back` : null].filter(Boolean).join(' · ')} testId="tile-used">
             </StatTile>
             <StatTile size="compact" label="At this pace" value={!s.counting ? 'Not counted yet' : runOut ? `Runs out ~${dayMonth(runOut)}` : `Lasts past ${dayMonth(s.periodEnd)}`} grade={!s.counting ? undefined : runOut ? ((s.balance ?? 0) <= 0 ? 'bad' : 'warn') : 'good'}
                       help={!s.counting ? 'AI tools don’t use AI credits yet' : runOut ? `Before the refresh on ${dayMonth(s.periodEnd)} — top up or pick Fast` : `This month’s credits refresh on ${dayMonth(s.periodEnd)}`} testId="tile-pace">
@@ -322,7 +321,7 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
         ) : null}
 
         {trusted ? (
-            <CreditsTable table="credits-members" title="By member" testId="usage-members" defs={MEMBER_DEFS} rows={usage.members} rowKey={(m) => m.id} cell={memberCell}
+            <CreditsTable table="credits-members" title="By member" testId="usage-members" defs={usage.members.some((m) => statusOf(m)) ? MEMBER_DEFS.map((d) => (d.key === 'state' ? { ...d, deskHidden: false } : d)) : MEMBER_DEFS} rows={usage.members} rowKey={(m) => m.id} cell={memberCell}
                           rowAttrs={(m) => ({ 'data-member': m.id, 'data-focus': focus === m.id ? '' : undefined })}
                           help={owner ? 'Set a monthly limit so one person can’t use up the studio’s credits. Every active member is listed.' : `${s.owner.name} sets each member’s monthly limit.`}   /* (the restore 2026-10-31, R-314) every member is again */
                           actions={owner ? (

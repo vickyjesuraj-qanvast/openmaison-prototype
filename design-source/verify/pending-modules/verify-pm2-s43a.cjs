@@ -107,8 +107,10 @@ function sourceGuard() {
   /* (Studio menu 2026-11-28, a deliberate change — REG-7194) the studio block also says what waits in Settings, "(Settings: n approvals)": who the browser is reads before it */
   const blockLabel = async (p) => ((await block(p).count()) ? (await block(p).first().getAttribute('aria-label')) ?? '' : '').replace(/ \(Settings: \d+ approvals?\)$/, '')
   const openMenu = async (p) => { await block(p).first().click(); await settle(p, 600); await openDemo(p); return p.locator('[role="menu"][aria-label="View as"]') }
+  /* (r19 2026-12-03, a deliberate change — REG-8197) View as is one row, "View as · {name} ›", opening its own panel in the menu: the members live there */
+  const openViewAs = async (p) => { const m = await openMenu(p); await m.getByTestId('demo-viewas-open').click(); await settle(p, 400); return m }
   /* the ticked members (the plans group below has its own tick): each radio reads its initial, name and role */
-  const ticked = async (p) => { const m = await openMenu(p); const t = await m.locator('[role="menuitemradio"][aria-checked="true"]').allInnerTexts(); await p.keyboard.press('Escape'); await settle(p, 300); return t.map((x) => x.replace(/\s+/g, ' ').trim()) }
+  const ticked = async (p) => { const m = await openViewAs(p); const t = await m.locator('[role="menuitemradio"][aria-checked="true"]').allInnerTexts(); await p.keyboard.press('Escape'); await settle(p, 300); return t.map((x) => x.replace(/\s+/g, ' ').trim()) }
   const nameField = async (p) => (await p.locator('main input').evaluateAll((els) => els.map((e) => e.value))).filter(Boolean)
   const bellLabel = async (p) => (await p.locator('nav [data-notifications-tile]').first().getAttribute('aria-label').catch(() => '')) ?? ''
   const unread = (member) => Number(sql(`select count(*) from notifications where member_id = '${member}' and read_at is null`))
@@ -201,7 +203,9 @@ function sourceGuard() {
       await go(a, '/dashboard', 900); await go(bb, '/dashboard', 900)
       const nd = unread('dane'), ni = unread(INV)
       const [ba, bi] = [await bellLabel(a), await bellLabel(bb)]
-      ok(ba === (nd ? `Notifications (${nd} unread)` : 'Notifications') && bi === (ni ? `Notifications (${ni} unread)` : 'Notifications'), `the bell is each browser’s own — Dane ${nd} unread (“${ba}”), Nora ${ni} (“${bi}”)`)
+      /* (r19 2026-12-03, a deliberate change — REG-8200) the bell's name also counts the approvals waiting on its reader, first: the unread part is each browser's own */
+      const unreadOf = (l) => l.replace(/^Notifications \(\d+ waiting for your approvals?(, )?/, 'Notifications (').replace(/ \(\)$/, '')
+      ok(unreadOf(ba) === (nd ? `Notifications (${nd} unread)` : 'Notifications') && unreadOf(bi) === (ni ? `Notifications (${ni} unread)` : 'Notifications') && !/waiting for your approval/.test(bi), `the bell is each browser’s own — Dane ${nd} unread (“${ba}”), Nora ${ni} (“${bi}”) (r19 2026-12-03, a deliberate change)`)
     }
 
     // ── 2 · Every write stamp follows its own browser — pressed at the same moment ──────────────────────────────────────────────────
@@ -331,7 +335,7 @@ function sourceGuard() {
     if (want(6) && a && c) {
       console.log('6 · View as moves the prototype — the standing windows and the browser that pressed it; Reset brings Dane back')
       await go(a, '/dashboard', 900)
-      const m = await openMenu(a)
+      const m = await openViewAs(a)
       await m.getByRole('menuitemradio').filter({ hasText: nm('huimin') }).click(); await settle(a, 1800)
       ok(flag() === 'huimin' && await blockLabel(a) === `Demo Studio, viewing as ${nm('huimin')}. View as`, `the Owner’s window becomes Hui Min, and the flag moves (${flag()})`)
       const A2 = await desk(); const a2 = await page(A2, 'standing-2')
@@ -341,8 +345,9 @@ function sourceGuard() {
       await go(c, '/dashboard', 1400)
       ok(await blockLabel(c) === 'Demo Studio. View as' && (await c.getByTestId('studio-block').innerText()).includes(`${nm('sarah')} · Designer`), 'a browser signed in by a code stays its own member — Sarah')   // (the consistency round 2026-11-25, a deliberate change) REG-6390: a code-signed browser reads as its member, no "viewing as"
       await go(a, '/tasks', 1200)   // (Dashboard redesign 2026-10-26, a deliberate change) the floating button — and its sheet's reset — are on every page but the Dashboard (Q-02)
-      await a.getByRole('button', { name: 'Maison AI', exact: true }).first().click(); await settle(a, 800)
-      await a.getByRole('button', { name: /Reset prototype to base/ }).click(); await settle(a, 500)
+      /* (r19 2026-12-03, a deliberate change — REG-8197) Reset prototype to base left Maison AI's sheet for the studio menu's Demo group */
+      await a.getByTestId('studio-block').click(); await settle(a, 600)
+      await a.getByTestId('demo-reset').click(); await settle(a, 600)
       await a.getByRole('dialog', { name: 'Reset the prototype?' }).getByRole('button', { name: 'Reset' }).click()
       await a.waitForLoadState('networkidle').catch(() => {}); await settle(a, 4500)
       await go(a, '/dashboard', 1400)

@@ -8,7 +8,10 @@ import { InsightsHome } from '@/components/market-insights/insights-home'
 export const metadata: Metadata = { title: 'Market Insights' }
 export const dynamic = 'force-dynamic'
 
+/* (Round 19 — SH-26) `now` is stamped in a loader, never read in a render (the purity rule) */
+const stampNow = async () => Date.now()
+
 export default async function MarketInsightsPage() {
   if (await refusesPath('/market-insights')) return <AccessGate section="Market Insights" />
-  return <InsightsHome data={await fetchInsights()} />
+  return <InsightsHome data={await fetchInsights()} now={await stampNow()} />
 }

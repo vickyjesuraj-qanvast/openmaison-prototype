@@ -97,7 +97,7 @@ export function ContractPreview({ data, from, print, paper: paperAsked = false }
 
   /* ── (Contracts on the move, P-01) the touch widths ── */
   const tabletDown = useMediaQuery(TABLET_DOWN)
-  const sheet = useSheetLayout()
+  const sheet = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the preview's phone bar and foot are ≤767 stylesheets; a sideways phone keeps the paper's tablet frame
   const phone = sheet && !print
   const touch = tabletDown && !print
   const mounted = useMounted()

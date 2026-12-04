@@ -82,7 +82,7 @@
 .cell { composes: cell from '../../om/table-core.module.css'; }   /* (REG-727) "Cell / One line" p12/24/12/16, the 1px top rule, body-m, placed on row 1 (REG-430 · REG-431) */
 
 /* (REG-723) The frozen Member column, as every table's: sticky, the row's fill, the 1px edge at rest, the shadow only while the card is
-   scrolled sideways (`data-scrolled` from the card's own scroll handler). */
+   scrolled sideways (`data-at-start-x` from the card's own scroll handler). */
 .pin { composes: pin from '../../om/table-core.module.css'; }   /* (REG-727) the table core */
 
 /* ── ≤767: the table is cards (REG-727; owner 2026-09-29: "Cards, as every other table at ≤767") — the Qanvast Ops card
@@ -99,7 +99,7 @@
     border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2);
     background: var(--om-color-surface-default);
   }
-  .row:hover, .row:hover .pin { background: var(--om-color-surface-default); }   /* a finger has no hover; the fill only muddied the card (the quotes cards) */
+  @media (hover: hover) { .row:hover, .row:hover .pin { background: var(--om-color-surface-default); } }   /* a finger has no hover; the fill only muddied the card (the quotes cards) */
   .row::after { content: none; }   /* (pending modules S39, bug fix) the core's trailing row rule (REG-733) has no place on a card — it drew a line across each card's top (the Quotes cards' S03 fix, Plan's G-46) */
   /* (REG-520) `!important`: the column-layout hook (REG-454) writes each cell's grid-column / grid-row as an INLINE style for the desktop
      grid, and an inline style beats this stylesheet — without it every cell would land on the card's first line. */

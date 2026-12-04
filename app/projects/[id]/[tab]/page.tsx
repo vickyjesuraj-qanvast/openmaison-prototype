@@ -141,6 +141,9 @@ export default async function ProjectTabPage({ params, searchParams }: { params:
     await draftInvoicesFor(id)
     const [d, data, costs, books] = await Promise.all([fetchProjectDetail(id), fetchProjectMoney(id), fetchProjectCosts(id), fetchProjectBooks(id)])   // (gaps build F1) money out beside money in · (F2) the books
     if (!d || !data) notFound()
+    /* (round 19, PRJ-31) Payments a member who isn't on the project's team may not read lands on the role's own tab with the same one-line snackbar as
+       Client and Design ("Payments is closed for Designers at … — opened Schedule"), never a lock card inside a tab the strip doesn't list */
+    if (!data.money) { const to = projectOpenSlug((await fetchViewer()).role); redirect(withFrom(`/projects/${id}${to ? `/${to}` : ''}?closed=money`, readFrom(sp.from) ?? '')) }
     return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectMoney data={data} books={books} costs={costs} detail={d} />} />   // (simplify S-07) one tab: Needs you · the tiles · Billing · Costs, the Costs orchestrator inside it
   }
   if (tab === 'floor-plan') {   // (gaps build G, G-Q1) the plan marked up with the client — `?plan=` opens one, else the main plan

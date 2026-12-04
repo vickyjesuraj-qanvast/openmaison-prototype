@@ -82,11 +82,18 @@ function useFillHeight(ref: RefObject<HTMLElement | null>) {
       const h = `${Math.max(BOARD_FLOOR, Math.floor(window.innerHeight - top - below()))}px`
       if (el.style.height !== h) el.style.height = h
     }
+    /* (r19 regression 2026-12-04) the board is the page's end: the shell gives it no end room (app-shell.module.css `data-om-fills`) */
+    document.documentElement.setAttribute('data-om-fills', '')
     fit()
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit)
     ro?.observe(document.body)
+    /* (r19 triage — a bug fix) the shell writes the page's end room only while the page runs past the screen (`<html data-overflows>`, round 19's
+       F-1): a fit taken while the board's first, unmeasured height overflowed counted that end room and left the board 48 short once it went —
+       the body's box never changes, so the observer above never heard it. Refit when the page's overflow flips. */
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(fit)
+    mo?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-overflows'] })
     window.addEventListener('resize', fit)
-    return () => { ro?.disconnect(); window.removeEventListener('resize', fit) }
+    return () => { ro?.disconnect(); mo?.disconnect(); window.removeEventListener('resize', fit); document.documentElement.removeAttribute('data-om-fills') }
   }, [ref])
 }
 
@@ -267,7 +274,7 @@ function BoardCard({ task, group, groups, now, boardRef, unseen, kept, showClien
   }
   const drag = useLiftDrag<string>({
     canStart: (e) => {
-      if (!canDrop || !onMove || e.button !== 0 || e.pointerType === 'touch') return false
+      if (!canDrop || !onMove || e.button !== 0) return false   // (round 19 · CODE-09 · 11) a finger reaches the hook: it lifts only on a 500 ms hold, a pan stays the board's scroll
       const control = (e.target as HTMLElement).closest('button, a, input, [role="menu"], [role="dialog"]')
       return !control || control.hasAttribute('data-drag-ok')   // the ring, the faces, the ⋮ and their menus don't lift the card; the title does
     },

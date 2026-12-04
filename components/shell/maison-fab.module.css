@@ -1,4 +1,4 @@
-.wrap { position: fixed; right: 24px; bottom: 24px; width: 48px; height: 48px; z-index: 90; transition: bottom var(--motion-toggle), transform var(--motion-toggle), opacity var(--motion-toggle); }
+.wrap { position: fixed; right: 24px; bottom: 24px; width: 48px; height: 48px; z-index: var(--om-z-fab); transition: bottom var(--motion-toggle), transform var(--motion-toggle), opacity var(--motion-toggle); }
 /* (responsive audit 2026-10-23, W1) …24 in from the SAFE edges: a notched phone held sideways (viewport-fit=cover, REG-308) put the button under
    the rounded corner and on the home indicator. env() is 0 everywhere else; a phone's own rules below keep theirs. */
 .wrap { right: calc(24px + env(safe-area-inset-right, 0px)); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
@@ -145,10 +145,10 @@
    `tuck` — the page asked the button out of the way while the foot shows (More › Maison AI and ⌘K still open it). Lifted above a foot, a scroll's
    tuck slides it out past its edge (as a lifted one does), never down across the foot. The desk never gets the flag. ── */
 @media (max-width: 767px) {
-  :global(body[data-om-page-foot]) .wrap.wrap { bottom: max(calc(var(--app-mobile-dock-height) + 16px), calc(var(--page-foot, 0px) + 16px)); }
+  :global(body[data-om-page-foot]) .wrap.wrap { bottom: max(calc(var(--app-mobile-dock-height) + 16px), calc(var(--om-inset-bottom) + 16px)); }   /* (round 19, F-4) the button rests on the one inset: dock, foot, an open sheet, the keys */
 }
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
-  :global(body[data-om-page-foot]) .wrap.wrap { bottom: max(calc(24px + env(safe-area-inset-bottom, 0px)), calc(var(--page-foot, 0px) + 16px)); }
+  :global(body[data-om-page-foot]) .wrap.wrap { bottom: max(calc(24px + env(safe-area-inset-bottom, 0px)), calc(var(--om-inset-bottom) + 16px)); }
 }
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   :global(body[data-om-page-foot]) .wrap.wrap[data-tucked]:not(:has(:focus-visible)) { transform: translateX(calc(100% + 48px)); }

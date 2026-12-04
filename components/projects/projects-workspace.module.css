@@ -10,7 +10,7 @@
   border-radius: var(--om-radius-2); font: inherit; color: inherit;
 }
 .tileBtn > * { flex: 1; transition: box-shadow var(--motion-hover); }
-.tileBtn:hover > * { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-border); }
+@media (hover: hover) { .tileBtn:hover > * { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-border); } }
 .tileBtn[aria-pressed='true'] > * { box-shadow: inset 0 0 0 var(--om-border-2) var(--om-color-primary-default); }
 .tileBtn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 
@@ -26,7 +26,7 @@
    projects' value, is a boxed figure too (no longer bare). Doubled over the card's own fill and the old transparent rule. */
 .tiles.tiles { --stat-tile-pad: var(--om-spacing-4); }
 .tileBtn.tileBtn > *, .valueTile.valueTile > * { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-border); background: var(--om-color-surface-default); }
-.tileBtn.tileBtn:hover > * { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-secondary); }
+@media (hover: hover) { .tileBtn.tileBtn:hover > * { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-secondary); } }
 .tileBtn.tileBtn[aria-pressed='true'] > * { box-shadow: inset 0 0 0 var(--om-border-2) var(--om-color-primary-default); }
 /* (the calm UI build 2026-10-27, 3-11) a phone's one line of doors under the pill — (Projects on the move 2026-11-02, P-11 — PM-36) as ONE row of the
    house chips on the house ChipRail (44 under a finger, the rail scrolls with its pagers): the same words, the same doors, the pressed one the
@@ -74,3 +74,5 @@
 /* (the Projects polish 2026-11-26, D2) the desk's ghost rests what the page rests below a window width (project-columns.tsx `deskHiddenBelow`) */
 @media (hover: hover) and (max-width: 1349px) { .ghostBelow1350.ghostBelow1350 { display: none; } }
 @media (hover: hover) and (max-width: 1219px) { .ghostBelow1220.ghostBelow1220 { display: none; } }
+
+/* (round 19, lane M) the ghost's `sideHide` / `sideOnly` (a phone held sideways takes the phone's model, PRJ-10 · M4) now live once, in the shell skeleton (skeleton.module.css) */

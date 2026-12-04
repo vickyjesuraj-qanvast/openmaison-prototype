@@ -140,7 +140,9 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
     console.log('3 · Needs you')
     const rows = needRows(p)
     const n = await rows.count()
-    ok(n > 0 && n <= 6 && (headMeta <= 6 || await needsCard(p).getByTestId('needs-more').count() === 1), `six rows at most at a desk, the rest under "See all n" (${n} of ${headMeta})`)   // (the calm UI build 2026-10-27, a deliberate change)
+    /* (r19 2026-12-03, a deliberate change — REG-8191) the Approvals band never folds: six at most, or every approval when more wait */
+    const okN = await rows.evaluateAll((els) => els.filter((e) => e.hasAttribute('data-ok')).length)
+    ok(n > 0 && n <= Math.max(6, okN) && (headMeta <= n || await needsCard(p).getByTestId('needs-more').count() === 1), `six rows at most at a desk — or every approval — the rest under "See all n" (${n} of ${headMeta}, ${okN} approvals) (r19 2026-12-03, a deliberate change)`)   // (the calm UI build 2026-10-27, a deliberate change)
     /* (Dashboard redesign 2026-10-26, a deliberate change) the approvals lead (Your OK first — the chip names them, no group label) */
     const okFlags = await rows.evaluateAll((els) => els.map((e) => e.hasAttribute('data-ok')))
     ok(okFlags.indexOf(false) < 0 || okFlags.slice(okFlags.indexOf(false)).every((f) => !f), `Your OK leads the card (${okFlags.filter(Boolean).length} approvals first)`)

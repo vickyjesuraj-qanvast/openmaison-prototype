@@ -354,7 +354,7 @@ function expectedClashes() {
         const C = await b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const p = await C.newPage(); p.on('pageerror', (e) => errors.push(`${w}: ${e.message}`))
         await go(p, '/projects?view=timeline')
         ok(await p.locator(SEL.tl).getAttribute('data-model') === 'rows', `${w}: the rows`)
-        ok(await p.locator('[data-testid="timeline-rows"] [data-testid="schedule-ruler"]').count() === 1 && await p.locator('[data-testid="timeline-today-line"]').count() === 1, `${w}: one ruler for every project, today's line through them`)
+        ok(await p.locator('[data-testid="timeline-rows"] [data-testid="schedule-ruler"]').count() === 1 && await p.locator('[data-testid="timeline-today-line"]').count() >= 1 && await p.locator('[data-testid="timeline-rows"] [data-testid="timeline-today-line"]').evaluateAll((xs) => xs.every((x) => x.getBoundingClientRect().height <= 24)), `${w}: one ruler for every project, today's mark in each row's bar lane`)   // (r19 2026-12-03, a deliberate change — REG-8263 · PRJ-19: today is a tick on each row's bar, never one line over the rows' words)
         const heads = await p.locator('[data-testid="timeline-project-head"]').evaluateAll((hs) => hs.map((x) => x.getAttribute('data-project')))
         ok(heads.join() === listIds.join(), `${w}: a project's head for each listed project, in order`)
         ok(await p.locator(SEL.clash).count() === 1, `${w}: the clash line above`)

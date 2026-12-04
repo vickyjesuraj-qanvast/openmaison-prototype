@@ -1,0 +1,23 @@
+/* (Round 19 — the audit's ask C; REG-8000) The approval mark and its tone. The ink is the DS yellow darkened toward the page's own ink, so it
+   reads ≥ 4.5 : 1 on the yellow grounds in light and in dark (the DS yellow tag's text alone is ~3.1 : 1 — the audit's DOC-04). Doubled classes:
+   order-proof over the DS Tag's own colour rules (`next dev` and a build can load CSS in a different order). */
+.mark.mark { --approval-ink: color-mix(in srgb, var(--om-color-tertiary-yellow-default) 42%, var(--om-color-on-surface-default)); color: var(--approval-ink); }
+.mine.mine { background: var(--om-color-tertiary-yellow-variant1); border-color: var(--om-color-tertiary-yellow-default); }
+.theirs.theirs { background: transparent; border-color: var(--om-color-tertiary-yellow-default); }
+.compact.compact { padding-inline: var(--om-spacing-1); gap: 0; }
+
+/* A row's leading circle while it waits on the reader (bell rows, Dashboard approval tiles) — the glyph in the tone's ink. */
+.disc {
+  display: inline-grid; place-items: center; flex-shrink: 0;
+  width: 32px; height: 32px; border-radius: var(--om-radius-full);
+  background: var(--om-color-tertiary-yellow-variant2);
+  box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-tertiary-yellow-default);
+  color: color-mix(in srgb, var(--om-color-tertiary-yellow-default) 42%, var(--om-color-on-surface-default));
+}
+/* A record's bar while an approval waits in it: the tone's light ground and a 1px rule in the tone under it. */
+.bar {
+  background: var(--om-color-tertiary-yellow-variant2);
+  box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-tertiary-yellow-default);
+}
+/* The tone's text colour — a band head ("Waiting on you · 3"), a count. */
+.ink { color: color-mix(in srgb, var(--om-color-tertiary-yellow-default) 42%, var(--om-color-on-surface-default)); }

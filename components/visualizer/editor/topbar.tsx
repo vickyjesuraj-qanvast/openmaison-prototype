@@ -1,5 +1,6 @@
 'use client'
 
+import { scrollBehavior } from '@/lib/motion'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ds'
 import { Chips } from '@/components/om/chips'
@@ -106,8 +107,7 @@ export function useRoomInView(roomId: string | null): (el: HTMLElement | null) =
   const placed = useRef(false)
   useEffect(() => {
     if (!el) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    showActiveChip(el, placed.current && !reduce ? 'smooth' : 'instant')
+    showActiveChip(el, placed.current && scrollBehavior() === 'smooth' ? 'smooth' : 'instant')
     placed.current = true
   }, [el, roomId])
   useEffect(() => {

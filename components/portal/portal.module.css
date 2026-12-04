@@ -31,14 +31,14 @@
 .navWrap { position: relative; display: flex; align-self: stretch; }
 .navWrap > span[aria-hidden] { bottom: var(--om-border-1); }
 .navLink { display: inline-flex; align-items: center; font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-secondary); text-decoration: none; border-bottom: 4px solid transparent; padding-top: 4px; transition: color var(--motion-hover); }
-.navLink:hover { color: var(--om-color-on-surface-default); }
+@media (hover: hover) { .navLink:hover { color: var(--om-color-on-surface-default); } }
 .navLink[aria-current='page'] { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); border-bottom-color: var(--brand); }
 /* (the restore 2026-10-31) a desk tab's dot while something waits on the client there — the house's 8 red dot (mobile-nav .moreDot), in the line */
 .navDot { width: 8px; height: 8px; margin-left: var(--om-spacing-1); border-radius: var(--om-radius-full); background: var(--om-color-tertiary-red-default); flex-shrink: 0; }
 .who { display: inline-flex; align-items: center; gap: var(--om-spacing-3); min-width: 0; }
 .whoName { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 .textButton { height: 36px; padding: 0 var(--om-spacing-2); border: 0; border-radius: var(--om-radius-1); background: transparent; font: var(--om-type-subheading-m); color: var(--om-color-primary-default); cursor: pointer; white-space: nowrap; transition: background var(--motion-hover); }
-.textButton:hover { background: var(--om-color-primary-variant); }
+@media (hover: hover) { .textButton:hover { background: var(--om-color-primary-variant); } }
 .signOutTop { flex: none; }
 .ghostBell { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }   /* (fix-F, F-42) the bell's own box in the ghost */
 .textButton:disabled { color: var(--om-color-on-surface-disabled); cursor: default; background: transparent; }
@@ -46,7 +46,7 @@
 /* ── the studio's preview (See it as the client · Open as a test client) ── */
 .previewBar { display: flex; align-items: center; justify-content: center; gap: var(--om-spacing-3); flex-wrap: wrap; padding: var(--om-spacing-2) var(--om-spacing-4); background: var(--om-color-inverse-surface-default); color: var(--om-color-on-inverse-surface-default); font: var(--om-type-body-m); text-align: center; }
 .previewBar .textButton { color: var(--om-color-on-inverse-surface-primary); }
-.previewBar .textButton:hover { background: var(--om-color-hover-12p); }
+@media (hover: hover) { .previewBar .textButton:hover { background: var(--om-color-hover-12p); } }
 
 /* ── the content column ── */
 .main { flex: 1; width: 100%; max-width: 1184px; margin: 0 auto; padding: var(--om-spacing-8) var(--om-spacing-8) var(--om-spacing-10); display: flex; flex-direction: column; gap: var(--om-spacing-6); }
@@ -97,7 +97,7 @@
 .step[data-state='later'] .stepTitle { color: var(--om-color-on-surface-secondary); }
 .stepLine { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .stepGo { display: flex; align-items: center; justify-content: center; height: 48px; border-radius: var(--om-radius-1); background: var(--brand); color: var(--om-color-on-primary-default); font: var(--om-type-subheading-m); text-decoration: none; transition: filter var(--motion-hover); }
-.stepGo:hover { filter: brightness(0.94); }
+@media (hover: hover) { .stepGo:hover { filter: brightness(0.94); } }
 
 /* ── a row that opens something (designs, documents, a file) ── */
 .row { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-3); padding: var(--om-spacing-4) var(--om-spacing-6); }
@@ -118,7 +118,7 @@
 /* ── Files ── */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--om-spacing-4); padding: var(--om-spacing-4) var(--om-spacing-6) var(--om-spacing-6); }
 .tile { display: flex; flex-direction: column; gap: var(--om-spacing-2); min-width: 0; padding: var(--om-spacing-1); border-radius: var(--om-radius-1); background: var(--om-color-surface-bg); color: inherit; text-decoration: none; transition: background var(--motion-hover); }
-.tile:hover { background: var(--om-color-primary-variant); }
+@media (hover: hover) { .tile:hover { background: var(--om-color-primary-variant); } }
 .tileImg { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--om-radius-0-5); background: var(--om-color-surface-variant); }
 .tileBox { width: 100%; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; border-radius: var(--om-radius-0-5); background: var(--om-color-surface-variant); color: var(--om-color-on-surface-secondary); }
 .tileText { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--om-spacing-2) var(--om-spacing-2); min-width: 0; }
@@ -143,7 +143,7 @@
 .form { display: flex; flex-direction: column; gap: var(--om-spacing-5); }
 /* (pending modules S30) the code's boxes are the house piece now — components/om/code-boxes.module.css (the focus ring is the primary: the brand here) */
 .go { height: 52px; border: 0; border-radius: var(--om-radius-1); background: var(--brand); color: var(--om-color-on-primary-default); font: var(--om-type-subtitle-l); cursor: pointer; transition: filter var(--motion-hover); }
-.go:hover { filter: brightness(0.94); }
+@media (hover: hover) { .go:hover { filter: brightness(0.94); } }
 .go:disabled { opacity: 0.6; cursor: default; }
 .error { margin: 0; font: var(--om-type-body-m); color: var(--om-color-tertiary-red-default); }
 .foot { margin-top: auto; padding-top: var(--om-spacing-4); border-top: var(--om-border-1) solid var(--om-color-surface-variant); display: flex; flex-direction: column; gap: var(--om-spacing-1); }
@@ -161,6 +161,7 @@
 /* ── the phone's section bar (board 1) — (REG-1050) the studio's own dock (components/shell/mobile-nav.module.css), composed: its frame, its
    64-wide columns with the 36 icon box tinted on the active tab, its More with the dot, and More's sheet rows (One Line, the row's count) ── */
 .dock { composes: dockFrame from '../shell/mobile-nav.module.css'; display: none; }
+:global(:root[data-at-end]) .dock.dock { box-shadow: none; }   /* (round 19, F-1) the dock's soft lift only while more of the page is below it */
 .dockLink { composes: dockItem from '../shell/mobile-nav.module.css'; }
 .dockIcon { composes: dockIcon from '../shell/mobile-nav.module.css'; }
 .dockLabel { composes: dockLabel from '../shell/mobile-nav.module.css'; }
@@ -186,6 +187,17 @@
   .navLink { flex: none; white-space: nowrap; }
   .who { flex: none; }
 }
+/* (Round 19, PRJ-11 · M4) …and a phone held sideways takes the phone's bar: the studio's name whole (its sections left the bar for the dock), the dock under
+   the page, the same room for it and the snackbar above it. `PHONE_SIDEWAYS` (lib/breakpoint.ts). */
+@media (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .top { min-height: 56px; }
+  .nav, .navWrap, .whoName { display: none; }
+  .main { padding-bottom: calc(var(--om-spacing-6) + 70px + env(safe-area-inset-bottom, 0px)); }
+  .dock { display: flex; }
+  .top[data-dock] .signOutTop { display: none; }
+  .main:not([data-dock]) { padding-bottom: calc(var(--om-spacing-6) + env(safe-area-inset-bottom, 0px)); }
+  :global(html) :global(body):has(.dock) { --app-mobile-dock-height: calc(70px + env(safe-area-inset-bottom, 0px)); }
+}
 @media (max-width: 767px) {
   .top { min-height: 56px; padding: 0 var(--om-spacing-2) 0 var(--om-spacing-4); }
   .mark { width: 32px; height: 32px; font: var(--om-type-subheading-m); }
@@ -205,7 +217,7 @@
   .needsEmpty { padding: 0 var(--om-spacing-4) var(--om-spacing-4); }
   .need { min-height: 68px; padding: var(--om-spacing-3) var(--om-spacing-3) var(--om-spacing-3) var(--om-spacing-4); gap: var(--om-spacing-3); }
   .needTitle { font: var(--om-type-subtitle-m); }
-  .needLine { font: var(--om-type-body-s); }
+  .needLine { font: var(--om-type-body-m); }   /* (round 19, PRJ-24) 14 for a value under a finger */
   .needAction { display: none; }
   /* (responsive audit 2026-10-23, W3-17) …the ghost's too: its action is a bone whose own `display: block` won over the line above, so the
      loader drew the desk's 120 button in every row and its cards ran 96px past a 390 phone (454 wide in 358) */
@@ -235,7 +247,7 @@
 .brandText { display: flex; flex-direction: column; min-width: 0; }
 .welcome { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 767px) {
-  .welcome { font: var(--om-type-caption-s); }
+  .welcome { font: var(--om-type-body-m); }   /* (round 19, PRJ-24) was the 12px caption */
 }
 
 /* (gaps build D, item 8) the Documents card's group heads — the card's eyebrow, between its rows */
@@ -266,3 +278,15 @@
 }
 .noticeFoot { flex: 1; display: flex; flex-direction: column; width: 560px; max-width: calc(100% - 2 * var(--om-spacing-4)); margin: 0 auto; padding: var(--om-spacing-8) 0 var(--om-spacing-6); }
 .noticeFoot:empty { display: none; }
+
+/* (Round 19, PRJ-27 · M7) The client's message box under a finger: pinned at the screen's foot above the dock — and above the keys where a phone's
+   keyboard covers the page (`--om-keyboard`, components/shell/keyboard-room.tsx) — instead of sitting in the page under the thread. A desk's box
+   stays where it was. */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .chatFoot.chatFoot { position: sticky; bottom: max(var(--app-mobile-dock-height, 0px), var(--om-keyboard, 0px)); z-index: 2; background: var(--om-color-surface-default); }
+}
+
+/* (round 19, PRJ-25) a text link under a finger is a 44 target — Receipt, the schedule's invoice links, the money page's links — and the rows around them take its height */
+@media (hover: none) and (max-width: 1024px) {
+  .link.link { display: inline-flex; align-items: center; min-height: 44px; }
+}

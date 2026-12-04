@@ -197,7 +197,7 @@ const sig = () => sql(`select count(*) from lead_tasks; select count(*) from tas
       await go(p, `/leads/${LEAD}`, 1600)
       const card = p.locator('section[data-card="my-work"]')   // the house Card names itself by data-card
       const head = words(await card.locator('[data-testid="my-work-date"]').innerText().catch(() => ''))
-      ok(head.includes(dayWords(1)), `the card's head names the studio's day (“${head}”)`)
+      ok(head === '' && await card.locator('[data-testid="my-work-count"]').count() === 1, `the card's head names no date — it says its count (LD-12) (r19 2026-12-03, a deliberate change)`)
       const lines = await card.evaluate((el) => {
         let g = null; const out = []
         for (const x of el.querySelectorAll('[data-group], [data-testid="my-work-later"], [data-testid="my-work-row"]')) {

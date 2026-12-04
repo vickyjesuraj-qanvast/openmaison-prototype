@@ -7,7 +7,7 @@ import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { SurfaceHead } from '@/components/om/dialog'
 import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
+import { useCloseOnBack, useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { Bone } from '@/components/shell/skeleton'
 import { Line } from '@/components/shell/ghost-kit'
 import { QuoteStage } from '@/components/quotes/confirm/quote-stage'
@@ -46,20 +46,8 @@ export function QuoteLayer({ open, onClose, token, number, issuer, grade = null 
     fetchSignQuoteDoc(token).then((r) => { if (live) setDoc({ token, ...r }) }, () => { if (live) setFailed(true) })
     return () => { live = false }
   }, [open, token, doc])
-  /* the phone's Back closes the layer: one entry pushed as it opens, popped as it closes */
-  const closeRef = useRef(onClose)
-  useEffect(() => { closeRef.current = onClose }, [onClose])
-  useEffect(() => {
-    if (!open) return
-    let popped = false
-    try { window.history.pushState({ ...(window.history.state ?? {}), omSignQuote: true }, '') } catch { /* a browser that refuses: ← still closes */ }
-    const onPop = () => { popped = true; closeRef.current() }
-    window.addEventListener('popstate', onPop)
-    return () => {
-      window.removeEventListener('popstate', onPop)
-      if (!popped && window.history.state?.omSignQuote) { try { window.history.back() } catch { /* nothing to pop */ } }
-    }
-  }, [open])
+  /* the phone's Back closes the layer — (round 19, F-2) through the house hook, which owns the one history entry */
+  useCloseOnBack(open, onClose)
   const [printed, setPrinted] = useState(false)
   const onPrinted = useCallback((v: boolean) => setPrinted(v), [])
   const quote = doc && doc.token === token && (doc.state === 'open' || doc.state === 'signed') ? doc.quote : null

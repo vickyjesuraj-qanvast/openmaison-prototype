@@ -150,7 +150,7 @@ const openQuote = async (page, id) => { await page.goto(`${BASE}/quotes/${id}`);
     await cp.waitForTimeout(1200); await cp.close()
     await openQuote(page, copy)
     const b = await page.getByTestId('sent-banner').innerText()
-    ok('Olivia Martinez confirmed version 1', /Olivia Martinez confirmed version 1/.test(b), b.replace(/\n/g, ' '))
+    ok('Olivia confirmed it: the banner says who, when, locked — once (r19 2026-12-03, a deliberate change — REG-8084)', /Confirmed by Olivia\b.* — locked\./.test(b) && /Revise — new version/.test(b), b.replace(/\n/g, ' '))
     await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(400)
     await shot('08-confirmed-banner')
   })
@@ -167,7 +167,7 @@ const openQuote = async (page, id) => { await page.goto(`${BASE}/quotes/${id}`);
   await step('a signed quote says it is agreed', async () => {
     await openQuote(page, OM4)
     const b = await page.getByTestId('sent-banner').innerText()
-    ok('Signed — version 1 is the agreed quote', /Signed — version 1 is the agreed quote/.test(b), b.replace(/\n/g, ' '))
+    ok('a signed quote: the banner says who, when, locked — once (r19 2026-12-03, a deliberate change — REG-8084)', /Signed by \S+.* — locked\./.test(b) && /Revise — new version/.test(b), b.replace(/\n/g, ' '))
     const act = await activityText(page)
     ok('its Activity reads each send by its stamp', /Quote sent for approval by Michelle/.test(act) && /Quote approved by Dane/.test(act) && /Quote sent to the client/.test(act))
     await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(400)

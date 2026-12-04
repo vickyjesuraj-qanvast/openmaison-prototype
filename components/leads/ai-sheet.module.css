@@ -1,8 +1,8 @@
 .sheet {
-  position: fixed; right: 24px; bottom: calc(84px + var(--bottom-dock, 0px)); transition: bottom var(--motion-toggle); z-index: 95;
+  position: fixed; right: 24px; bottom: calc(max(24px, var(--om-inset-bottom) + 16px) + 60px + var(--bottom-dock, 0px));   /* (round 19, F-4) on the button's seat: above a foot, a sheet and the keys */ transition: bottom var(--motion-toggle); z-index: var(--om-z-popover);
   width: 320px;
   /* (pending modules S10) never taller than the window: the head and the foot stay, the middle scrolls */
-  display: flex; flex-direction: column; max-height: calc(100dvh - 84px - var(--bottom-dock, 0px) - var(--om-spacing-6));
+  display: flex; flex-direction: column; max-height: calc(100dvh - max(24px, var(--om-inset-bottom) + 16px) - 60px - var(--bottom-dock, 0px) - var(--om-spacing-6));
   background: var(--om-color-surface-default);
   border: var(--om-border-1) solid var(--om-color-surface-variant);
   border-radius: var(--om-radius-3);
@@ -30,7 +30,7 @@
   cursor: pointer;
   transition: background-color var(--motion-hover);
 }
-.suggestion:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .suggestion:hover { background: var(--om-color-hover-04p); } }
 
 /* Prototype-only reset (user 2026-08-29): a quiet footer link under the suggestions. */
 .foot { border-top: var(--om-border-1) solid var(--om-color-surface-variant); padding: var(--om-spacing-2) var(--om-spacing-2) var(--om-spacing-1); }
@@ -41,7 +41,7 @@
   font: var(--om-type-subheading-s); color: var(--om-color-on-surface-secondary);
   transition: background-color var(--motion-hover), color var(--motion-hover);
 }
-.reset:hover { background: var(--om-color-hover-04p); color: var(--om-color-on-surface-default); }
+@media (hover: hover) { .reset:hover { background: var(--om-color-hover-04p); color: var(--om-color-on-surface-default); } }
 /* (REG-347) The sheet's only controls draw 38 and 36 tall and REG-344 never matched them. */
 @media (hover: none) {
   .suggestion, .reset { position: relative; }
@@ -58,6 +58,6 @@
 @media (max-width: 767px) {
   /* (REG-347) A hard 320 anchored 16 from the right starts at x=-16 on a 320 screen. */
   .sheet { width: min(320px, calc(100vw - 32px)); }
-  .sheet { right: 16px; bottom: calc(var(--app-mobile-dock-height) + 16px + 48px + 12px + var(--bottom-dock, 0px)); }
-  .sheet { max-height: calc(100dvh - var(--app-mobile-dock-height) - 16px - 48px - 12px - var(--bottom-dock, 0px) - 64px); }
+  .sheet { right: 16px; bottom: calc(var(--om-inset-bottom) + 16px + 48px + 12px + var(--bottom-dock, 0px)); }
+  .sheet { max-height: calc(100dvh - var(--om-inset-bottom) - 16px - 48px - 12px - var(--bottom-dock, 0px) - 64px); }
 }

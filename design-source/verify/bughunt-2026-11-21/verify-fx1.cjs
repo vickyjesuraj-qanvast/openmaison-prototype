@@ -243,8 +243,9 @@ const addTemplate = (id, name, steps) => {
     await step('R1-9 · a to-do chip counts a to-do ticked this visit at once', async () => {
       as('dane')
       await go(p, '/tasks?group=client&scope=all')
-      const chip = p.locator('[data-testid="task-todos"] button[aria-label^="Overdue"]').first()
-      const read = async () => Number(((await chip.getAttribute('aria-label').catch(() => '')) ?? '').match(/(\d+)\s*$/)?.[1] ?? NaN)
+      /* (r19 2026-12-03, a deliberate change — REG-8142) the to-do chips are the needs strip's pills, spelled out: "Overdue · n" */
+      const chip = p.getByTestId('task-todo-overdue').first()
+      const read = async () => Number(((await chip.innerText().catch(() => '')) ?? '').match(/· (\d+)/)?.[1] ?? NaN)
       const n0 = await read()
       ok(Number.isFinite(n0) && n0 >= 1, 'the Overdue chip counts', String(n0))
       const ring = p.locator('[data-testid="task-row"]').filter({ hasText: 'FX1 late c' }).first().locator('[data-testid="task-ring"]')

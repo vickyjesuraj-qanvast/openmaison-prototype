@@ -18,5 +18,13 @@
   position: relative; z-index: 1;
   transition: background-color var(--motion-toggle), color var(--motion-toggle);   /* the selected-state swap = the 150ms toggle */
 }
-.seg:not([aria-pressed='true']):hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .seg:not([aria-pressed='true']):hover { background: var(--om-color-hover-04p); } }
 .seg:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; z-index: 2; }
+
+/* (round 19, F-3 — CODE-12 · 27) Under a finger a segment answers a press with the house tint (no transition in) and has its 44 hit area — the 36 box
+   stays as drawn (an overlay, never a taller box; a neighbour's overlay takes the 4 they share). */
+@media (hover: none) {
+  .seg { position: relative; }
+  .seg::after { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 44px; height: 44px; }
+  .seg:not([aria-pressed='true']):active { background: var(--om-color-hover-08p); transition-duration: 0ms; }
+}

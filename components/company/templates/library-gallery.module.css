@@ -54,6 +54,8 @@
 .here { margin: 0; font: var(--om-type-heading-h4); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .newFolder { display: inline-flex; }
 .gridStack { display: flex; flex-direction: column; gap: var(--om-spacing-6); }
+/* (Round 19, ST-25 — REG-8099) A folder row's name takes a second line before it is cut at ≤1024 ("Electrical and lig… 12 items" lost the key word while its count kept all its room); the desk keeps the one line */
+@media (max-width: 1024px) { .folderRowName.folderRowName { font: var(--om-type-heading-h5); white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; text-align: left; } }
 .folderCount { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; flex-shrink: 0; }
 .place { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
 .place > :first-child { vertical-align: -2px; }

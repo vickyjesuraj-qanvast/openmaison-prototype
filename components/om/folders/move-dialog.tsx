@@ -1,18 +1,15 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useMemo, useState } from 'react'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
-import { useOverflow } from '@/components/om/use-overflow'
+import { useScrollEdgesRef } from '@/components/om/scroll-edges'
+import { useMediaQuery } from '@/lib/breakpoint'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
 import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
-import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
-import { FootStart, SurfaceFoot, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
-import { modalPanel, overlayFade } from '@/lib/motion'
+import { Dialog, FootStart } from '@/components/om/dialog'
 import { folderNameProblem, foldersIn, foldersUnder, trailTo, type FolderNode } from '@/lib/folders'
 import styles from './move-dialog.module.css'
 
@@ -72,7 +69,6 @@ export function MoveDialog({
   /** (audit 2026-09-26, critic 14) What of the picked stays where it is, and why — said before the move, under the location row. */
   note?: string | null
 }) {
-  useScrollLock(open)   // the page never scrolls behind this surface
   const snackbar = useSnackbar()
   const [folderId, setFolderId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
@@ -80,15 +76,10 @@ export function MoveDialog({
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [wasOpen, setWasOpen] = useState(false)
-  /* (REG-287) `aria-modal` promises the page behind is inert, so the panel owes the WAI-ARIA dialog contract:
-     focus moves in on open, Tab cycles inside it, and focus returns to the opener on close. Esc rides the shared
-     layer policy (components/om/surface.ts) instead of the hand-rolled `!e.defaultPrevented` window listener this
-     replaces. The Create Folder field's own autoFocus is untouched: it mounts on a later render, long after the
-     focus effect has run, and the effect never steals focus that is already inside the panel. */
-  const panel = useRef<HTMLDivElement>(null)
-  useEscapeLayer(open, panel, onClose)
-  useDialogFocus(open, panel)
-  const [scrollRef, bodyScrolls] = useOverflow()   // the footer's shadow follows the body's scroll (REG-322)
+  /* (round 19, F-6) The house Dialog carries the dialog contract (focus in, Tab inside, focus back, Esc by the layer policy, the page's scroll locked).
+     The list is this modal's own scroller: it is watched for the foot's shadow, which the stylesheet reads off the panel's `data-move`. */
+  const phone = useMediaQuery('(max-width: 767px)')
+  const listRef = useScrollEdgesRef()   // the footer's shadow follows the list's scroll (REG-322)
 
   // Render-phase adjust: every opening browses from the root with no Create Folder form.
   if (open !== wasOpen) {
@@ -133,17 +124,34 @@ export function MoveDialog({
   const drill = (f: FolderNode) => { setFolderId(f.id); cancelCreate() }
 
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.div className={styles.overlay} variants={overlayFade} initial="initial" animate="animate" exit="exit"
-                    onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-          {/* (REG-287) tabIndex={-1} so the panel can hold focus; the house panel (surfaceClasses.panel) carries the
-              `outline: none` every panel that takes focus on open wears. The ring belongs to the panel's own controls. */}
-          <motion.div ref={panel} className={`${surfaceClasses.panel} ${styles.panel}`} variants={modalPanel}
-                      role="dialog" aria-modal aria-label={title} tabIndex={-1}>
-            {/* (REG-725) the house head and foot: the head is the title and the close alone */}
-            <SurfaceHead title={title} className={styles.heading} onClose={onClose} />
-
+    /* (round 19, F-6) The house Dialog: 600 × 600 on a desk and a tablet, the canvas' bottom sheet on a phone (its own height there). The body is bare —
+       the layout inside it (the location row, the list's own scroller, Create folder) keeps its gaps and its 16 on a phone as drawn. */
+    <Dialog open={open} onClose={onClose} title={title} size="modal" capped width={600} height={phone ? undefined : 600} bare panelData={{ 'data-move': '' }} footClassName={styles.footer}
+            footer={(
+              <>
+                {creating || !onCreateFolder ? null : (
+                  <FootStart>
+                    <Button variant="primary" appearance="outlined" iconStart={<Icon name="create_new_folder" size={20} />}
+                            onPress={() => setCreating(true)}>
+                      New Folder
+                    </Button>
+                  </FootStart>
+                )}
+                <span className={styles.footerRight}>
+                  {creating ? (
+                    <>
+                      <Button variant="secondary" appearance="outlined" onPress={cancelCreate}>Cancel</Button>
+                      <Button onPress={() => { void create() }} isDisabled={!trimmed || busy}>Create</Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
+                      <Button onPress={() => onMove(folderId)} isDisabled={!canMove}>Move</Button>
+                    </>
+                  )}
+                </span>
+              </>
+            )}>
             <div className={styles.body}>
               {/* (REG-725) where the items sit now, and what stays — the mock's second head row, at the top of the body */}
               <div className={styles.where}>
@@ -171,7 +179,7 @@ export function MoveDialog({
                 </div>
               ) : null}
 
-              <div ref={scrollRef} className={styles.list} role="list" aria-label={here ? here.name : root}>
+              <div ref={listRef} className={styles.list} role="list" aria-label={here ? here.name : root}>
                 {shownFolders.map((f) => (
                   <div key={f.id} className={styles.folderRow} role="listitem" tabIndex={0}
                        onClick={() => drill(f)}
@@ -210,34 +218,6 @@ export function MoveDialog({
                 </div>
               ) : null}
             </div>
-
-            {/* (REG-725) the house foot: New Folder on its left, its shadow while the list scrolls */}
-            <SurfaceFoot shadow={bodyScrolls} className={styles.footer}>
-              {creating || !onCreateFolder ? null : (
-                <FootStart>
-                  <Button variant="primary" appearance="outlined" iconStart={<Icon name="create_new_folder" size={20} />}
-                          onPress={() => setCreating(true)}>
-                    New Folder
-                  </Button>
-                </FootStart>
-              )}
-              <span className={styles.footerRight}>
-                {creating ? (
-                  <>
-                    <Button variant="secondary" appearance="outlined" onPress={cancelCreate}>Cancel</Button>
-                    <Button onPress={() => { void create() }} isDisabled={!trimmed || busy}>Create</Button>
-                  </>
-                ) : (
-                  <>
-                    <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
-                    <Button onPress={() => onMove(folderId)} isDisabled={!canMove}>Move</Button>
-                  </>
-                )}
-              </span>
-            </SurfaceFoot>
-          </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+    </Dialog>
   )
 }

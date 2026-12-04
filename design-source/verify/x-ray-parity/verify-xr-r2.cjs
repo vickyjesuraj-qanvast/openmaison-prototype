@@ -156,7 +156,9 @@ const CSV = 'Item,Qty,Unit,Unit price,Trade,Room\nKitchen top and bottom cabinet
   await step('the house pieces', async () => {
     await page.goto(`${BASE}/quote-x-ray`); await ready(page)
     const pad = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="xray-setup"]').parentElement.parentElement).paddingBottom)
-    ok('the page ends clear of the FAB', pad === '88px', pad)
+    /* (r19 2026-12-03, a deliberate change — REG-8012: one page end, written once by the shell's column; a page drops its own 88) */
+    const end = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--om-page-end').trim())
+    ok('the page ends clear of the FAB — on the shell’s one page end, none of its own (r19 2026-12-03, a deliberate change)', parseFloat(pad) <= 24 && end === '48px', `${pad} · page end ${end}`)
     const id = sql(`select id from quote_comparisons where quote_id='${Q8}' order by created_at limit 1`)
     await page.goto(`${BASE}/quote-x-ray/${id}`); await ready(page)
     await page.getByRole('button', { name: 'Column settings' }).click(); await page.waitForTimeout(500)

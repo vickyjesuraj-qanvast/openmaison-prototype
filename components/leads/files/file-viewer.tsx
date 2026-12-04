@@ -1,6 +1,6 @@
 'use client'
 
-import { titleCaseName } from '@/lib/format'
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -42,6 +42,7 @@ import { FIT as FIT_VIEW, transformOf, usePinchSwipe, type View } from './use-pi
 import { markUsed, useShortcutsHere } from '@/lib/keys/store'
 import { isTyping, layerOpen, ownsArrows } from '@/components/shell/shortcuts/dom'
 import styles from './file-viewer.module.css'
+import { leadNameOf } from '@/lib/leads/lead-name'   // (round 19 · LD-23) a name typed by hand is kept as typed
 
 /**
  * Zoom bar (931:39855): remove / arrows_output / add. Real CSS scale steps 1–3 with fit (1) as the floor, so the rest
@@ -109,7 +110,7 @@ export function FileViewer({ data, base: baseProp }: { data: FileViewData; base?
   const backHref = from ?? (folder ? `${base}/files?folder=${folder.id}` : `${base}/files`)
   /* (F105) Back names where it goes: the lead's Files (any folder of it) reads "Back to Files"; the AI Visualizer, a quote, … their own name */
   /* (UAT round 2026-11-02, row 639) who sees the file — the client's first name, the Show row's words */
-  const clientFirst = titleCaseName(lead.name).split(/\s+/)[0] || 'The client'
+  const clientFirst = leadNameOf(lead.name).split(/\s+/)[0] || 'The client'
   const showRow = fileShowRow(file, clientFirst)
   const backLabel = from?.startsWith(`${base}/files`) ? 'Back to Files' : backLabelFor(from, { leadName: lead.name, fallback: 'Back to Files' })
   const idx = siblings.findIndex((s) => s.id === file.id)
@@ -404,7 +405,7 @@ export function FileViewer({ data, base: baseProp }: { data: FileViewData; base?
       <TrashDialog
         open={trashing}
         names={[file.name]}
-        seen={data.onUpdate ? `It is on the update “${data.onUpdate}” — ${titleCaseName(lead.name).split(/\s+/)[0] || 'The client'} sees it there, and it leaves that update too.`
+        seen={data.onUpdate ? `It is on the update “${data.onUpdate}” — ${leadNameOf(lead.name).split(/\s+/)[0] || 'The client'} sees it there, and it leaves that update too.`
           : (file.reach ?? []).some(isMarked) ? `${clientFirst} sees it on their portal — it leaves there too.` : null}   /* (UAT round 2026-11-02, row 639) */
         onNo={() => setTrashing(false)}
         onYes={async () => {

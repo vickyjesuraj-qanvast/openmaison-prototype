@@ -500,6 +500,9 @@ export const quotes = sqliteTable(
        studio): `confirmed_via` says how (link · in_person · whatsapp · email · paper) and `confirmed_marked_by` who marked it. */
     kind: text('kind').notNull().default('quote'),               // quote | variation
     projectId: text('project_id'),
+    /* (Round 19, ASK-E — REG-8070, Dyel's ask) The signed or confirmed quote a variation order changes. A variation order made before a project
+       exists has `project_id` null and this set; one made on a project carries it too. It joins the project when one is made (Won → its step). */
+    fromQuoteId: text('from_quote_id'),
     confirmedVia: text('confirmed_via'),
     confirmedMarkedBy: text('confirmed_marked_by'),
     /* (Projects round 6) A variation order drafted from a client's pick on Choices: the choice (`project_selections.id`) it carries the price

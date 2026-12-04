@@ -24,6 +24,7 @@ export function WorkloadGhost({ lead = false }: { /** (the Projects polish 2026-
           </div>
         ))}
       </div>
+      <div className={styles.key}><Line w={420} lh={20} h={10} /></div>
     </div>
   )
 }

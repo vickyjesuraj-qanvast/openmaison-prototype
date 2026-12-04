@@ -178,7 +178,8 @@ const dayNear = (ms) => { const d = new Date(ms); return `${DAYS[d.getDay()]} ${
       await go(p, `/projects/${AISHA}/schedule`)
       const sum = await words(p.getByTestId('schedule-summary'))
       const since = new Date(Number(one(`select on_hold_at from projects where id = '${AISHA}'`))), until_ = new Date(Number(one(`select on_hold_until from projects where id = '${AISHA}'`)))
-      const want = `On hold since ${since.getDate()} ${MON[since.getMonth()]}, resumes ${DAYS[until_.getDay()]} ${until_.getDate()} ${MON[until_.getMonth()]}.`
+      const yr = (d) => d.getFullYear() !== new Date().getFullYear() ? ` ’${String(d.getFullYear()).slice(2)}` : ''   // (r19 2026-12-03, a deliberate change — PRJ-15: a day of another year carries its year, the `…Near` rule)
+      const want = `On hold since ${since.getDate()} ${MON[since.getMonth()]}${yr(since)}, resumes ${DAYS[until_.getDay()]} ${until_.getDate()} ${MON[until_.getMonth()]}${yr(until_)}.`
       ok(sum.startsWith(want), `"${want}"`, sum.slice(0, 120))
       const holdWhy = one(`select on_hold_reason from projects where id = '${AISHA}'`).replace(/\s+/g, ' ')   // (the sales demo 2026-12-01, a deliberate change) the reason is the record's ("Aisha is away until the new year — the works pause"), not the old demo's mid-November
       ok(holdWhy.length > 0 && sum.includes(holdWhy.replace(/[.]$/, '')) && sum.includes('Nothing counts as overdue while the project is on hold.'), 'the reason, and "Nothing counts as overdue while the project is on hold."')   // (Overdue again 2026-11-25, a deliberate change)

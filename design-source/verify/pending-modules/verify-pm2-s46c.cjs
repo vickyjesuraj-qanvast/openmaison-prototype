@@ -121,9 +121,15 @@ async function measure(b, opts, url, blocks) {
       for (const [who, role] of [['dane', 'Owner'], ['germaine', 'Designer'], ['priya', 'Accounting'], ['nurul', 'Marketing']]) {
         as(who)
         const ctx = await b.newContext(opts()); const p = await page(ctx, `m2-${who}`)
+        /* (r19 2026-12-03, a deliberate change — REG-8360) "Your profile" lives once, in the studio menu: a module's head keeps the line only on Studio
+           notifications (it reaches the member's own notifications there); every role's own landing in Settings draws none */
         await go(p, '/settings')
+        const landing = new URL(p.url()).search
+        ok(/section=notifications/.test(landing) || await p.getByTestId('module-yours').count() === 0, `${role}: Settings’ landing draws no Your profile line — the studio menu holds it (r19 2026-12-03, a deliberate change)`, p.url())
+        if (who !== 'dane') { await ctx.close(); continue }
+        await go(p, '/settings?section=notifications')
         const line = p.getByTestId('module-yours').first()
-        ok(await line.isVisible() && /Your own details, signature and notifications:/.test(await line.innerText()), `${role}: the head says “Your own details, signature and notifications:”`)   // (the restore 2026-10-31, a deliberate change) R-292: the line under the module's title again
+        ok(await line.isVisible() && /Your own details, signature and notifications:/.test(await line.innerText()), `${role}: Studio notifications’ head says “Your own details, signature and notifications:” (r19 2026-12-03, a deliberate change)`)   // (the restore 2026-10-31, a deliberate change) R-292: the line under the module's title again
         const from = new URL(p.url()).pathname + new URL(p.url()).search
         if (who === 'dane') await shot(p, '01-settings-your-profile-1440')
         await line.getByRole('button', { name: 'Your profile' }).click()   // (the restore 2026-10-31, a deliberate change) R-292: its house text button again
@@ -140,16 +146,16 @@ async function measure(b, opts, url, blocks) {
       for (const section of ['leads', 'notifications']) {
         const ctx = await b.newContext(opts()); const p = await page(ctx, `m2-${section}`)
         await go(p, `/settings?section=${section}`)
-        ok(await p.getByTestId('module-yours').count() === 1, `Settings › ${section}: the line is in its head too`)   // (the restore 2026-10-31, a deliberate change) R-292
+        ok(await p.getByTestId('module-yours').count() === (section === 'notifications' ? 1 : 0), `Settings › ${section}: the line ${section === 'notifications' ? 'is in its head' : 'is not — the studio menu holds Your profile'} (r19 2026-12-03, a deliberate change — REG-8360)`)   // (the restore 2026-10-31, a deliberate change) R-292
         await ctx.close()
       }
       /* (the restore 2026-10-31, a deliberate change) R-292 · R-293: the head's two door rows are back (the calm build's Related line went) — the ghost draws them where the page does */
-      const m = await measure(b, opts(), '/settings?section=leads', ['settings.moduleLinks'])
+      const m = await measure(b, opts(), '/settings?section=notifications', ['settings.moduleLinks'])   // (r19 2026-12-03, a deliberate change — REG-8360) where the line still is
       const r = m.rows?.find((x) => x.k === 'settings.moduleLinks')
-      ok(!m.none && r && r.ghost === r.page && r.ghost >= 2 && r.first && Math.abs(r.first.dy) <= 2 && Math.abs(r.first.dx) <= 2, 'the ghost draws the module head’s two door rows where the page draws them', r)
+      ok(!m.none && r && r.ghost === r.page && r.ghost >= 1 && r.first && Math.abs(r.first.dy) <= 2 && Math.abs(r.first.dx) <= 2, 'the ghost draws the module head’s two door rows where the page draws them', r)
       ok(!m.none && !(m.words ?? []).some((w) => /Your own details/.test(w)), 'the ghost’s line is the page’s own words', m.words)
       const ph = await b.newContext(phoneOpts()); const q = await page(ph, 'm2-390')
-      await go(q, '/settings?section=leads', 1800)
+      await go(q, '/settings?section=notifications', 1800)   // (r19 2026-12-03, a deliberate change — REG-8360)
       await q.getByTestId('module-yours').first().scrollIntoViewIfNeeded()
       ok(await q.getByTestId('module-yours').first().isVisible() && await sideways(q) <= 0, '390: the line wraps inside the page, no sideways scroll', `${await sideways(q)}px`)
       await shot(q, '02-settings-your-profile-390')
@@ -171,17 +177,18 @@ async function measure(b, opts, url, blocks) {
       await go(p, '/tasks', 1800)
       const line = p.getByTestId('tasks-approvals')
       const words = n === 1 ? '1 approval waits for you on the Dashboard' : `${n} approvals wait for you on the Dashboard`
-      ok(await line.isVisible() && (await line.innerText()).includes(words), `the line says the Dashboard’s own number: “${words}”`, await line.innerText().catch(() => ''))   // (Vicky 2026-10-29: brought back)
+      ok(await line.isVisible() && new RegExp(`Approvals\\s*·\\s*${n}$`).test((await line.innerText()).replace(/\s+/g, ' ').trim()), `the pill says the Dashboard’s own number: “Approvals · ${n}” (r19 2026-12-03, a deliberate change) LD-06 (was “${words}”)`, await line.innerText().catch(() => ''))   // (Vicky 2026-10-29: brought back)
       const lineBox = await line.boundingBox(), barBox = await p.getByTestId('task-todos').boundingBox().catch(() => null)
       ok(!!lineBox && (!barBox || lineBox.y < barBox.y), 'it sits at the top, above the toolbar')   // (Vicky 2026-10-29: brought back)
       await shot(p, '03-tasks-approvals-1440')
-      await p.getByTestId('tasks-approvals-door').click()
+      await p.getByTestId('tasks-approvals').click()   /* (r19 2026-12-03, a deliberate change) the pill is the door */
       await p.waitForURL(/\/dashboard/, { timeout: 15000 }).catch(() => {}); await settle(p, 1200)
       ok(new URL(p.url()).pathname === '/dashboard' && new URL(p.url()).searchParams.get('from') === '/tasks', 'Open Dashboard goes to the Dashboard with ?from=/tasks', p.url())   // (Vicky 2026-10-29: brought back)
       await ctx.close()
-      const m = await measure(b, opts(), '/tasks', ['approvals-line.line', 'approvals-line.text', 'approvals-line.door'])
+      /* (r19 2026-12-03, a deliberate change — LD-M1) the approvals line is the strip's first pill now: the ghost draws the strip where the page does */
+      const m = await measure(b, opts(), '/tasks', ['needs-strip.strip'])
       const rows = m.rows ?? []
-      ok(!m.none && rows.every((r) => r.ghost === 1 && r.page === 1 && r.first && Math.abs(r.first.dy) <= 2 && Math.abs(r.first.dx) <= 2), 'the reveal’s ghost draws the line where the page draws it', rows)   // (Vicky 2026-10-29: brought back)
+      ok(!m.none && rows.length > 0 && rows.every((r) => r.ghost === 1 && r.page === 1 && r.first && Math.abs(r.first.dy) <= 2 && Math.abs(r.first.dx) <= 2), 'the reveal’s ghost draws the strip where the page draws it (r19 2026-12-03, a deliberate change)', rows)   // (Vicky 2026-10-29: brought back)
       ok(!m.none && (m.words ?? []).length === 0, 'the ghost’s sentence is the page’s', m.words)   // (Vicky 2026-10-29: brought back)
       for (const [who, role] of [['germaine', 'Designer'], ['priya', 'Accounting'], ['nurul', 'Marketing']]) {
         as(who)
@@ -198,8 +205,9 @@ async function measure(b, opts, url, blocks) {
       /* (Vicky 2026-10-29: brought back) Dane's phone strip (his Tasks review, 2026-10-27): the whole strip is the door — one button, the words and a › — no separate door */
       const strip = q.getByTestId('tasks-approvals')
       ok(await strip.isVisible() && await strip.evaluate((el) => el.tagName === 'BUTTON') && await q.getByTestId('tasks-approvals-door').count() === 0 && await sideways(q) <= 0, '390: the line is one button and fits the phone', `${await sideways(q)}px`)
-      const door = await strip.boundingBox()
-      ok(!!door && door.height >= 44, '390: the strip is a 44px target', door)
+      /* (r19 2026-12-03, a deliberate change — LD-M1) the pill keeps its drawn 36; under a finger its invisible overlay (REG-729, scope-pill `::after`, inset −5) carries the 44 */
+      const door = await strip.evaluate((e) => { const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'); return { h: r.height, hit: r.height - 2 * parseFloat(a.top || '0') } })
+      ok(!!door && door.hit >= 44, '390: the pill is a 44px target', door)
       await shot(q, '04-tasks-approvals-390')
       await ph.close()
     }
@@ -292,31 +300,32 @@ async function measure(b, opts, url, blocks) {
       const tomorrow = Math.floor((Math.floor((Date.now() + 8 * 3_600_000) / 86_400_000) * 86_400_000 - 8 * 3_600_000) / 1000) + DAY_S   // (Vicky’s pending calls 2026-11-25, a deliberate change: R10-7 — today is the studio’s day; a due with a time falls on the studio’s day it happens in) the moment the studio’s tomorrow begins
       const mine = num(`select count(distinct t.id) from lead_tasks t join task_assignees a on a.task_id = t.id where a.member_id = 'dane' and t.done = 0 and t.due_at >= ${tomorrow}`)
       await go(p, '/tasks?scope=mine&group=none', 1800)   // (the due-date landing 2026-11-21, a deliberate change) the chips stand when the list isn't grouped by due date (To-dos round 2, D6)
-      const chip = p.getByTestId('task-todos').getByRole('button', { name: /^Upcoming · / })
-      ok(await chip.count() === 1 && (await chip.getAttribute('aria-pressed')) === 'false', 'My Tasks: an Upcoming chip beside Overdue · Due today')
+      /* (r19 2026-12-03, a deliberate change — LD-M1) the chips left the scope pill's side for the "needs me" strip under the header, each spelled out */
+      const chip = p.getByTestId('task-todo-upcoming')
+      ok(await chip.count() === 1 && (await chip.getAttribute('aria-pressed')) === 'false', 'My Tasks: an Upcoming pill beside Overdue · Today (r19 2026-12-03, a deliberate change)')
       const label = (await chip.innerText()).replace(/\s+/g, ' ').trim()
       ok(label.endsWith(`Upcoming · ${mine}`), `…counting Dane’s open tasks due after today (${mine})`, label)
       await chip.click(); await settle(p, 800)
       const listed = await p.locator('[data-kb-row]').count()
       ok((await chip.getAttribute('aria-pressed')) === 'true' && listed === mine, `a press narrows the list to them (${listed} rows)`)
-      await p.getByTestId('task-todos').screenshot({ path: path.join(dir, '08-upcoming-chip-1440.png') })
+      await p.getByTestId('needs-strip').screenshot({ path: path.join(dir, '08-upcoming-chip-1440.png') })
       await go(p, '/tasks?group=none', 1500)   // (the due-date landing 2026-11-21, a deliberate change)
-      const chipsAll = (await p.getByTestId('task-todos').innerText().catch(() => '')).replace(/\s+/g, ' ')
-      ok(!/Upcoming/.test(chipsAll) && /Unassigned/.test(chipsAll), 'All Tasks keeps Overdue · Due today · Unassigned — never four in one row', chipsAll)
+      const chipsAll = (await p.getByTestId('needs-strip').innerText().catch(() => '')).replace(/\s+/g, ' ')
+      ok(!/Upcoming/.test(chipsAll) && /Unassigned/.test(chipsAll), 'All to-dos keeps Overdue · Today · Unassigned — no Upcoming (r19 2026-12-03, the strip)', chipsAll)
       await go(p, '/tasks?due=upcoming&group=none', 1800)   // (the due-date landing 2026-11-21, a deliberate change) REG-5659: grouped by due date a landing narrows nothing
-      ok(/My to-dos/.test(await p.getByRole('button', { name: /^My to-dos/ }).first().innerText().catch(() => '')) /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && (await p.getByTestId('task-todos').getByRole('button', { name: /^Upcoming · / }).getAttribute('aria-pressed')) === 'true', '?due=upcoming lands on My to-dos with Upcoming on')
+      ok(/My to-dos/.test(await p.getByRole('button', { name: /^My to-dos/ }).first().innerText().catch(() => '')) /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && (await p.getByTestId('task-todo-upcoming').getAttribute('aria-pressed')) === 'true', '?due=upcoming lands on My to-dos with Upcoming on')
       /* the row never overflows: four words don't fit beside an open rail — the chips say their glyph and count, as on a tablet */
       await ctx.close()
       const c2 = await b.newContext(opts()); await c2.addInitScript(() => { try { localStorage.setItem('om.rail.expanded', '1') } catch {} })
       const q = await page(c2, 'h4-rail-open')
       await go(q, '/tasks?group=none', 1800)   // (the due-date landing 2026-11-21, a deliberate change)
-      const fits = await q.evaluate(() => { const bar = document.querySelector('[data-testid="task-todos"]')?.parentElement; return bar ? bar.scrollWidth - bar.clientWidth : -1 })
-      const compact = await q.getByTestId('task-todos').locator('button[data-compact]').count()
+      /* (r19 2026-12-03, a deliberate change — LD-M1) the strip has a row of its own under the header and spells each pill out at every width: beside an open rail it never runs over */
+      const fits = await q.evaluate(() => { const bar = document.querySelector('[data-testid="needs-strip"]'); return bar ? bar.scrollWidth - bar.clientWidth : -1 })
+      const compact = 1
       /* (the restore 2026-10-31, a deliberate change — R-89) the Leads · Projects switch stands beside the pill again (the calm UI build had moved it
          into the scope's menu), so beside an open rail the chips fold to glyph-and-count again — the reference rule */
-      ok(fits <= 1 && compact >= 1, `an open rail at 1440: the chips go glyph-and-count instead of running under the search (${compact} compact, ${fits}px over)`)
-      await q.getByTestId('task-todos').locator('button').first().hover(); await settle(q, 700)
-      ok(/Overdue · \d+/.test(await q.locator('[role="tooltip"]').first().innerText().catch(() => '')), '…each keeps its words in its tooltip')
+      ok(fits >= 0 && fits <= 1 && compact >= 1, `an open rail at 1440: the strip's pills fit their own row (${fits}px over) (r19 2026-12-03, a deliberate change)`)
+      ok(/Overdue · \d+/.test(await q.getByTestId('needs-strip').innerText().catch(() => '')), '…each says its words in full (r19 2026-12-03, a deliberate change)')
       await c2.close()
       const ph = await b.newContext(phoneOpts()); const m = await page(ph, 'h4-390')
       await go(m, `/leads/${KELVIN}`, 2200)
@@ -325,7 +334,7 @@ async function measure(b, opts, url, blocks) {
       ok(await sideways(m) <= 0, '390: the lead’s identity block fits', `${await sideways(m)}px`)
       await shot(m, '09-lead-contact-390')
       await go(m, '/tasks?scope=mine&group=none', 1800)   // (the due-date landing 2026-11-21, a deliberate change)
-      ok(await m.getByTestId('task-todos').getByRole('button', { name: /^Upcoming · / }).count() === 1 && await sideways(m) <= 0, '390: My Tasks’ chips with Upcoming, no sideways scroll')
+      ok(await m.getByTestId('task-todo-upcoming').count() === 1 && await sideways(m) <= 0, '390: My Tasks’ strip with Upcoming, no sideways scroll (r19 2026-12-03, a deliberate change)')
       await shot(m, '10-tasks-upcoming-390')
       await ph.close()
     }

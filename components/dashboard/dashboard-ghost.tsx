@@ -1,6 +1,6 @@
 'use client'
 
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { Fragment, useSyncExternalStore, type ReactNode } from 'react'
 import { Slot, Words, cycle, deskOnly, phoneOnly } from '@/components/shell/ghost-kit'
 import { Bone } from '@/components/shell/skeleton'
 import { useFirstRunShape, useSeedFlag, useSeedFlags, useViewerShape } from '@/lib/ghost-shape'
@@ -15,6 +15,7 @@ import { DAY_ACTS_SAMPLE, DAY_SHOWN_GHOST, DayGhost, PipelineGhost, ProjectsGhos
 import { decodeDayActs } from '@/lib/dashboard/cards'
 import cc from './cards/cards.module.css'
 import inbox from './inbox/inbox.module.css'
+import { Icon } from '@/components/om/icon'
 import overview from '@/components/projects/project-overview.module.css'
 import chips from '@/components/om/chips.module.css'
 import rail from '@/components/om/chip-rail.module.css'
@@ -34,6 +35,8 @@ export const CARD_COUNT_KEYS = { day: 'om.count.dashboard.day', week: 'om.count.
   dayActs: 'om.count.dashboard.day.acts', dayMenus: 'om.count.dashboard.day.menus',
   /* (the sales demo 2026-12-02, dash-d1) Pipeline's going-quiet count: its line is a door with leads going quiet, a plain "Nothing going quiet" without */
   pipelineQuiet: 'om.count.dashboard.pipeline.quiet',
+  /* (r19 regression 2026-12-03 — REG-8191) Needs you's approvals: the band ("Approvals · n") draws every one, past the card's row limit */
+  needsOk: 'om.count.dashboard.needs.ok',
   /* …and the greeting's line on a phone: which of its pieces started a line of their own — (the restore 2026-10-31, R-06) 1 + 1 the count,
      + 2 the news */
   helloBreaks: 'om.count.dashboard.hello.breaks.phone' } as const
@@ -76,6 +79,7 @@ export function DashboardGhost({ order }: {
   const hid = { pulse: useSeedFlag('dashboard.hidden.pulse', false), day: useSeedFlag('dashboard.hidden.day', false), pipeline: useSeedFlag('dashboard.hidden.pipeline', false), projects: useSeedFlag('dashboard.hidden.projects', false), team: useSeedFlag('dashboard.hidden.team', false), site: useSeedFlag('dashboard.hidden.site', false) } as Record<string, boolean>
   const noSince = useFirstRunShape(SINCE_SHAPE)
   const needs = useCountPref(NEEDS_COUNT_KEY, quiet ? 0 : INBOX_SHOWN)
+  const needsOk = useCountPref(CARD_COUNT_KEYS.needsOk, 0)
   const projectsShown = useSeedFlag('dashboard.projects', true)
   /* Your day: the rows the page drew last time; a browser that hasn't seen it yet reads the shell's seed (the week has something, or not) */
   const weekSeed = useSeedFlag('dashboard.week', true)
@@ -113,7 +117,7 @@ export function DashboardGhost({ order }: {
   const needsMenu = movableOf(cards).some((k) => k !== 'needs' && draws(k))
   const ghostOf = (k: DashCardKey): ReactNode => {
     if (!draws(k)) return null
-    const node = k === 'needs' ? <NeedsGhost rows={needs} menu={needsMenu} />
+    const node = k === 'needs' ? <NeedsGhost rows={needs} ok={needsOk} menu={needsMenu} />
       : k === 'day' ? <DayGhost rows={dayRows} quietWeek={weekQuiet} acts={dayActs} menus={dayMenus} />
       : k === 'site' ? <SiteGhost tiles={siteTiles} />
       : k === 'pipeline' ? <PipelineGhost quietDoor={runs} quiet={quietLeads} journey={journey} />
@@ -122,7 +126,9 @@ export function DashboardGhost({ order }: {
     return <div key={k} className={styles.slot} data-slot={k} style={{ ['--slot-order' as string]: orders[k] }}>{node}</div>
   }
   return (
-    <div className={`${pageStyles.body} ${styles.page}`} aria-hidden data-om-l1-header>
+    <div className={`${pageStyles.body} ${styles.page}`} aria-hidden data-om-l1-header data-maison-dock-ghost="">
+      {/* (r19 regression 2026-12-04, REG-8470) `data-maison-dock-ghost`: the loader's mark that the Dashboard's Ask rests at the page's end — the phone's
+          dock keeps the ✦'s room from the first paint (mobile-nav.module.css), so nothing jumps when the page's script runs */}
       <div className={styles.content}>
         {slot('greeting', (
           <div className={styles.hello}>
@@ -181,14 +187,17 @@ export function DashboardGhost({ order }: {
 }
 
 /** Needs you's words of the demo's lengths (never shown — the kit hides the letters). */
-const NEEDS_TITLES = ['“Feature wall panels have arrived”', 'PO-2026-008 to Stone & Tile Masonry Pte Ltd', 'Germaine’s claim — “Grab to site — tile selection with Benjamin”', 'Bright Spark Electrical’s bill EL-2207', 'More time on Carpentry fabrication']
-const NEEDS_CAPTIONS = ['Benjamin Han · from Germaine · yesterday', 'Benjamin Han · from Germaine · 18 Oct', 'Benjamin Han · 17 Oct', 'Benjamin Han · from Priya · 1 day ago', 'Ryan D’Souza · Michelle asks for 1 week more']
+/* (r19 regression 2026-12-03 — REG-8191) the demo's eight approvals, as the band draws them all on a phone too: their words, so the ghost's rows wrap where the page's do */
+const NEEDS_TITLES = ['“Feature wall panels have arrived”', 'Stone & Tile Masonry Pte Ltd · PO-2026-008', 'Germaine’s expense: Grab to site — tile selection with Benjamin', 'Bright Spark Electrical · Bill EL-2207',
+  'Sarah wants “Skirting, PVC 80 mm” in the Price book', 'Michelle Sim asks for 7 days more on Carpentry fabrication', 'Michelle asks for 5% commission', '1 template waits for your approval']
+const NEEDS_CAPTIONS = ['Benjamin Han · from Germaine · yesterday', 'Benjamin Han · from Germaine · 25 Nov', 'Benjamin Han · 24 Nov', 'Benjamin Han · from Priya · 2 days ago',
+  'waiting 21 days · Flooring · S$ 5 / ft run', 'Ryan D’Souza · To end it Sat 19 Dec', 'Ryan D’Souza · 10 days ago', 'Settings › Templates']
 /** …and their amounts (a row with none has none): beside the words on a wide card, leading the caption on a narrow one (C2's `capAmount`) */
-const NEEDS_AMOUNTS: (string | null)[] = [null, 'S$ 5,530', 'S$ 39', 'S$ 6,104', null]
+const NEEDS_AMOUNTS: (string | null)[] = [null, 'S$ 5,530', 'S$ 39', 'S$ 6,104', null, null, null, null]
 /** …and their verbs, the house Row's text buttons (2026-10-27): their words, at the slot's end */
 /* (the calm UI build 2026-10-27) the page's words: one verb for a yes, the tabs Approvals · Clients waiting · Overdue */
-const NEEDS_VERBS = ['Approve', 'Approve', 'Approve', 'Approve', 'Approve']
-const NEEDS_TABS = ['All', 'Approvals 8', 'Clients waiting 8', 'Overdue 7']   // (Overdue again 2026-11-25, REG-6511) Overdue
+const NEEDS_VERBS = ['Approve', 'Approve', 'Approve', 'Approve', 'Approve', 'Approve', 'Review', 'Review']
+const NEEDS_TABS = ['All', 'Overdue · 2', 'Approvals · 8', 'Clients waiting · 5']   // (Overdue again 2026-11-25, REG-6511) Overdue — (r19 regression 2026-12-03 — REG-8205) the page's order, All · Overdue · Approvals · Clients waiting, in its "Title · n" words
 
 /**
  * (the calm pass 2026-10-26 — lane C2's Needs you, drawn on its own classes) Needs you's ghost, the page's markup with bones in it: lane C3's card
@@ -198,8 +207,22 @@ const NEEDS_TABS = ['All', 'Approvals 8', 'Clients waiting 8', 'Overdue 7']   //
  * touch), the amount where the row has one (leading the caption on a narrow card), the verb's words (the house Row's text button) and the
  * ⋮'s room — no rules between them — and "Show all n" as the text link under them.
  */
-function NeedsGhost({ rows, menu = false }: { rows: number; /** (the calm Dashboard 2026-11-21) its ⋮ holds Move up · Move down · Move to the other column */ menu?: boolean }) {
-  const n = Math.min(rows, INBOX_SHOWN)
+/** (r19 regression 2026-12-03 — REG-8191) The compact ApprovalMark's stand-in: its 24 box and, inside, its 16 glyph's line (an empty box sets the
+    caption's line from its foot, 2 taller a row on a phone — 16 over the band's eight), so the caption wraps and stands as the page's does. */
+function MarkGhost() {
+  return (
+    <span className={inbox.markGhost}>
+      <Bone w={24} h={24} r={4} className={inbox.markGhostBox} />
+      <span className={inbox.markGhostGlyph}><Icon name="approval" size={16} weight={400} /></span>
+    </span>
+  )
+}
+
+function NeedsGhost({ rows, ok = 0, menu = false }: { rows: number; /** (r19 regression 2026-12-03 — REG-8191) the approvals the page's band drew whole */ ok?: number; /** (the calm Dashboard 2026-11-21) its ⋮ holds Move up · Move down · Move to the other column */ menu?: boolean }) {
+  /* (r19 regression 2026-12-03 — REG-8191) the Approvals band never folds: its head, then every approval, the limit counting only what follows (a rule
+     between) — as the page draws it (needs-inbox.tsx), at a desk and on a phone */
+  const okN = Math.min(ok, rows)
+  const n = Math.min(rows, Math.max(INBOX_SHOWN, okN)), phoneN = Math.min(rows, Math.max(INBOX_SHOWN_PHONE, okN))
   const tabs = (
     <div className={`${rail.wrap} ${inbox.tabsRail}`}>
       <div className={rail.rail}>
@@ -228,8 +251,11 @@ function NeedsGhost({ rows, menu = false }: { rows: number; /** (the calm Dashbo
               {n ? <div className={`${inbox.tabsLine} ${phoneOnly}`}>{tabs}</div> : null}
               {n ? (
                 <div className={`${overview.group} ${inbox.list}`}>
+                  {okN ? <p className={inbox.bandHead}><Words>{`Approvals · ${okN}`}</Words></p> : null}
                   {Array.from({ length: n }, (_, i) => (
-                    <div key={i} className={i >= INBOX_SHOWN_PHONE ? `${inbox.item} ${deskOnly}` : inbox.item}>
+                    <Fragment key={i}>
+                    {okN && i === okN ? <div className={i >= phoneN ? `${inbox.bandRule} ${deskOnly}` : inbox.bandRule} role="separator" /> : null}
+                    <div className={i >= phoneN ? `${inbox.item} ${deskOnly}` : inbox.item}>
                       <div className={`${overview.row} ${inbox.row}`} data-split="" data-two="">
                         {/* the words' own box is the row's link on the page (a phone gives it the row's width — C2's `> a`): an anchor with no address here */}
                         <a className={overview.rowMain}>
@@ -237,7 +263,7 @@ function NeedsGhost({ rows, menu = false }: { rows: number; /** (the calm Dashbo
                           <span className={overview.label}>
                             <span className={overview.two}>
                               <span className={overview.name}><Words className={inbox.title}>{cycle(NEEDS_TITLES, i)}</Words></span>
-                              <span className={overview.till}><span className={inbox.caption}>{cycle(NEEDS_AMOUNTS, i) ? <Words className={inbox.capAmount}>{`${cycle(NEEDS_AMOUNTS, i)} · `}</Words> : null}<Words>{cycle(NEEDS_CAPTIONS, i)}</Words></span></span>
+                              <span className={overview.till}><span className={inbox.caption}>{i < okN ? <span className={inbox.markLead}><MarkGhost /></span> : null}{cycle(NEEDS_AMOUNTS, i) ? <Words className={inbox.capAmount}>{`${cycle(NEEDS_AMOUNTS, i)} · `}</Words> : null}<Words>{cycle(NEEDS_CAPTIONS, i)}</Words></span></span>
                             </span>
                             {cycle(NEEDS_AMOUNTS, i) ? <span className={overview.meta}><Words className={inbox.amount}>{cycle(NEEDS_AMOUNTS, i)!}</Words></span> : null}
                           </span>
@@ -246,12 +272,13 @@ function NeedsGhost({ rows, menu = false }: { rows: number; /** (the calm Dashbo
                         <span className={inbox.end}><span className={inbox.more}><Slot kind="icon" /></span></span>
                       </div>
                     </div>
+                    </Fragment>
                   ))}
                 </div>
               ) : (
                 <div className={inbox.caught}><Bone w={32} h={32} r={8} /><span className={inbox.caughtWords}><Words className={inbox.caughtTitle}>You’re all caught up</Words><Words className={inbox.caughtNext}>Next: Site visit · Benjamin Han</Words></span></div>
               )}
-              {rows > INBOX_SHOWN_PHONE ? <div className={rows > n ? inbox.foot : `${inbox.foot} ${phoneOnly}`}><Words className={inbox.link}>See all</Words></div> : null}
+              {rows > phoneN ? <div className={rows > n ? inbox.foot : `${inbox.foot} ${phoneOnly}`}><Words className={inbox.link}>See all</Words></div> : null}
             </div>
           </div>
         </section>

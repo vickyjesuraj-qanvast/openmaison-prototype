@@ -66,6 +66,8 @@ export function FilesCard({ files, onOpenTab, onOpenFile, onCreateFolder, onUplo
   const slots = narrow ? MOBILE_SLOTS : measured
 
   const ordered = [...files.filter((f) => f.kind === 'folder'), ...files.filter((f) => f.kind !== 'folder')]
+  /* (Round 19 — the whole-app audit 2026-12-03, LD-13) "Files · 8" counted the two folders: the head's number is the files (the Files tab's own count) */
+  const fileCount = files.length - files.filter((f) => f.kind === 'folder').length
   // Everything fits, or the last slot becomes the "+n" tile.
   const shown = ordered.length <= slots ? ordered : ordered.slice(0, Math.max(1, slots - 1))
   const rest = ordered.length - shown.length
@@ -74,7 +76,7 @@ export function FilesCard({ files, onOpenTab, onOpenFile, onCreateFolder, onUplo
     <Card
       title="Files"
       headGap={12}
-      meta={files.length > 0 ? <span className={styles.count}><span>·</span><span>{files.length}</span></span> : undefined}
+      meta={fileCount > 0 ? <span className={styles.count}><span>·</span><span>{fileCount}</span></span> : undefined}
       onOpen={onOpenTab}
       openLabel="Open files"
       testId="files"

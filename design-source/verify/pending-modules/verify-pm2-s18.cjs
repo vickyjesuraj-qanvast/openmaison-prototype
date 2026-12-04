@@ -210,10 +210,12 @@ const TASK = sql(`select t.id from lead_tasks t join task_assignees a on a.task_
     const bellTitles = (await s.locator('[data-testid="notification-row"] [class*="title"]').allInnerTexts()).map((t) => t.trim())
     const rowOf = async (w) => text(s.locator('[data-testid="notification-row"]', { hasText: w }))
     const four = await rowOf('Probe S18 four'), one = await rowOf('Probe S18 one')
-    ok(/in your daily summary/.test(four) && !/also by email/.test(four) && /also by email/.test(one), 'her bell says which email waited for the summary (“in your daily summary”) and which went as it happened (“also by email”)')
+    /* (r19 2026-12-03, a deliberate change — REG-8190, SH-06) "also by email" is said once, at the list's end; a row says only where it differs — its email waits for the summary */
+    const also = await s.getByTestId('notifications-also').innerText().catch(() => '')
+    ok(/in your daily summary/.test(four) && !/also by email/.test(four) && !/in your daily summary|also by email/.test(one) && /^Also by email/.test(also), 'her bell says which email waited for the summary (“in your daily summary”); “Also by email” once at the list’s end (r19 2026-12-03, a deliberate change)', also)
     /* (the restore 2026-10-31, a deliberate change — R-10) said in the row's own meta line, on the page — never only in a tooltip a finger can't open */
     const metaOf = async (w) => (await s.locator('[data-testid="notification-row"]', { hasText: w }).locator('[class*="__meta"]').first().evaluate((e) => [...e.childNodes].filter((n) => !(n instanceof Element && n.classList.contains('visually-hidden'))).map((n) => n.textContent).join('')).catch(() => ''))
-    ok(/ · in your daily summary/.test(await metaOf('Probe S18 four')) && / · also by email/.test(await metaOf('Probe S18 one')), 'the words sit on the row’s meta line, in sight')
+    ok(/ · in your daily summary/.test(await metaOf('Probe S18 four')) && !/ · also by email/.test(await metaOf('Probe S18 one')), 'the words sit on the row’s meta line, in sight (r19 2026-12-03, a deliberate change — only where a row differs)')
     await closeBell(s)
     ok(bullets.length > 0 && bullets.every((l) => bellTitles.some((t) => t && l.startsWith(t))), `every line of the summary is a row of her bell (${bullets.length} lines)`)
     await go(s, '/profile#notifications')

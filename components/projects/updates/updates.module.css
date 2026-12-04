@@ -71,7 +71,7 @@
 .tileLabel { position: absolute; left: var(--om-spacing-1); bottom: var(--om-spacing-1); padding: 0 var(--om-spacing-1); border-radius: var(--om-radius-0-5); background: var(--om-color-on-surface-default); color: var(--om-color-surface-default); font: var(--om-type-caption-xs); }
 .docs { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
 .doc { display: flex; align-items: center; gap: var(--om-spacing-3); min-width: 0; max-width: 480px; padding: var(--om-spacing-2); border-radius: var(--om-radius-1); text-decoration: none; color: inherit; }
-.doc:hover { background: var(--om-color-surface-bg); }
+@media (hover: hover) { .doc:hover { background: var(--om-color-surface-bg); } }
 .docThumb { composes: thumb from '../../om/thumb.module.css'; }
 .docName { flex: 1; min-width: 0; font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .docSize { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); flex-shrink: 0; }

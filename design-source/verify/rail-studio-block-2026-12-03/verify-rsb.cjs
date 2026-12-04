@@ -90,6 +90,7 @@ const shotBlock = async (p, name) => {
 }
 const viewAs = async (p, who) => {
   await p.getByTestId('studio-block').click(); await settle(p, 500)
+  await p.getByRole('menu', { name: 'View as' }).getByTestId('demo-viewas-open').click(); await settle(p, 400)   // (r19 2026-12-03, a deliberate change — REG-8197) View as's own panel
   await p.getByRole('menu', { name: 'View as' }).getByRole('menuitemradio').filter({ hasText: who }).click()
   await p.getByText(new RegExp(`Viewing as ${who}|^${who}`)).first().waitFor({ timeout: 10000 }).catch(() => {})
   await settle(p, 1500)

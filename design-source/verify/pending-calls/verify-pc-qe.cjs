@@ -202,10 +202,10 @@ const PARTS_LINE = 'probe-qe-floor', PART_IDS = ['probe-qe-tile', 'probe-qe-raw'
     await step('c06 · a signed quote\'s lines, Terms and Notes read only', async () => {
       sql(`update quotes set sections = null where id = '${SIGNED}'`)
       await editor(SIGNED)
-      ok(new RegExp(`Its details, lines, Terms and Notes stay as ${SIGNED_FIRST} signed them; to change them, revise`).test(await desk.getByTestId('sent-banner').innerText()), `the banner names what stays ("as ${SIGNED_FIRST} signed them")`)   // (Yash's designs 2026-11-05, a deliberate change) B14: General info joins the lock — "Its details, lines, …"
+      ok(new RegExp(`Signed by ${SIGNED_FIRST}`).test(await desk.getByTestId('lock-words').innerText()) && /locked/.test(await desk.getByTestId('lock-words').innerText()), `the banner says once who signed and that it is locked ("Signed by ${SIGNED_FIRST} … — locked")`)   // (r19 2026-12-03, a deliberate change) DOC-12: the banner says who / when / locked once; the sentence naming what stays moved to the Items head's lock glyph (next line) and the lines' tooltip
       const lock = desk.getByTestId('lock-line')
-      ok(new RegExp(`Signed — these lines stay as ${SIGNED_FIRST} signed them. To change a line, revise.`).test(await lock.innerText()), 'the Items card\'s note line is the lock line')
-      ok(await lock.getByTestId('lock-revise').innerText() === 'Revise — new version', 'with Revise — new version')
+      ok(new RegExp(`Signed — these lines stay as ${SIGNED_FIRST} signed them. To change a line, revise.`).test(await lock.getAttribute('aria-label') ?? ''), 'the Items card\'s lock glyph says the lock line')   // (r19 2026-12-03, a deliberate change) DOC-12: the line is the glyph's own words (aria-label + tooltip), not a printed row
+      ok(await desk.getByTestId('sent-banner').getByRole('button', { name: 'Revise — new version' }).count() === 1 && await desk.locator('#section-items').getByTestId('lock-revise').count() === 0, 'the one Revise — new version is the banner\'s')   // (r19 2026-12-03, a deliberate change) DOC-12: lock-revise left the Items card for the banner
       const items = desk.locator('#section-items')
       ok(await items.getByRole('button', { name: /^Drag to reorder/ }).count() === 0 && await items.getByRole('button', { name: /^Add items near/ }).count() === 0, 'no handles, no adders')
       ok(await items.getByRole('button', { name: 'New section' }).count() === 0 && await items.getByRole('button', { name: 'Maison AI' }).count() === 0, 'no New section, no Maison AI')
@@ -242,7 +242,7 @@ const PARTS_LINE = 'probe-qe-floor', PART_IDS = ['probe-qe-tile', 'probe-qe-raw'
       sql(`update quotes set status = 'Confirmed' where id = '${OPEN}'`)
       await editor(OPEN)
       const first = one(`select l.name from leads l join quotes q on q.lead_id = l.id where q.id = '${OPEN}'`).split(/\s+/)[0]
-      ok(new RegExp(`stay as ${first} confirmed them`).test(await desk.getByTestId('sent-banner').innerText()) && /Confirmed — these lines stay as/.test(await desk.getByTestId('lock-line').innerText()), `a Confirmed quote says "as ${first} confirmed them"`)
+      ok(new RegExp(`Confirmed by ${first}`).test(await desk.getByTestId('sent-banner').innerText()) && /Confirmed — these lines stay as/.test(await desk.getByTestId('lock-line').getAttribute('aria-label') ?? ''), `a Confirmed quote says "as ${first} confirmed them"`)   // (r19 2026-12-03, a deliberate change) DOC-12: the banner says "Confirmed by {first} — locked"; the sentence is the glyph's
       sql(`update quotes set status = 'Sent to Client' where id = '${OPEN}'`)
       await editor(OPEN)
       ok(await desk.getByTestId('lock-line').count() === 0 && await desk.locator('#section-items').getByRole('button', { name: 'New section' }).count() === 1, 'With client stays editable')

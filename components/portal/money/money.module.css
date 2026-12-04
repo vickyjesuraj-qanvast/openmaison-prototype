@@ -34,7 +34,7 @@
 .due[data-state='to_confirm'] { background: var(--om-color-primary-variant); }
 .dueHead { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-3); }
 .dueName { font: var(--om-type-subheading-m); }
-.dueWhen { font: var(--om-type-subtitle-s); color: var(--om-color-on-tertiary-yellow-variant); }
+.dueWhen { font: var(--om-type-subtitle-s); color: var(--om-color-on-surface-default); }   /* (Round 19, PRJ-17) dueChip's words: plain until overdue — never the amber ink */
 .due[data-state='to_confirm'] .dueWhen { color: var(--om-color-on-primary-variant); }
 .dueAmount { flex: none; font: var(--om-type-heading-h4); font-variant-numeric: tabular-nums; }
 .payBox { display: flex; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-3); background: var(--om-color-surface-default); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); }
@@ -48,7 +48,7 @@
 .refused { margin: 0; padding: var(--om-spacing-2) var(--om-spacing-3); border-radius: var(--om-radius-1); background: var(--om-color-tertiary-red-variant2); color: var(--om-color-on-tertiary-red-variant); font: var(--om-type-body-m); overflow-wrap: anywhere; }
 .waiting { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
 /* (fix-F, F-09) the home's Money card: what is due, in the due colour (board 7's amber) */
-.dueLine { margin: 0; font: var(--om-type-subtitle-m); color: var(--om-color-on-tertiary-yellow-variant); }
+.dueLine { margin: 0; font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); }
 /* (fix-F, F-07) a part payment already confirmed on a stage still due — its line and its receipt, as a paid stage's row says them */
 .paidLine { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .paidLine .link { font: var(--om-type-subtitle-s); }
@@ -82,4 +82,10 @@
   .split [data-slot='quote'] { order: 3; }
   .homeHead { font: var(--om-type-subheading-l); }
   .figure { font: var(--om-type-heading-h3); }
+}
+
+/* (round 19, PRJ-24) the ≤1024 scale: 14 for every value, name and sentence — the money page's 12px lines (how to pay, paid so far, the fine print) */
+@media (max-width: 1024px) {
+  .fine.fine, .payLabel.payLabel, .payLine.payLine, .paidLine.paidLine { font: var(--om-type-body-m); } .eyebrow.eyebrow { font: var(--om-type-subtitle-m); }   /* (r19 landing) the ≤1024 scale through the type tokens — each its own weight */
+  .paidLine.paidLine .link, .dueWhen.dueWhen { font: var(--om-type-subtitle-m); }
 }

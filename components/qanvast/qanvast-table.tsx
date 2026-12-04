@@ -12,6 +12,7 @@ import { displayDate, money, phoneLocal } from '@/lib/format'
 import type { QanvastLeadRow } from '@/lib/leads/qanvast'
 import { RETURN_RULES_TEXT } from '@/lib/leads/return-model'
 import styles from './qanvast-leads.module.css'
+import { useScrollEdgesRef } from '@/components/om/scroll-edges'   // (round 19, F-1) the one edges hook
 
 /* Column order + head copy (931:49232, spec 02) — the head style uppercases them, as the Leads listing head. Every head carries unfold_more 16 (inert). */
 /** The card's mocked tracks (qanvast-leads.module.css) — the user's dragged widths replace them (REG-427). */
@@ -41,15 +42,15 @@ const COL_CLASS: Record<string, string | undefined> = { name: styles.colName, cr
 export function QanvastTable({ rows, onView, onCopyPhone, columns, onReorder }: { rows: QanvastLeadRow[]; onView: (id: string) => void; onCopyPhone: (row: QanvastLeadRow) => void; columns: readonly TableColumn[]; onReorder: (keys: string[]) => void }) {
   const colWidths = useColumnWidths('qanvast-leads')
   const tracks = gridTemplateFor(columns, colWidths)
+  const edgesRef = useScrollEdgesRef({ axis: 'x' })
   const headRow = useRef<HTMLDivElement>(null)
   const L0 = useColumnLayout(columns, headRow)
   const D = useColumnDrag(columns, onReorder)   /* drag a head to reorder (REG-462) */
   const L = { ...L0, style: (key: string) => ({ ...L0.style(key), ...D.style(key) }) }   /* (REG-614) every cell rides the drag's transform, so the whole column travels — the Items grid's rule (REG-572) */
   return (
-    /* data-scrolled drives the frozen Name column's shadow ≤1024 (REG-269) — the listing's own handler
+    /* the sideways edges (`data-at-start-x`, scroll-edges.ts) drive the frozen Name column's shadow ≤1024 (REG-269) — the listing's own hook
        (components/leads/table.tsx .scroller); inert at desktop, where the card never scrolls. */
-    <div className={styles.card} role="table" data-drag-root="" aria-label="Qanvast leads" data-testid="qanvast-leads" data-cols="qanvast-leads" style={{ '--tracks': tracks } as React.CSSProperties}
-         onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0)}>
+    <div className={styles.card} role="table" data-drag-root="" aria-label="Qanvast leads" data-testid="qanvast-leads" data-cols="qanvast-leads" ref={edgesRef} style={{ '--tracks': tracks } as React.CSSProperties}>
       <div ref={headRow} className={styles.head} role="row">
         {columns.map((c) => (
           <div key={c.key} className={`${styles.hCell} ${COL_CLASS[c.key] ?? ''} ${c.pinned ? styles.pin : ''}`} role="columnheader" data-col={c.key} data-pin-edge={L.edge(c.key) || undefined} style={L.style(c.key)} {...D.head(c.key)}>

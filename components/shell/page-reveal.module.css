@@ -2,7 +2,7 @@
 .content {
   flex: 1; min-width: 0; display: flex;
   opacity: 1;
-  transition: opacity 0.36s cubic-bezier(0, 0, 0.2, 1);
+  transition: opacity var(--motion-reveal);   /* (round 19, F-5 — CODE-22) the token: 240, decelerate */
 }
 .content[data-ready='false'] { opacity: 0; }
 .ghost {
@@ -12,7 +12,7 @@
                        W5-32) `clip`, not `hidden`: `hidden` made the layer a scroll container, so a ghost's sticky foot (the Quote / Contract
                        screens' Edit · primary, ≤1024) never stuck and drew at the ghost's end, below the fold, then popped in with the page */
   opacity: 1;
-  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity var(--motion-reveal-out);   /* (round 19, F-5) the ghost leaves on accelerate, 200 */
 }
 .ghost[data-leaving] { opacity: 0; pointer-events: none; }
 /* (REG-708) The ghost is at least the page's height — its sheet runs to the bottom, as loading.tsx's does in the shell — and grows with its

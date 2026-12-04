@@ -24,6 +24,8 @@ export function useViewLink(o: {
   studioName: string
   approval: string
   canApprove: boolean
+  /** (Round 19, DOC-09) who a quote waiting for approval waits on, for the words */
+  waitsOn?: string | null
   /** The editor's pending autosave, written before the link goes out. */
   flush?: () => Promise<void>
 }): { offered: { block: string | null } | null; open: () => void; dialog: ReactNode } {
@@ -34,7 +36,7 @@ export function useViewLink(o: {
   /* (S42 B-23) a link this press made, not shared yet: Copy link or Send says so on the lead; closing before either takes it away */
   const [fresh, setFresh] = useState(false)
   const offered = offersViewLink(o.quote.kind)
-    ? { block: token ? null : viewLinkBlock({ status: o.status, approval: o.approval, approver: o.canApprove, archived: !!o.quote.archivedAt }) }
+    ? { block: token ? null : viewLinkBlock({ status: o.status, approval: o.approval, approver: o.canApprove, archived: !!o.quote.archivedAt, waitsOn: o.waitsOn ?? null }) }
     : null
 
   const openDialog = () => {

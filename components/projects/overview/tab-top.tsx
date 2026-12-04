@@ -185,11 +185,13 @@ export function NeedsGhost({ rows, title, more, all = false }: { rows: number; /
       <div className={card.head}><div className={card.headText}>{title ? <Words className={card.title}>{title}</Words> : <Line w={112} lh={20} h={12} />}{title ? <Line w={20} lh={20} h={10} /> : null}</div></div>
       <div className={styles.body}>
         <div className={styles.group}>
+          {/** (Round 19, PRJ-09 · M5) the page's row shape: on a phone the verb takes a line of its own under the words (the row's own marks — `data-testid`,
+                the verb inside `.rowActions` — are what the phone's rules read), so the card is as tall as the page's and nothing below it jumps */}
           {Array.from({ length: shown }, (_, i) => (
-            <div key={i} className={styles.row} data-two="" data-static="">
+            <div key={i} className={styles.row} data-two="" data-static="" data-testid="need-ghost-row">
               <Bone w={20} h={20} r={4} />
               <span className={styles.label}><span className={styles.two}><Line w={[220, 260, 180][i % 3]!} lh={20} h={12} /><Line w={[160, 200, 140][i % 3]!} lh={16} h={10} /></span></span>
-              <Line w={64} lh={36} h={12} />
+              <span className={styles.rowActions}><Line w={64} lh={36} h={12} /></span>
             </div>
           ))}
           {more ?? (!all && rows > shown) ? <div className={styles.row} data-static=""><Bone w={20} h={20} r={4} /><Line w={92} lh={20} h={12} /></div> : null}

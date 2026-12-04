@@ -1,7 +1,7 @@
 /* Side panel (902:27363): 400 wide, full viewport height at the right edge, white, shadow 0 20px 25px #000@10 + 0 6px 10px #000@15. */
 .drawer {
   position: fixed; top: 0; right: 0; bottom: 0;
-  z-index: 100;
+  z-index: var(--om-z-panel);
   display: flex; flex-direction: column;
   background: var(--om-color-surface-default);
   box-shadow: 0 20px 25px rgba(0, 0, 0, 0.10), 0 6px 10px rgba(0, 0, 0, 0.15);   /* mock values; no --om-elevation token carries this pair */
@@ -14,7 +14,7 @@
 .back { color: var(--om-color-on-surface-default); }
 
 /* Body scrolls; 24 padding, 24 gap between blocks (rules sit in the flow). */
-.body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--om-spacing-6); display: flex; flex-direction: column; gap: var(--om-spacing-6); }
+.body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--om-spacing-6); display: flex; flex-direction: column; gap: var(--om-spacing-6); }
 .rule { height: 1px; background: var(--om-color-surface-variant); flex-shrink: 0; }
 
 /* Responsive (REG-269): a 400px drawer on a 390px screen becomes the screen. */
@@ -32,7 +32,7 @@
    The canvas presents the side panel as a bottom sheet at ≤767 (2c Task · 2d Task comments): full width on
    the bottom edge, rounded on top, as tall as its content up to 88dvh, over a scrim. Above the dock (85). */
 @media (max-width: 767px) {
-  .scrim { position: fixed; inset: 0; z-index: 99; background: var(--om-color-overlay-60p); }
+  .scrim { position: fixed; inset: 0; z-index: calc(var(--om-z-panel) - 1); background: color-mix(in srgb, var(--om-color-overlay-60p) calc(var(--om-sheet-fade, 1) * 100%), transparent); padding-bottom: var(--om-keyboard, 0px); }
   .drawer {
     top: auto; left: 0; right: 0; bottom: 0;
     width: auto !important; max-width: 100vw;
@@ -44,7 +44,10 @@
     width: 56px; height: 4px; margin: var(--om-spacing-2) 0 var(--om-spacing-1);
     border-radius: var(--om-radius-full);
     background: var(--om-color-surface-variant);
+    touch-action: none;   /* (round 19, F-2) draggable */
   }
+  .drawer .head { touch-action: none; }
+  .drawer { max-height: calc(min(88dvh, 100dvh - 56px) - var(--om-keyboard, 0px)); margin-bottom: var(--om-keyboard, 0px); }
   /* The sheet starts below the status bar, so the grabber takes the head's top clearance. */
   .drawer .head { padding-top: var(--om-spacing-3); }
 }

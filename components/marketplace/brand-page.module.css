@@ -5,7 +5,7 @@
  * gallery cards for its deals, the house square for a product's picture. What is its own: the pictures at the top (1.0's gallery: the main
  * picture and four more beside it), and the rows inside the cards (the LEAD STAGES rows' metrics: 8 in, r4, a rule between).
  */
-.content { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); padding-bottom: var(--fab-clearance); min-width: 0; }
+.content { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); min-width: 0; }
 
 /* ── the pictures ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 .gallery { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--om-spacing-2); height: 420px; min-width: 0; }
@@ -101,7 +101,7 @@ a.row:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-d
   .grid > * > [data-card='brand-links'] { order: 6; }
 }
 @media (max-width: 767px) {
-  .content { padding: var(--om-spacing-4); gap: var(--om-spacing-4); padding-bottom: var(--fab-clearance); }
+  .content { padding: var(--om-spacing-4); gap: var(--om-spacing-4); }
   .grid { gap: var(--om-spacing-4); }
   /* one picture at 3:2 and the others as a strip of squares under it */
   .gallery { display: flex; flex-direction: column; height: auto; gap: var(--om-spacing-2); }

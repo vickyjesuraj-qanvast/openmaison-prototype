@@ -7,7 +7,6 @@ import { duration, spring } from '@/lib/motion'
 import { Sheet, useSheetLayout } from '@/components/om/sheet'
 import { useSnackbar } from '@/components/om/snackbar'
 import { useResetPrototype } from '@/components/maison-ai/reset-prototype'
-import { SALES_DEMO } from '@/lib/demo/sales'
 import { useMediaQuery } from '@/lib/breakpoint'
 import { FAB_MOVES, setFabHidden, useFabHidden, useFabMounted, useSheetOpenMark } from '@/lib/maison-ai'
 import styles from './ai-sheet.module.css'
@@ -47,7 +46,7 @@ export function AiSheet({
   const ref = useRef<HTMLDivElement>(null)
   // Prototype-only: put everything back to the base state (user 2026-08-29) — leads, imports, tasks, settings and browser prefs.
   /* (the Dashboard redesigned 2026-10-26, lane D4) the reset and its confirm, shared with the docked field (components/maison-ai/reset-prototype.tsx) */
-  const { open: confirmReset, ask: askReset, dialog: confirm } = useResetPrototype()
+  const { open: confirmReset, dialog: confirm } = useResetPrototype()
   /* (S42 D-06 — reach for everyone) opened from the keyboard, the sheet takes focus to its first control (the Ask box, else the first
      suggestion) so Tab walks the sheet; when it closes with focus inside it, focus goes back to what opened it (the FAB, a menu's ⋮). A
      press with a mouse or a finger leaves focus where it was — a phone's keyboard never pops up unasked. */
@@ -130,12 +129,8 @@ export function AiSheet({
   }, [open, phone])
 
   /* (the sales demo 2026-11-30, W-02) a sales build keeps Reset in the studio menu's Demo fold, never in the sheet a presenter opens — shared file, smallest edit (lane L's) */
-  const resetRow = SALES_DEMO ? null : (
-    <button type="button" className={styles.reset} onClick={askReset}>
-      <Icon name="restart_alt" size={18} />
-      Reset prototype to base
-    </button>
-  )
+  /* (Round 19 — SH-M5, REG-8197) Reset prototype to base moved to the studio menu's Demo group (components/shell/view-as-popover.tsx) — one door; a one-block edit of a shared file, flagged in lane E's outcome */
+  const resetRow = null
   /* (B-23) the phone: the house bottom sheet — its grabber, head and foot; the middle is the card's own middle */
   if (phone) {
     return (

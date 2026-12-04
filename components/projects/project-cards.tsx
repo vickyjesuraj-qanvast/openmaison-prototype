@@ -5,7 +5,7 @@ import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { highlightMatch } from '@/components/leads/highlight'
 import { highlightPhone } from '@/components/leads/highlight'
-import { displayDateNear, phoneDisplay, phoneLocal, studioDayNumber } from '@/lib/format'
+import { phoneDisplay, phoneLocal, studioDayNumber } from '@/lib/format'
 import { isOursLate } from '@/lib/projects/attention'   // (the consistency round 2026-11-25, REG-6352) red only for ours-and-late
 import type { ProjectRow } from '@/lib/projects/model'
 import { MembersCell, StageTag, holdWords } from './project-columns'
@@ -78,23 +78,23 @@ export function ProjectCards({ rows, query, now, onOpen, onMenu, onAssign, reaso
               <span>{hit(subLine(r))}</span>   {/* (fix-A, A-31) what the name doesn't say */}
             </p>
           </div>
-          <p className={styles.info}>
-            <span>{r.number}</span>
-            <span className={styles.dot} aria-hidden>·</span>
-            {/* (the consistency round 2026-11-25 — R1, REG-6350) the days without this year's year */}
-            <span>{r.startDate ? `${r.startDate.getTime() <= now ? 'Started' : 'Starts'} ${displayDateNear(r.startDate, now)}` : 'No start date'}</span>   {/* (fix-A, A-30) tense by the date */}
-            {r.targetEndDate ? <><span className={styles.dot} aria-hidden>·</span><span>Ends {displayDateNear(r.targetEndDate, now)}</span></> : null}
-            {r.hold ? <><span className={styles.dot} aria-hidden>·</span><span data-testid="card-hold">{holdWords(r.hold, now)}</span></> : null}{/* (gaps build, package A — M-01) */}
-          </p>
-          {/* (Projects on the move 2026-11-02, P-11 — PM-35) where it stands: done of all, the next milestone and its day, over the Progress card's bar */}
-          <div className={styles.progressLine} data-testid="card-schedule">
-            <p className={styles.schedule}>{scheduleLine(r.schedule, now, !!r.hold)}</p>
-            {r.schedule?.milestones ? <span className={styles.bar} role="progressbar" aria-label="Milestones done" aria-valuenow={r.schedule.progress.pct} aria-valuemin={0} aria-valuemax={100}><span className={styles.barFill} style={{ width: `${r.schedule.progress.pct}%` }} /></span> : null}
-          </div>
-          {/* (the restore 2026-10-31, R-104) every reason it needs attention on the card — (the consistency round 2026-11-25 — A3-36, REG-6352) calm: two
-              at most, then "+ n more" that opens the rest in place (nothing lost); red only for the first that is ours and late (a milestone, our
-              to-dos, the target end), the others in the card's grey */}
-          {reason ? ((w) => (w ? <p className={styles.why} data-testid="card-attention">{w}</p> : null))(reason(r)) : r.attention.length ? <Reasons reasons={r.attention} /> : null}
+          {/* (Round 19, PRJ-12 · M4 — the phone standard's card: at most two meta lines) line 1 above is the client's phone · address; line 2 is the
+              first reason it needs attention, else where the job stands (done of all, the next milestone and its day), else the hold's day. The number
+              and the dates (Starts · Ends) live inside the project (Project info); a reason that only restates the stage tag ("Setting up for n days")
+              is not said twice; the other reasons wait under "+ n more", one press away. */}
+          {(() => {
+            const w = reason ? reason(r) : null
+            const reasons = r.attention.filter((x) => !(r.stage === 'setting_up' && /^Setting up for /i.test(x)))
+            if (w) return <p className={styles.why} data-testid="card-attention">{w}</p>
+            if (reasons.length) return <Reasons reasons={reasons} />
+            if (r.hold) return <p className={styles.schedule} data-testid="card-hold">{holdWords(r.hold, now)}</p>   /* (gaps build, package A — M-01) */
+            return (
+              <div className={styles.progressLine} data-testid="card-schedule">
+                <p className={styles.schedule}>{scheduleLine(r.schedule, now, !!r.hold)}</p>
+                {r.schedule?.milestones ? <span className={styles.bar} role="progressbar" aria-label="Milestones done" aria-valuenow={r.schedule.progress.pct} aria-valuemin={0} aria-valuemax={100}><span className={styles.barFill} style={{ width: `${r.schedule.progress.pct}%` }} /></span> : null}
+              </div>
+            )
+          })()}
           <hr className={styles.rule} />
           <div className={styles.foot}>
             <div className={styles.members}><MembersCell row={r} onAssign={onAssign ? (el) => onAssign(r, el) : undefined} card /></div>   {/* (parity P-17) the lead card's foot */}
@@ -128,7 +128,7 @@ function CardMenu({ row, onPick, now }: { row: ProjectRow; onPick: (a: ProjectMe
 function Reasons({ reasons }: { reasons: string[] }) {
   const [open, setOpen] = useState(false)
   const red = reasons.findIndex((x) => isOursLate(x))
-  const shown = open ? reasons : reasons.slice(0, 2)
+  const shown = open ? reasons : reasons.slice(0, 1)   // (Round 19, PRJ-12) the first reason; the rest one press away
   const more = reasons.length - shown.length
   return (
     <p className={styles.why} data-testid="card-attention">

@@ -19,6 +19,7 @@ import menuStyles from '@/components/leads/menus.module.css'
 import panel from '@/components/company/company-popover.module.css'
 import styles from './view-as-popover.module.css'
 import { useRailPopover } from '@/components/shell/rail-popover'
+import { RailPanelHead, railPanel } from '@/components/shell/rail-panel'   // (Round 19 — SH-M2 · SH-M5, REG-8195)
 import { homeOfRole, onLeads, opensPath } from '@/lib/settings/roles'
 import { Switch } from '@/components/ds'
 import { setMyAccepting } from '@/app/company/members-actions'   // (pending modules S16)
@@ -101,7 +102,7 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
   const snackbar = useSnackbar()
   const sheet = useSheetLayout()
   const [, startTransition] = useTransition()
-  const { place } = useRailPopover({ open, anchor, onClose, sheet, align: 'bottom' })   // (REG-728) the rail's popovers open one way
+  const { place } = useRailPopover({ open, anchor, onClose, sheet, align: 'panel' })   // (REG-728) the rail's popovers open one way — (Round 19, SH-M2) the studio menu is the rail panel, full height
 
   const current = team.find((m) => m.isYou) ?? null
   /* (One Settings 2026-11-27 — C2 · C3) Settings' door, the menu's own: the row this browser last opened, else Profile; on a phone the list */
@@ -169,6 +170,10 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
   const [leaving, setLeaving] = useState(false)
   const reset = useResetPrototype()
   const [demoOpen, setDemoOpen] = useState(false)   // (the sales demo 2026-11-30, REG-7471) the sales build's Demo fold
+  /* (Round 19 — SH-M5, REG-8197) View as and the studio plan are one row each, with a panel of their own inside the menu (a back leads out) */
+  const [subView, setSubView] = useState<'viewas' | 'plan' | null>(null)
+  const [openSeenFor, setOpenSeenFor] = useState(open)
+  if (open !== openSeenFor) { setOpenSeenFor(open); if (!open) setSubView(null) }
   const leave = () => {
     onClose()
     leaveThen(() => {
@@ -192,7 +197,6 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
   }
   const plans = (
     <>
-    <div className={menuStyles.divider} role="separator" />   {/* (REG-6393) a rule before its group, as before View as */}
     <div className={panel.group} role="group" aria-label="Studio plan (demo)" data-testid="demo-plan">
       {/* (the consistency round 2026-11-25 — REG-6393) the Studio and View as groups' own title: its name and the house "Demo only" tag */}
       <span className={styles.titleRow} data-testid="demo-plan-title"><span className={panel.title}>Studio plan</span><span className={panel.soon}>Demo</span></span>
@@ -248,7 +252,6 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
         </button>
       ))}
     </div>
-    <div className={menuStyles.divider} role="separator" />   {/* View as's own group follows */}
     </>
   ) : null
 
@@ -271,7 +274,11 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
       <p className={styles.help}>See the app as another member of the studio — the leads they see and what they may do.</p>
     </>
   )
-  /* (pending modules S01 — his "build all of them" 2026-10-11; 1.0's profile menu › Your Profile) who you are, and the way to your profile */
+  /* (Round 19 — SH-M5, REG-8197; Vicky 2026-12-03 "go ahead with all your recommendations") the menu by frequency: you · Open to new leads · Settings ·
+     Reports · Marketplace, a rule, then the demo's own (Studio, View as, the plan, Reset), Sign out last. The places come in the order Reports, Marketplace. */
+  const ordered = [...places].sort((a, b) => Number(b.place.key === 'reports') - Number(a.place.key === 'reports'))
+  const planWord = DEMO_PLANS.find((x) => x.key === plan)?.label ?? null
+  /* (pending modules S01 — 1.0's profile menu › Your Profile) who you are, and the way to your profile */
   const you = profile && current ? (
     <>
       <div className={panel.group} role="group" aria-label="You" data-testid="you-group">
@@ -284,8 +291,7 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
           <Icon name="chevron_right" size={20} weight={300} />
         </Link>
         {/* (pending modules S16) your own Open to new leads — a checkbox row whose mark is the DS switch (the house DropdownItem's rule for a
-            row that draws its own mark); the switch is the row's picture only (inert), the row takes the press, ↵ and Space — (the restore
-            2026-10-31, R-12) back from Your profile, which keeps its own door */}
+            row that draws its own mark); the switch is the row's picture only (inert), the row takes the press, ↵ and Space */}
         {onLeads(current.role) ? (
           <div role="menuitemcheckbox" aria-checked={openToLeads} tabIndex={0} className={panel.row} onClick={flipOpen} onKeyDown={onOpenKey}
                aria-label="Open to new leads" aria-describedby="you-accepting-help" data-testid="you-accepting">
@@ -297,9 +303,16 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
             <span className={styles.switchMark} inert aria-hidden><Switch size="sm" isSelected={openToLeads} aria-label="Open to new leads" /></span>
           </div>
         ) : null}
-        {/* (REG-7084, Vicky 2026-11-27) a studio that keeps Marketplace and Company here: Marketplace's row above Settings, going to its page —
-            (One Settings 2026-11-27, C14) Company is the menu's Settings, so the one Settings row below is it (never a second "Settings") */}
-        {places.map(({ place: p, note }) => {
+        {/* (the menu, 2026-11-19 — REG-5476) the studio's rules, from the block's menu. (One Settings 2026-11-27 — C2 · C3) the same Settings as the menu's:
+            its door (the row last opened, else Profile; the list on a phone), marked on every row of its list; where the studio keeps the menu's
+            Settings here (C14), it says what waits there in Company's row's quiet words */}
+        <Link {...settingsDoor} role="menuitem" className={panel.row} aria-current={isSettingsRow(pathname) ? 'page' : undefined} data-testid="open-settings">
+          <span className={panel.glyph}><Icon name="settings" size={20} weight={300} fill={isSettingsRow(pathname)} /></span>
+          <span className={panel.text}><span className={panel.label}>Settings</span></span>
+          {settingsNote ? <span className={panel.await} data-testid="studio-menu-company-note">{settingsNote}</span> : null}
+        </Link>
+        {/* (REG-7084) Reports and Marketplace, each going to its page — (One Settings, C14) never the menu's Settings, which is the row above */}
+        {ordered.map(({ place: p, note }) => {
           const here = !!p.href && (pathname === p.href || pathname.startsWith(`${p.href}/`))
           return (
             <Link key={p.key} href={p.href ?? '/'} role="menuitem" className={panel.row} aria-current={here ? 'page' : undefined} onClick={onClose} data-testid={`studio-menu-${p.key}`}>
@@ -309,30 +322,21 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
             </Link>
           )
         })}
-        {/* (the menu, 2026-11-19 — REG-5476, Vicky: "move Settings inside the studio just above the sign out") the studio's rules, from the block's
-            menu — the rail's foot and the phone's More no longer carry them. (One Settings 2026-11-27 — C2 · C3) the same Settings as the menu's:
-            its door (the row last opened, else Profile; the list on a phone), marked on every row of its list; where the studio keeps the menu's
-            Settings here (C14), it says what waits there in Company's row's quiet words */}
-        <Link {...settingsDoor} role="menuitem" className={panel.row} aria-current={isSettingsRow(pathname) ? 'page' : undefined} data-testid="open-settings">
-          <span className={panel.glyph}><Icon name="settings" size={20} weight={300} fill={isSettingsRow(pathname)} /></span>
-          <span className={panel.text}><span className={panel.label}>Settings</span></span>
-          {settingsNote ? <span className={panel.await} data-testid="studio-menu-company-note">{settingsNote}</span> : null}
-        </Link>
-        {/* (pending modules S30) Sign out — the last of you, under Your profile (and Open to new leads) */}
-        <button type="button" role="menuitem" className={panel.row} onClick={leave} disabled={leaving} data-testid="sign-out">
-          <span className={panel.glyph}><Icon name="logout" size={20} weight={300} /></span>
-          <span className={panel.text}><span className={panel.label}>{leaving ? 'Signing out…' : 'Sign out'}</span></span>
-        </button>
       </div>
       <YourStudios studios={studios} onClose={onClose} />   {/* (UAT round 2026-11-02, row 648) a person in several studios switches here */}
-      <div className={menuStyles.divider} role="separator" />
     </>
   ) : null
-  /* (the restore 2026-10-31 — R-13) View as, the studio's plan and the studios under their own title, right after you, as before — the calm UI
-     build had folded them under one "Demo" row at the menu's foot (1-40) */
-  const viewAsTitle = <span className={styles.titleRow}><span className={panel.title}>View as</span><span className={panel.soon}>Demo</span></span>
-  /* (the sales demo 2026-11-30, REG-7471) a sales build folds the three demo groups under one closed "Demo" row at the menu's foot — the
-     calm build's fold (its test id, so every probe's `openDemo` opens it), for that build only; `folded` false = as the restore left them */
+  /* (pending modules S30) Sign out — the last row of the menu, whatever else is on it */
+  const signOutRow = profile && current ? (
+    <div className={panel.group} role="group" aria-label="Sign out">
+      <button type="button" role="menuitem" className={panel.row} onClick={leave} disabled={leaving} data-testid="sign-out">
+        <span className={panel.glyph}><Icon name="logout" size={20} weight={300} /></span>
+        <span className={panel.text}><span className={panel.label}>{leaving ? 'Signing out…' : 'Sign out'}</span></span>
+      </button>
+    </div>
+  ) : null
+  /* (the sales demo 2026-11-30, REG-7471) a sales build folds the demo's rows under one closed "Demo" row — the calm build's fold (its test id,
+     so every probe's `openDemo` opens it), for that build only; `folded` false = the rows stand open */
   const folded = SALES_DEMO && !demoOpen
   const demoFold = SALES_DEMO ? (
     <button type="button" role="menuitem" className={panel.row} aria-expanded={demoOpen} onClick={() => setDemoOpen((o) => !o)} data-testid="demo-fold">
@@ -340,21 +344,49 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
       <span className={panel.text}><span className={panel.label}>Demo</span></span>
     </button>
   ) : null
-  /* (the sales demo 2026-11-30, W-02) a sales build: Reset leaves Maison AI's + menu for the Demo fold — "Reset demo data", the same confirm (the dock keeps
-     its row where there is no flag) *(invented copy: "Reset demo data")* */
-  const resetRow = SALES_DEMO ? (
-    <button type="button" role="menuitem" className={panel.row} onClick={() => { onClose(); reset.ask() }} data-testid="demo-reset">
-      <span className={panel.glyph}><Icon name="restart_alt" size={20} weight={300} /></span>
-      <span className={panel.text}><span className={panel.label}>Reset demo data</span></span>
-    </button>
-  ) : null
+  /* (Round 19 — SH-M5, REG-8197) the demo's own rows, one row each: View as · {who you are now} ›, and Studio plan · {which} › — each opens its own panel in
+     this menu; Reset leaves Maison AI's sheet for here (a sales build keeps its own word, "Reset demo data" — REG-7471) *(invented copy: "Reset prototype to base"
+     is the sheet's own word; the row's lines are "View as · {name}" and "Studio plan · {plan}")* */
+  const rowTail = <Icon name="chevron_right" size={20} weight={300} />
+  const demoRows = (
+    <div className={panel.group} role="group" aria-label="Demo" data-testid="demo-rows">
+      <button type="button" role="menuitem" aria-haspopup="true" className={panel.row} onClick={() => setSubView('viewas')} data-testid="demo-viewas-open">
+        <span className={panel.glyph}><Icon name="visibility" size={20} weight={300} /></span>
+        <span className={panel.text}><span className={panel.label}>{current ? `View as · ${current.name}` : 'View as'}</span></span>
+        {rowTail}
+      </button>
+      {planWord ? (
+        <button type="button" role="menuitem" aria-haspopup="true" className={panel.row} onClick={() => setSubView('plan')} data-testid="demo-plan-open">
+          <span className={panel.glyph}><Icon name="diamond" size={20} weight={300} /></span>
+          <span className={panel.text}><span className={panel.label}>{`Studio plan · ${planWord}`}</span></span>
+          {rowTail}
+        </button>
+      ) : null}
+      <button type="button" role="menuitem" className={panel.row} onClick={() => { onClose(); reset.ask() }} data-testid="demo-reset">
+        <span className={panel.glyph}><Icon name="restart_alt" size={20} weight={300} /></span>
+        <span className={panel.text}><span className={panel.label}>{SALES_DEMO ? 'Reset demo data' : 'Reset prototype to base'}</span></span>
+      </button>
+    </div>
+  )
+  const mainBody = (
+    <>
+      {you}
+      {you ? <div className={menuStyles.divider} role="separator" /> : null}
+      {demoFold}
+      {folded ? null : <>{studioGroup}{demoRows}</>}
+      {signOutRow ? <><div className={menuStyles.divider} role="separator" />{signOutRow}</> : null}
+    </>
+  )
+  const viewAsBody = <>{head}{list}</>
+  const subTitle = subView === 'plan' ? 'Studio plan' : 'View as'
+  const subBody = subView === 'plan' ? plans : viewAsBody
   if (typeof document === 'undefined') return null
   if (sheet) {
     return (
       <>
-      <Sheet open={open} onClose={onClose} onBack={onBack} title={you ? 'You' : 'View as'} label={you ? 'You' : 'View as'} role="menu">
-        {/* (pending modules S01) from the phone's avatar: you first, then View as under its own title */}
-        <div className={panel.sheetBody}>{you}{demoFold}{folded ? null : <>{studioGroup}{you || studioGroup || demoFold ? viewAsTitle : null}{head}{list}{plans}{resetRow}</>}</div>
+      <Sheet open={open} onClose={onClose} onBack={subView ? () => setSubView(null) : onBack} title={subView ? subTitle : you ? 'You' : 'View as'} label={subView ? subTitle : you ? 'You' : 'View as'} role="menu">
+        {/* (pending modules S01) from the phone's avatar: you, the studio, View as, Sign out last (Round 19 — SH-M4) */}
+        <div className={panel.sheetBody}>{subView ? subBody : mainBody}</div>
       </Sheet>
       {reset.dialog}
       </>
@@ -364,11 +396,10 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
     <>
     <AnimatePresence>
       {open ? (
-        <motion.div ref={place} className={`${menuStyles.menu} ${panel.popover} ${styles.fits}`} role="menu" aria-label="View as" data-om-menu
-                    variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: 130 }}>
-          {you}
-          {demoFold}
-          {folded ? null : <>{studioGroup}{viewAsTitle}{head}{list}{plans}{resetRow}</>}
+        <motion.div ref={place} className={railPanel.panel} role="menu" aria-label={subView ? subTitle : 'View as'} data-om-menu data-testid="studio-menu"
+                    variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: 130, ['--rail-panel-w' as string]: '320px' }}>
+          <RailPanelHead title={subView ? subTitle : you ? 'You' : 'View as'} onClose={onClose} onBack={subView ? () => setSubView(null) : undefined} />
+          <div className={`${railPanel.body} ${styles.panelBody}`}>{subView ? subBody : mainBody}</div>
         </motion.div>
       ) : null}
     </AnimatePresence>

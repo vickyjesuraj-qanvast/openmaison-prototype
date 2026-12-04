@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react'
 import { Bone } from '@/components/shell/skeleton'
 import { Line, Slot, Words, cycle } from '@/components/shell/ghost-kit'
 import { useMediaQuery, MOBILE } from '@/lib/breakpoint'
-import { useFlagPref } from '@/lib/prefs'
+import { useCountPref, useFlagPref } from '@/lib/prefs'
 import { CRITICAL_KEY, SCHEDULE_ROWS, SCHEDULE_SWITCH, SCHEDULE_UPRIGHT, VIEW_KEY } from './schedule-phone'
 import styles from './schedule.module.css'
 import card from '@/components/leads/detail/card.module.css'
@@ -22,6 +22,8 @@ import es from '@/components/om/empty-state.module.css'   // (the landing 2026-1
 export const SHARE_SHAPE_KEY = 'om.shape.schedule.share'
 /** (the calm project 2026-11-21, P1) Whether the last schedule this browser opened drew its To-dos column — the ghost draws it (REG-708). */
 export const TODOS_SHAPE_KEY = 'om.shape.schedule.todos'
+/** (round 19, PRJ-09) …and how many open to-dos it drew (the card shows the first eight) — the ghost draws that many rows, not a full list. */
+export const TODOS_ROWS_SHAPE_KEY = 'om.shape.schedule.todos-rows'
 /** (the calm project 2026-11-21, P1) …and its toolbar's Contractors — with the column beside it the toolbar wraps, so the ghost draws the button too. */
 export const CREW_SHAPE_KEY = 'om.shape.schedule.crew'
 /** (the standard page 2026-11-25 — REG-6473) …and, on Schedule first, the Open to-dos card's "Compliance · n to do" line. */
@@ -63,12 +65,17 @@ function TodosGhost({ phone }: { phone: boolean }) {
      saw it (`om.shape.schedule.compliance`) */
   const modal = projectPageOf() === 'schedule'
   const [complianceLine] = useFlagPref(COMPLIANCE_SHAPE_KEY, false)
+  const rows = useCountPref(TODOS_ROWS_SHAPE_KEY, 8)
   return (
     <section className={card.card}>
       <div className={card.head}><div className={card.headText}><Words className={card.title}>{`Open ${wordsFor('todo').many}`}</Words></div>{modal ? <span className={card.open}><Bone w={16} h={16} r={4} /></span> : null}</div>   {/* (Vicky 2026-11-25) no count beside the title */}
       <div className={todoStyles.add} data-suggest={suggest ? '' : undefined}><Line w={112} lh={24} h={12} />{suggest ? <Line w={150} lh={24} h={12} /> : null}</div>
       {/* the due groups as a running project has them — the first eight lines across them, then "n more in Later" */}
-      {[[176, 132], [204], [150, 188], [120, 172, 140]].map((g, gi, all) => (
+      {(() => {
+        /* (round 19, PRJ-09) as many rows as this browser last saw open (eight at most, the card's own limit), dealt across the groups in order */
+        let left = Math.max(0, Math.min(8, rows))
+        return [[176, 132], [204], [150, 188], [120, 172, 140]].map((g) => { const keep = g.slice(0, left); left -= keep.length; return keep }).filter((g) => g.length > 0)
+      })().map((g, gi, all) => (
         <div key={gi}>
           <div className={todoStyles.groupHead} data-first={gi === 0 || undefined}><Line w={[44, 44, 92, 44][gi]!} lh={20} h={12} /><Line w={4} lh={20} h={4} className={todoStyles.groupDot} /><Line w={12} lh={20} h={10} /></div>
           <div className={mw.list} data-ruled={gi < all.length - 1 || undefined}>
@@ -79,7 +86,7 @@ function TodosGhost({ phone }: { phone: boolean }) {
                 <span className={mw.ghostFaces}><Bone w={24} h={24} r={4} />{i === 1 ? null : <Bone w={24} h={24} r={4} />}</span>
               </div>
             ))}
-            {gi === all.length - 1 ? <span className={todoStyles.more}><Line w={96} lh={20} h={12} /></span> : null}
+            {gi === all.length - 1 && rows >= 8 ? <span className={todoStyles.more}><Line w={96} lh={20} h={12} /></span> : null}
           </div>
           {gi < all.length - 1 ? <CardRule /> : null}
         </div>

@@ -1,20 +1,7 @@
-/* Create / Edit Lead modal — 1:1 from 779:24634 (default) and 780:82282 (expanded). (REG-725) The head, the foot and the panel's
-   look (fill, r12, level 5, clip) are the house's — SurfaceHead / SurfaceFoot / surfaceClasses.panel in components/om/dialog; what
-   stays here is the scrim, the panel's size and the phone sheet's rules. */
-.overlay {
-  overscroll-behavior: contain;
-  position: fixed; inset: 0; z-index: 110;   /* (REG-725) the house layer */
-  background: var(--om-color-overlay-60p);
-  display: flex; justify-content: center; align-items: safe center;
-  padding: 48px 0;
-  overflow-y: auto;
-}
-.panel {
-  width: var(--om-modal-m); flex-shrink: 0;
-  max-height: calc(100vh - 96px);
-}
-
-.body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* Create / Edit Lead modal — 1:1 from 779:24634 (default) and 780:82282 (expanded). (round 19, F-6) The scrim, the panel's 600, the head, the foot and the
+   phone's bottom sheet (a phone held sideways too, `sheetSideways`) are the house Dialog's (components/om/dialog.tsx, `bare`); what stays here is the body's
+   fields and the sections' own padding. */
+.body { min-height: 0; }
 .section {
   display: flex; flex-direction: column; gap: var(--om-spacing-6);
   padding: var(--om-spacing-6);
@@ -51,30 +38,8 @@
 .notes textarea { min-block-size: 96px; height: 96px; padding-block-end: var(--om-spacing-2); }
 
 /* ── Responsive (REG-269, design-source/context/responsive.md) ────────────────────────────────────────
-   This panel predates components/om/dialog and carries its own overlay, so it repeats that shell's rules:
-   tablet-and-down it clamps to the viewport, and at mobile it is the full-screen sheet every other form
-   surface becomes (100vw / 100dvh, radius 0) with the body scrolling under a fixed heading and footer.
-   Inside, the mock's two-up rows (source + property type, budget + start date, style + key collection,
-   condition + area) stack — one field per line, the same 24px rhythm as the section. The Additional info
-   expander, the assignee field and every composite slot (phone prefix, area unit) are untouched. */
-@media (max-width: 1024px) {
-  .panel { max-width: calc(100vw - 48px); }
-}
-/* (held calls 2026-10-24, K-9 — his "fix all of it") …and a phone held sideways (PHONE_SIDEWAYS, lead-form.tsx `usePhoneLayout`): the same sheet,
-   where the desk's centred card stood 374 tall; the fields keep the width's own rows there. */
-@media (max-width: 767px), (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
-  /* (REG-353) The mobile canvas' bottom sheet: full width on the bottom edge, rounded on top, as tall as its
-     content up to 88dvh, with the grabber above the heading — not the whole screen. */
-  .overlay { padding: 0; align-items: flex-end; justify-content: stretch; }
-  /* (REG-725) `.overlay .panel`: the house panel's r12 on every corner must not win the tie whatever the sheets' order. */
-  .overlay .panel {
-    width: 100vw; max-width: 100vw;
-    height: auto; max-height: min(88dvh, calc(100dvh - 56px));
-    border-radius: var(--om-radius-3) var(--om-radius-3) 0 0;
-    padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);   /* a notched phone held sideways: out of the notch (the house Sheet's way); 0 elsewhere */
-  }
-  .panel .footer { padding-bottom: calc(var(--om-spacing-4) + env(safe-area-inset-bottom, 0px)); }   /* (REG-308) clears the home indicator (viewport-fit=cover); 16 where env() is 0 */
-}
+   Inside, the mock's two-up rows (source + property type, budget + start date, style + key collection, condition + area) stack — one field per line, the
+   same 24px rhythm as the section. */
 @media (max-width: 767px) {
   .fieldRow { flex-direction: column; }
   .fieldRow.fieldRow > * { flex: 0 0 auto; }   /* the two-up `flex: 1` shares width, never height (doubled class beats the DS field's own `flex: 1`) */
@@ -91,12 +56,6 @@
   .unitBtn { min-height: 44px; margin-block: -12px; }
 }
 
-/* (REG-353) The sheet starts below the status bar, so the heading gives up the clearance it took as a
-   full-screen surface and the grabber sits in that space. */
-@media (max-width: 767px), (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
-  .panel .heading { padding-top: var(--om-spacing-3); }
-}
-
 /* ── Bottom-sheet gutter (REG-372) ────────────────────────────────────────────────────────────────────
    (user 2026-09-07: "bottom sheet header left and right spacing should be 16px and the same for the bottom
    footer … looks like this padding issue across the bottom sheets, please keep it absolutely consistent")
@@ -104,7 +63,7 @@
    DESKTOP modal's gutter; on a 390 screen it spent 12% of the width on air, and the sheets did not even agree
    with each other. Vertical padding is untouched. */
 @media (max-width: 767px), (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
-  .panel .heading, .section, .panel .footer { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); }
+  .section { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); }
 }
 
 /* (REG-609) Round 3: the document fill's link row, the attached files' tiles, the duplicate dialog's line. */
@@ -125,7 +84,7 @@
 /* ── Leads on the move (L3 — P-08 · A-17 · A-18 · A-19 · A-20 · B-21, his marks 2026-10-23) ─────────────────────────────────────────────────
    Every typed box types at 16 on a phone and a touch tablet (A-18; it was 14 everywhere but iOS), and the helper lines read 14. */
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
-  .panel input:not([type='checkbox']):not([type='radio']), .panel textarea { font: var(--om-type-body-l); }
+  .body input:not([type='checkbox']):not([type='radio']), .body textarea { font: var(--om-type-body-l); }
   .helper, .fillNote, .fillError { font: var(--om-type-body-m); }
 }
 /* A tablet's fill links: "Paste a message" beside "Fill from a document", at the row's end as the desk's one link. */
@@ -169,6 +128,3 @@
 @media (max-width: 767px), (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
   .shortRow { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); }
 }
-
-/* (responsive audit 2026-10-23, W6) A phone held sideways once kept the desk's centred card here, 8 above and below — (held calls 2026-10-24, K-9)
-   it is the phone's sheet there now (above). */

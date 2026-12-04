@@ -7,6 +7,7 @@ import { SALES_DEMO } from '@/lib/demo/sales'
 import { TextField } from '@/components/om/text-field'
 import { CodeBoxes, emptyCode } from '@/components/om/code-boxes'
 import { Icon } from '@/components/om/icon'
+import { useSheetLayout } from '@/components/om/sheet'
 import { carrySnackbar, useSnackbar } from '@/components/om/snackbar'
 import { landedLine } from '@/lib/trial/policy'
 import { PageReveal } from '@/components/shell/page-reveal'
@@ -30,7 +31,8 @@ import styles from './sign-in.module.css'
 const NOTICE_ICON: Record<SignInReason, string> = { out: 'logout', ended: 'schedule', deactivated: 'lock', qanvast: 'link_off' }
 /** (UAT round 2026-11-02, rows 648 + 344) the Choose a studio step's words *(invented copy)* */
 const STUDIO_LEDE = (n: number) => `You’re in ${n} studios on OpenMaison. Which one do you want to open?`
-const STUDIO_REMEMBER = 'We’ll open it for you next time on this browser — switch any time from the studio menu (your studio’s name, bottom left).'   // (the consistency round 2026-11-25 — REG-6392, A2-22) where the studio menu is
+/* (the consistency round 2026-11-25 — REG-6392, A2-22) where the studio menu is — (Round 19 — SH-19, REG-8199) said per width: a phone's is the picture at the top right, a desk's the studio's mark at the rail's foot *(invented copy)* */
+const studioRemember = (phone: boolean) => `We’ll open it for you next time on this browser — switch any time from the studio menu (${phone ? 'your picture, top right' : 'the studio’s mark, bottom left'}).`
 const noticeText = (r: SignInReason) => { const n = SIGN_IN_NOTICE[r]; return n.line ? `${n.title}. ${n.line}` : `${n.title}.` }
 /** (the studio switch 2026-11-24) the page's heading — a studio's own sign-in address names it *(invented copy: "Sign in to {studio}")* */
 const headingOf = (studio: string | null | undefined) => (studio ? `Sign in to ${studio}` : 'Sign in to OpenMaison')
@@ -64,6 +66,7 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open', studi
 }) {
   const router = useRouter()
   const snackbar = useSnackbar()
+  const phoneNow = useSheetLayout()   // (Round 19 — SH-19) the studio menu's place per width
   const [step, setStep] = useState<'contact' | 'code' | 'studio'>('contact')
   /* (UAT round 2026-11-02, rows 648 + 344) a person in several studios picks one after the code — the studios' names and their role in each */
   const [choices, setChoices] = useState<StudioChoice[]>([])
@@ -189,7 +192,7 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open', studi
               </div>
               {pickError ? <p className={portal.error} role="alert" data-testid="sign-in-studio-error">{pickError}</p> : null}
               <button type="submit" className={portal.go} disabled={busy || !picked} data-testid="sign-in-open">{busy ? 'Opening…' : `Open ${choices.find((c) => c.key === picked)?.name ?? 'the studio'}`}</button>
-              <p className={styles.fine} data-testid="sign-in-studio-remember">{STUDIO_REMEMBER}</p>
+              <p className={styles.fine} data-testid="sign-in-studio-remember">{studioRemember(phoneNow)}</p>
             </form>
           ) : (
             <form className={portal.form} onSubmit={(e) => { e.preventDefault(); void signIn() }} noValidate>

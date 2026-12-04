@@ -86,7 +86,10 @@ const STUDIO0 = sql(`select value from settings where key='studio'`)
     ok('Finance opens its own module now (money out)', /section=finance/.test(page.url()))
     // (the restore 2026-10-31, a deliberate change) R-286 · R-288: where how a client pays is kept, said under the head again; Document numbers' rules in its help
     await page.getByTestId('settings-finance').waitFor(); await ready(page)
-    ok('Finance says where how a client pays is kept', /How a client pays — the bank and PayNow —/.test(await page.getByTestId('finance-profile-pointer').innerText()))
+    /* (r19 2026-12-03, a deliberate change — REG-8360) the fourth line of preamble went: what Profile holds is its door's hover words */
+    await page.getByTestId('settings-finance').getByTestId('module-links').getByRole('button', { name: 'Profile' }).hover(); await page.waitForTimeout(800)
+    ok('Finance says where how a client pays is kept — the Profile door’s words (r19 2026-12-03, a deliberate change)', /How a client pays — the bank and PayNow —/.test(await page.locator('[role="tooltip"]').last().innerText().catch(() => '')))
+    await page.mouse.move(2, 2)
     ok('Document numbers says its rules in its help, no fold', /The prefix is letters and digits, up to 8/.test(await page.getByTestId('settings-finance').innerText()) && await page.getByTestId('document-numbers-how').count() === 0)
     await page.goto(`${BASE}/settings?section=leads`); await page.getByTestId('settings-leads').waitFor(); await ready(page)
     sql(`update settings set value = json_set(value, '$.name', 'Acme Interiors Pte Ltd') where key='studio'`)

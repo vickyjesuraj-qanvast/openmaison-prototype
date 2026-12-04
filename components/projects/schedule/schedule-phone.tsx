@@ -116,8 +116,9 @@ export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, mo
           <span className={styles.glyph} data-s={m.status} data-late={late || undefined}><Icon name={late ? 'warning' : STATUS_ICON[m.status]} size={24} weight={300} fill={m.status === 'done'} /><span className="visually-hidden">{late ? 'Overdue' : STATUS_LABEL[m.status]}</span></span>
           <span className={styles.name}>{m.title}</span>
           <Icon name="keyboard_arrow_right" size={20} className={styles.chev} />
-          <span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined}>{line.text}{pay && !line.alert ? <span data-testid="phone-pay-words">{` · ${payMarkWord(pay)} due ${dayMonth(paymentDay(m))}`}</span> : null}</span>
+          <span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined}>{line.text}{was.has(m.id) ? <span data-testid="phone-not-shared">{' · Not shared'}</span> : null}{pay && !line.alert ? <span data-testid="phone-pay-words">{` · ${payMarkWord(pay)} due ${dayMonth(paymentDay(m))}`}</span> : null}</span>
           <span className={styles.mini} aria-hidden data-testid="phone-track">
+            {span.today ? <span className={styles.miniToday} style={{ left: pct(today) }} data-testid="schedule-today-line" /> : null}
             <span className={styles.miniBar} data-s={m.status} data-color={col?.key} data-testid="phone-bar"
                   style={{ left: pct(m.start), width: `${Math.max(1, ((m.end - m.start + 1) / n) * 100)}%`, ...(col ? { '--bar-c': col.hex } : {}) } as CSSProperties} />
             {/* (the studio knobs 2026-11-27, call 14) the payment's diamond, the timeline's own, on its milestone's track */}
@@ -139,8 +140,7 @@ export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, mo
     <section className={styles.phoneList} aria-label="Milestones" data-kb-list="milestone" data-testid="schedule-phone" style={vars} data-ruled="">
       {/* (P-12 (2)) the ruler, pinned under the tab strip while the rows scroll under it */}
       <PhoneRuler span={span} today={today} />
-      {/* today's line, once through the whole card — under the rows' words and bars, over their tints */}
-      {span.today ? <span className={styles.todayLine} aria-hidden data-testid="schedule-today-line" /> : null}
+      {/* (Round 19, PRJ-19 · M6) today's line lives in each row's bar lane, behind the bars (`miniToday`) — it was drawn once through the whole card, over the rows' words */}
       {folds ? (
         <div className={styles.phoneItem} data-fold="">
           <button type="button" className={styles.phoneRow} aria-expanded={doneOpen} onClick={() => setDoneOpen(!doneOpen)} data-testid="phone-done-fold">
@@ -149,6 +149,7 @@ export function SchedulePhone({ list, today, was, waitingWho, client, onOpen, mo
             <Icon name={doneOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} size={20} className={styles.chev} />
             <span className={styles.line}>{rangeLabel(doneLo, doneHi)}</span>
             <span className={styles.mini} aria-hidden data-testid="phone-track">
+            {span.today ? <span className={styles.miniToday} style={{ left: pct(today) }} data-testid="schedule-today-line" /> : null}
               <span className={styles.miniBar} data-s="done" style={{ left: pct(doneLo), width: `${Math.max(1, ((doneHi - doneLo + 1) / n) * 100)}%` }} />
             </span>
           </button>

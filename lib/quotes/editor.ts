@@ -1,5 +1,5 @@
 import 'server-only'   // (REG-286) libSQL must never reach the browser bundle: every client import of this module is `import type`
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import type { CountersignView } from '@/lib/contracts/countersign-server'   // (UAT round 2026-11-01, rows 621 · 623)
 import type { PaperCountersign } from '@/lib/contracts/countersign'
 import { db } from '@/lib/db'
@@ -23,6 +23,7 @@ import { fetchQuoteContract, type QuoteContract } from './contract-link'
 import { fetchFolders } from '@/lib/company/folders'
 import { projects } from '@/lib/db/schema'
 import { moneySummaryOf } from '@/lib/projects/money-queries'
+import { mayChangeProject } from '@/lib/projects/policy'   // (Round 19, ASK-E) who may start a variation order
 import { isApprovedVariation } from '@/lib/projects/money'
 import { marksVariationApproved } from '@/lib/projects/invoices-model'
 import { completedBlock } from '@/lib/projects/handover-model'
@@ -44,7 +45,10 @@ export type EditorLead = { id: string; name: string; phone: string; email: strin
 export type QuoteSibling = { id: string; number: string; title: string; status: string }
 /** (Projects round 5, F-06) A variation order's project: the editor's crumb, its words ("Change to the contract") and the contract it moves. */
 export type QuoteVariation = {
-  projectId: string; projectName: string; projectNumber: string; /** the contract value without this order */ contractMinor: number; approved: boolean
+  /** (Round 19, ASK-E) null for an order made on the signed quote before any project exists — it joins the project when one is made */
+  projectId: string | null; projectName: string | null; projectNumber: string | null; /** the contract value without this order */ contractMinor: number; approved: boolean
+  /** (Round 19, ASK-E) the quote it changes — the editor's context line names it ("A change to OM-10010 (signed S$ 5,396)…") */
+  from?: { id: string; number: string; signedMinor: number } | null
   /** (fix-D, D-08) the signed quote's number it changes — its print says "to contract OM-…" */ contractNumber?: string | null
   /** (REG-1066, F-07) Whether the viewer records a client's approval given outside the link (an Owner or an Admin) — the status pill's
       Confirmed opens *Mark as approved by the client* for them and says the rule to anyone else. */
@@ -114,6 +118,8 @@ export type QuoteEditorData = {
   billsProject: { /** (Yash's designs 2026-11-05, B13) the helper's Open P-… link */ id: string; number: string; from: string } | null
   /** (REG-618, parity Q-25) The lead's members — "Prepared by: every member on the lead" in the live client view. */
   teamIds: string[]
+  /** (Round 19, ASK-E) the viewer may start a variation order from this quote (Money's row "Start a variation order") — the ⋮'s Variation order row */
+  startsVo: boolean
   /** (REG-565) The quote's earlier versions, newest first — the header's Version History. (Yash's designs 2026-11-05, B16) Revise's rows only: one
       per version the quote moved past — what every reader that counts versions reads. */
   versions: QuoteVersion[]
@@ -211,13 +217,22 @@ export async function fetchQuoteEditor(quoteId: string): Promise<QuoteEditorData
   /* (REG-652, price book parity Q-04) The Add Item popover offers the live book and the viewer's own proposals. */
   /* (Projects round 5, F-06) a variation order knows its project and the contract it changes (lib/projects/money.ts reads the same) */
   let variation: QuoteVariation | null = null
-  if (quote.kind === 'variation' && quote.projectId) {
-    const [p] = await db.select().from(projects).where(eq(projects.id, quote.projectId)).limit(1)
+  if (quote.kind === 'variation') {
+    const approved = isApprovedVariation(quote.status)
+    const [p] = quote.projectId ? await db.select().from(projects).where(eq(projects.id, quote.projectId)).limit(1) : []
+    /* (Round 19, ASK-E) the quote it changes: the one it was made from, else (an order from before the column) the project's contract quote */
+    const fromId = quote.fromQuoteId ?? p?.quoteId ?? null
+    const [fromRow] = fromId ? await db.select({ id: quotes.id, n: quotes.number, amount: quotes.amountMinor, signed: quotes.signedAmountMinor }).from(quotes).where(eq(quotes.id, fromId)).limit(1) : []
+    const from = fromRow ? { id: fromRow.id, number: fromRow.n, signedMinor: fromRow.signed ?? fromRow.amount } : null
     if (p) {
       const m = await moneySummaryOf(p)
-      const approved = isApprovedVariation(quote.status)
-      const contractNumber = p.quoteId ? (await db.select({ n: quotes.number }).from(quotes).where(eq(quotes.id, p.quoteId)).limit(1))[0]?.n ?? null : null   // (fix-D, D-08) what the print says it changes
-      variation = { projectId: p.id, projectName: p.name, projectNumber: p.number, contractMinor: m.contractMinor - (approved ? quote.amountMinor : 0), approved, marks: marksVariationApproved(viewer), locked: completedBlock(p.stage, 'money'), contractNumber, reason: quote.changeReason ?? null,
+      variation = { projectId: p.id, projectName: p.name, projectNumber: p.number, contractMinor: m.contractMinor - (approved ? quote.amountMinor : 0), approved, marks: marksVariationApproved(viewer), locked: completedBlock(p.stage, 'money'), contractNumber: from?.number ?? null, reason: quote.changeReason ?? null, from,   // (fix-D, D-08) what the print says it changes
+        paper: await (await import('@/lib/projects/invoices-paper-queries')).variationPaperFor(brandSetting.details.entities, quote.issuingEntity ?? null) }
+    } else if (!quote.projectId) {
+      /* (Round 19, ASK-E) no project yet: the contract today is the signed quote plus the lead's other approved orders */
+      const others = await db.select({ amount: quotes.amountMinor, status: quotes.status }).from(quotes).where(and(eq(quotes.leadId, quote.leadId), eq(quotes.kind, 'variation'), isNull(quotes.deletedAt), isNull(quotes.projectId), ne(quotes.id, quote.id)))
+      const today = (from?.signedMinor ?? 0) + others.filter((o) => isApprovedVariation(o.status)).reduce((a, o) => a + o.amount, 0)
+      variation = { projectId: null, projectName: null, projectNumber: null, contractMinor: today, approved, marks: marksVariationApproved(viewer), locked: null, contractNumber: from?.number ?? null, reason: quote.changeReason ?? null, from,
         paper: await (await import('@/lib/projects/invoices-paper-queries')).variationPaperFor(brandSetting.details.entities, quote.issuingEntity ?? null) }
     }
   }
@@ -237,7 +252,7 @@ export async function fetchQuoteEditor(quoteId: string): Promise<QuoteEditorData
   const twoGrades = await (await import('./grades-server')).fetchTwoGrades()   // (UAT round 2026-11-01, wave C — item 1)
   /* (Cut 9 — G1) a viewer here only to answer it reads this quote, not the lead around it: none of its other quotes, none of its other files, no door on */
   const leadShare = reviewOnly ? { reviewOnly: true as const, siblings: siblings.filter((x) => x.id === quote.id), files: attachedRows.map((r) => r.file), entityPeers: [], billsProject: null } : {}
-  return { sourceNames, bookPriceAt, countersign, countersignPaper, linkClosed, costs: sight.costs, prevLines, revisionMark, libraryFolders, contract, lineComments, quote: csQuote, lead, siblings, members: team, me, quoteApproval, rules, canApprove, changes, items: linesFor(items, sight), priceBook: bookItemsFor(priceBook.filter((p) => itemPickable(viewer, p)), sight), priceBookSections: sections.map((x) => sectionFor(x, sight, parseSavedSection)), runsBook: runsBook(viewer), trades: trades.trades, units, tradeMarkups, billsProject: bills ? { id: bills.id, number: bills.number, from: bills.from } : null, entityPeers, teamIds: assignees.map((a) => a.memberId), versions: [...versions].reverse().map((v) => ({ ...v, snapshotJson: snapshotFor(v.snapshotJson, sight) })), sentVersion: sentRow ? { ...sentRow, snapshotJson: snapshotFor(sentRow.snapshotJson, sight) } : null, studio, files, payments, quoteFiles: attachedRows.map((r) => r.file), textTemplates, paymentSplits, activity: deriveQuoteActivity(quote, items, payments, attachedRows.map((r) => ({ createdAt: r.at })), team, versions, payChanges), paymentAsk, templateState: sight.costs ? templateState : { ...templateState, picker: { ...templateState.picker, sample: docDataFor(templateState.picker.sample, sight) } } /* (Cut 8 2026-11-05 — rbi2-7, Yash's condition: proved, and this found on the way) the template picker's sample quote is the house's, but its lines carry cost and markup — folded like every line for a member who doesn't see costs */, brand: brandSetting.kit, studioDetails: brandSetting.details, variation, home, twoGrades, now: Date.now(), ...leadShare }
+  return { sourceNames, bookPriceAt, countersign, countersignPaper, linkClosed, costs: sight.costs, prevLines, revisionMark, libraryFolders, contract, lineComments, quote: csQuote, lead, siblings, members: team, me, quoteApproval, rules, canApprove, changes, items: linesFor(items, sight), priceBook: bookItemsFor(priceBook.filter((p) => itemPickable(viewer, p)), sight), priceBookSections: sections.map((x) => sectionFor(x, sight, parseSavedSection)), runsBook: runsBook(viewer), trades: trades.trades, units, tradeMarkups, billsProject: bills ? { id: bills.id, number: bills.number, from: bills.from } : null, entityPeers, teamIds: assignees.map((a) => a.memberId), startsVo: quote.kind === 'quote' && mayChangeProject(viewer, assignees.map((a) => a.memberId), 'project-vo'), versions: [...versions].reverse().map((v) => ({ ...v, snapshotJson: snapshotFor(v.snapshotJson, sight) })), sentVersion: sentRow ? { ...sentRow, snapshotJson: snapshotFor(sentRow.snapshotJson, sight) } : null, studio, files, payments, quoteFiles: attachedRows.map((r) => r.file), textTemplates, paymentSplits, activity: deriveQuoteActivity(quote, items, payments, attachedRows.map((r) => ({ createdAt: r.at })), team, versions, payChanges), paymentAsk, templateState: sight.costs ? templateState : { ...templateState, picker: { ...templateState.picker, sample: docDataFor(templateState.picker.sample, sight) } } /* (Cut 8 2026-11-05 — rbi2-7, Yash's condition: proved, and this found on the way) the template picker's sample quote is the house's, but its lines carry cost and markup — folded like every line for a member who doesn't see costs */, brand: brandSetting.kit, studioDetails: brandSetting.details, variation, home, twoGrades, now: Date.now(), ...leadShare }
 }
 
 

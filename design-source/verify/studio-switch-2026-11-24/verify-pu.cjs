@@ -99,8 +99,9 @@ const SCHEDULE_FIRST_TABS = 'Schedule · Payments · Files · Design · Client �
     const title = await menu.getByTestId('demo-studios').locator('[class*="__titleRow"] > :first-child').first().innerText().catch(() => '')
     const chip = await menu.getByTestId('demo-studios').locator('[class*="__titleRow"] [class*="__soon"]').first().innerText().catch(() => '')
     ok(title === 'Studio' && chip === 'Demo', `under its title “Studio” · “Demo” (${title} · ${chip})`)   // (the sales demo 2026-12-01, a deliberate change) REG-7633: the group tags read "Demo"
-    const order = await menu.evaluate((el) => { const g = el.querySelector('[data-testid="demo-studios"]'); const v = [...el.querySelectorAll('[class*="__titleRow"] > :first-child')].find((t) => t.textContent === 'View as'); return g && v ? !!(g.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING) : false })
-    ok(order, 'above View as')
+    /* (r19 2026-12-03, a deliberate change — REG-8197) View as is one row now, "View as · {name} ›": the Studio group sits above it */
+    const order = await menu.evaluate((el) => { const g = el.querySelector('[data-testid="demo-studios"]'); const v = el.querySelector('[data-testid="demo-viewas-open"]'); return g && v ? !!(g.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING) : false })
+    ok(order, 'above View as (r19 2026-12-03, a deliberate change)')
     await shot(a, '02-menu-demo')
     await a.keyboard.press('Escape'); await settle(a, 300)
 
@@ -128,6 +129,7 @@ const SCHEDULE_FIRST_TABS = 'Schedule · Payments · Files · Design · Client �
     // ── 4 · Inside Urban Home Design ─────────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('4 · Inside Urban Home Design')
     menu = await studioMenu(a)
+    await menu.getByTestId('demo-viewas-open').click(); await settle(a, 400)   // (r19 2026-12-03, a deliberate change — REG-8197) View as's own panel
     await menu.getByRole('menuitemradio').filter({ hasText: 'Germaine' }).click(); await settle(a, 2500)
     ok(uh(`select id from members where is_you = 1;`) === 'germaine' && sql(`select id from members where is_you = 1;`) === you0, 'View as works inside it — Urban Home Design’s Germaine; the demo’s member flag never moves')
     await go(a, '/leads')
@@ -143,6 +145,7 @@ const SCHEDULE_FIRST_TABS = 'Schedule · Payments · Files · Design · Client �
     ok(demoTabs.length > words.length, `the demo’s Dane keeps every tab (${demoTabs.join(' · ')})`)
     ok(pathOf(bp) === `/projects/${P2}` && (await strip(bp)).join(' · ') === STANDARD_TABS, `…on the demo’s standard page: its Overview, seven tabs (${pathOf(bp)}) (the standard page 2026-11-25, a deliberate change)`)
     menu = await studioMenu(a)
+    await menu.getByTestId('demo-viewas-open').click(); await settle(a, 400)   // (r19 2026-12-03, a deliberate change — REG-8197) View as's own panel
     await menu.getByRole('menuitemradio').filter({ hasText: 'Dane' }).click(); await settle(a, 2500)
     await go(a, '/settings?section=notifications')
     /* (Studio notifications as 1.0 has it 2026-11-30, a deliberate change) the choice cards left the page; Urban Home's stored Reminders only and OpenMaison's standard (the demo, nothing stored) are the same
@@ -229,8 +232,9 @@ const SCHEDULE_FIRST_TABS = 'Schedule · Payments · Files · Design · Client �
     sql(`update leads set name = 'PU probe in the demo' where id = '${lead}';`)
     uh(`update settings set value = json_set(value, '$.reach', 'own') where key = 'notification_rules';`)
     await go(a, '/leads', 600)
-    await a.getByRole('button', { name: 'Maison AI' }).first().click(); await settle(a, 800)
-    await a.getByRole('button', { name: /Reset prototype to base/ }).click(); await settle(a, 800)
+    /* (r19 2026-12-03, a deliberate change — REG-8197) Reset prototype to base left Maison AI's sheet for the studio menu's Demo group */
+    await a.getByTestId('studio-block').click(); await settle(a, 600)
+    await a.getByTestId('demo-reset').click(); await settle(a, 600)
     const dlg = a.getByRole('dialog', { name: 'Reset the prototype?' })
     await dlg.getByText(/for everyone using them/).waitFor({ timeout: 8000 }).catch(() => {})
     ok(/in Demo Studio and Urban Home Design, for everyone using them/.test(await dlg.innerText().catch(() => '')), 'the confirmation says both studios go back, for everyone using them')

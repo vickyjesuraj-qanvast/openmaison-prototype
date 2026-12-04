@@ -75,11 +75,12 @@ const ARTICLE = 'mi-demo-budget-benchmark', BRAND = 'mkb-4101', PAY_TPL = '20-40
           const labels = [...row.querySelectorAll('span')].filter((s) => /Related:|Your own details/.test(s.textContent || '') && s.getBoundingClientRect().width > 0)
           return { n: btns.length, oneRow: new Set(tops).size === 1, scrolls: row.scrollWidth > row.clientWidth, ox: getComputedStyle(row).overflowX, names: btns.map((b) => b.textContent.trim()), labels: labels.length, h: Math.min(...btns.map((b) => b.getBoundingClientRect().height)) }
         })
-        ok(doors && doors.n >= 2 && doors.oneRow && doors.ox === 'auto' && doors.labels === 0 && doors.h >= 44 && doors.names.some((n) => /Your profile/.test(n)), `${studio}: Related's doors and Your profile are one row of 44 chips that scrolls sideways, no labels in it`, doors)
+        /* (r19 2026-12-03, a deliberate change — REG-8360) Your profile lives once, in the studio menu: Lead management's head keeps Related's doors alone */
+        ok(doors && doors.n >= 2 && doors.oneRow && doors.ox === 'auto' && doors.labels === 0 && doors.h >= 44 && !doors.names.some((n) => /Your profile/.test(n)), `${studio}: Related's doors are one row of 44 chips that scrolls sideways, no labels in it — no Your profile (r19 2026-12-03, a deliberate change)`, doors)
         ok(await sideways(p) <= 0, `${studio}: no page sideways scroll`)
         if (studio === 'demo') await shot(p, 'A1-settings-leads-390')
         await more.click(); await p.waitForTimeout(400)
-        ok(await pointer.isVisible() && /Your own details, signature and notifications/.test(await head.innerText()), `${studio}: More opens the pointer and the Your profile words`)
+        ok(await pointer.isVisible() && !/Your own details, signature and notifications/.test(await head.innerText()), `${studio}: More opens the pointer — the Your profile words live in the studio menu (r19 2026-12-03, a deliberate change)`)
         if (studio === 'demo') await shot(p, 'A2-settings-leads-390-more')
         await ctx.close()
       }

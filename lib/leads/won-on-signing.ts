@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto'
 import { and, asc, eq, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { contractTemplates, leadAssignees, leads, projectInvoices, projects, quotes, stageLogs, type Contract } from '@/lib/db/schema'
-import { titleCaseName } from '@/lib/format'
 import { fetchLeadStageRules, fetchStageMovement } from '@/lib/settings/queries'
 import { blockedReason, isActiveStage } from '@/lib/leads/stage-policy'
 import { emptyWizardData, stageRefusal, validateStage, type WizardData } from '@/lib/leads/stage-data'
@@ -11,6 +10,7 @@ import { revalidateLead, type LeadRow } from '@/lib/leads/queries'
 import { notifyStageChange } from '@/lib/leads/stage-notify'
 import { ensureProjectForLead } from '@/lib/projects/create'
 import { fetchProjectStart } from '@/lib/projects/start-rule-server'
+import { leadNameOf } from '@/lib/leads/lead-name'   // (round 19 · LD-23) a name typed by hand is kept as typed
 
 /**
  * (S44R — UAT row 358, call C7, as recommended — his UAT ask 2026-10-15; PARTLY REVERSES REG-911's "signing the quote starts the project")
@@ -43,7 +43,7 @@ export async function wonOnSigning(c: Contract, o: { at: Date; signer: string | 
   if (!(await startsProjects(c))) return { moved: false, why: null }
   const [lead] = await db.select({ id: leads.id, name: leads.name, stage: leads.stage, direct: leads.direct, deletedAt: leads.deletedAt }).from(leads).where(eq(leads.id, c.leadId)).limit(1)
   if (!lead || lead.deletedAt || lead.direct || lead.stage === 'Won') return { moved: false, why: null }
-  const name = titleCaseName(lead.name)
+  const name = leadNameOf(lead.name)
   /* a parked lead resumes only on the studio's own "Resume at …?" — a signature never answers it (REG-111) */
   if (!isActiveStage(lead.stage)) return { moved: false, why: `${name} is ${lead.stage} — resume the lead, then move it to Won` }
   const assignees = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, lead.id))).map((r) => r.memberId)

@@ -5,8 +5,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { AnimatePresence, motion } from 'motion/react'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
-import { useOverflow } from '@/components/om/use-overflow'
-import { FootStart, SurfaceFoot, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
+import { useScrollEdgesRef } from '@/components/om/scroll-edges'
+import { Dialog, FootStart, SurfaceFoot, surfaceClasses } from '@/components/om/dialog'
 import { REFUSED_KEY, Tooltip } from '@/components/om/tooltip'
 import { useSnackbar, useSnackbarDismiss } from '@/components/om/snackbar'
 import { useSheetFootLift } from '@/components/om/sheet'
@@ -16,7 +16,7 @@ import { couldnt } from '@/components/leads/tasks/use-run'
 import { useOnTheMove } from '@/components/leads/log/use-move-layout'
 import { MoveScreen } from './screen-context'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
-import { modalPanel, overlayFade, duration, ease, spring } from '@/lib/motion'
+import { modalPanel, overlayFade, duration, spring, scrollBehavior } from '@/lib/motion'
 import { type Stage, reminderTaskTitle, stageLabel } from '@/lib/leads/enums'
 import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5004) the studio's journey
 import { studioStageOf } from '@/lib/leads/journey'
@@ -43,7 +43,7 @@ import { defaultMilestones, emptyLog, emptyMeeting, emptyStudioStep, emptyWizard
 import { formatInputDateTime, parseInputDateTime, studioDate } from '@/lib/format'
 import styles from './wizard.module.css'
 import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
+import { useCloseOnBack, useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { ReadOnlyScope } from '@/components/om/read-only'
 import { ConnectionWords } from '@/components/om/connection-words'
 import { knobOf, wordsFor } from '@/lib/menu/model'
@@ -55,28 +55,31 @@ type RailState = 'done' | 'active' | 'todo' | 'locked'
 /** (UX audit 2026-09-30, Q1 · C1 · L2) What a hand-off link (`?move=<step>&quote=|contract=|log=`, lib/leads/move-link.ts) brings
     already picked: a quote (for a contract, the quote it was raised from), a signed contract, a Notes-tab contact log. */
 export type MovePick = { quoteId?: string | null; contractId?: string | null; log?: ContactLog | null; /** (pending modules S23) a held meeting, as the Met step's log */ meeting?: MeetingLog | null }
-const isBlankLog = (l: ContactLog | undefined) => !!l && !l.channel && !l.when && !l.outcome && !l.nextStepWhen && !l.nextStepMode && !l.files.length && !l.notes.trim()
+/* (round 19, LD-08) a log opens at "now" at every width, so its When alone no longer makes it written: `stamps` are the moments the window itself put
+   there (its opening, each Add log) */
+const unwritten = (when: string, stamps: readonly string[]) => !when || stamps.includes(when)
+const isBlankLog = (l: ContactLog | undefined, stamps: readonly string[] = []) => !!l && !l.channel && unwritten(l.when, stamps) && !l.outcome && !l.nextStepWhen && !l.nextStepMode && !l.files.length && !l.notes.trim()
 /** (S42G) a Met log nobody has started — a carried meeting takes its place */
-const isBlankMeeting = (m: MeetingLog | undefined) => !!m && !m.where && !m.when && !m.files.length && !m.notes.trim() && !m.meetingId
+const isBlankMeeting = (m: MeetingLog | undefined, stamps: readonly string[] = []) => !!m && !m.where && unwritten(m.when, stamps) && !m.files.length && !m.notes.trim() && !m.meetingId
 /**
  * (lead stages 2026-11-04 — REG-5005, a bug fix; the Livspace audit's 1.0 bug `14710aff1`) A completed Contacted or Met that never held a log
  * (a Flexible quick move, a seeded lead) opens with one empty placeholder log; Add log then put the new one beside it and Save checked both — the
  * untouched placeholder's required fields refused the save. A blank log beside a written one is no log: it is neither checked nor kept. A step
  * whose every log is blank keeps its first, so Save still asks for it.
  */
-function withoutBlankLogs(d: WizardData): WizardData {
-  const logs = d.logs.some((l) => !isBlankLog(l)) ? d.logs.filter((l) => !isBlankLog(l)) : d.logs
-  const meetings = d.meetings.some((m) => !isBlankMeeting(m)) ? d.meetings.filter((m) => !isBlankMeeting(m)) : d.meetings
+function withoutBlankLogs(d: WizardData, stamps: readonly string[] = []): WizardData {
+  const logs = d.logs.some((l) => !isBlankLog(l, stamps)) ? d.logs.filter((l) => !isBlankLog(l, stamps)) : d.logs
+  const meetings = d.meetings.some((m) => !isBlankMeeting(m, stamps)) ? d.meetings.filter((m) => !isBlankMeeting(m, stamps)) : d.meetings
   return logs.length === d.logs.length && meetings.length === d.meetings.length ? d : { ...d, logs, meetings }
 }
 /** The errors of the logs a save keeps — a blank log beside a written one says nothing (`withoutBlankLogs`). */
-function keptLogErrors(d: WizardData, e: StageErrors): StageErrors {
-  const someLog = d.logs.some((l) => !isBlankLog(l)), someMeeting = d.meetings.some((m) => !isBlankMeeting(m))
+function keptLogErrors(d: WizardData, e: StageErrors, stamps: readonly string[] = []): StageErrors {
+  const someLog = d.logs.some((l) => !isBlankLog(l, stamps)), someMeeting = d.meetings.some((m) => !isBlankMeeting(m, stamps))
   const out: StageErrors = {}
   for (const [k, v] of Object.entries(e)) {
     const m = /^(logs|meetings)\.(\d+)\./.exec(k)
-    if (m && m[1] === 'logs' && someLog && isBlankLog(d.logs[Number(m[2])])) continue
-    if (m && m[1] === 'meetings' && someMeeting && isBlankMeeting(d.meetings[Number(m[2])])) continue
+    if (m && m[1] === 'logs' && someLog && isBlankLog(d.logs[Number(m[2])], stamps)) continue
+    if (m && m[1] === 'meetings' && someMeeting && isBlankMeeting(d.meetings[Number(m[2])], stamps)) continue
     out[k] = v
   }
   return out
@@ -114,7 +117,6 @@ export function MoveStageWizard({
   /** (UX audit 2026-09-30) The documents a hand-off link brings — applied to the step being entered, never to a completed one. */
   pick?: MovePick | null
 }) {
-  useScrollLock(true)   // the page never scrolls behind this surface
   /* (REG-273) Touch: a locked stage explains itself through a Tooltip, and the DS Tooltip never fires for a
      touch pointer — so below 768 the tap answers with the same sentence in the app's snackbar instead. The
      breakpoint has to be read in render because it decides whether the row has a click handler at all; the
@@ -129,12 +131,15 @@ export function MoveStageWizard({
   useEffect(() => { if (screen) dismissSnack(REFUSED_KEY) }, [screen, dismissSnack])   // (B-14) the refusal said before it never rests on the step
   // R3: Esc closes the window when it is the topmost surface (an inner dialog / menu / picker owns Esc while open); focus
   // moves in on open and returns to the opener on close (components/om/surface.ts).
+  /* (round 19, F-6) The step screens (a phone, a tablet held upright) keep their own full-screen shell — a ScreenBar, not the house head — so the lock, Esc, focus and now
+     Back (a phone's Back leaves the move, as on every sheet) are theirs; the window (a desk, a tablet held sideways) is the house Dialog's, which carries all of those. */
   const panelRef = useRef<HTMLDivElement>(null)
-  const railRef = useRef<HTMLDivElement>(null)
-  useEscapeLayer(true, panelRef, onClose)
-  useDialogFocus(true, panelRef)
+  useScrollLock(screen)
+  useEscapeLayer(screen, panelRef, onClose)
+  useDialogFocus(screen, panelRef)
+  useCloseOnBack(screen, onClose)
   useSheetFootLift(screen, panelRef)   // (on the move) a snackbar raised from the step rests above its foot, never on Save & move
-  const [scrollRef, bodyScrolls] = useOverflow()   // the footer's shadow follows the body's scroll (REG-322)
+  const stepRef = useScrollEdgesRef()   // the step screen's foot shadow follows its body's scroll (the house rule: more below = the shadow)
   /* (UAT round 2026-11-02, rows 390 · 433 · 442) the clock a log's When is checked against — the press's own, kept for the errors under it */
   const [checkedAt, setCheckedAt] = useState(() => Date.now())
   /* (row 393) something was typed, picked, read or attached here and not saved yet — the house LeaveGuard asks before the window is left */
@@ -142,6 +147,8 @@ export function MoveStageWizard({
   /* (on the move, P-03's rule) a log being written now opens at now — Change picks another moment; read once, as the window opens */
   const [openedAt] = useState(() => Date.now())
   const nowStamp = formatInputDateTime(new Date(openedAt))
+  /* (round 19, LD-08) the moments this window put on a log by itself — its opening, each Add log — so an untouched log still reads as blank */
+  const [stamps, setStamps] = useState<string[]>(() => [formatInputDateTime(new Date(openedAt))])
   /* (lead stages 2026-11-04 — REG-5004) the rail, the step count and every lock read the studio's journey: its own stages in place */
   const { stages: STAGES } = useJourney()
   // On Hold / Lost leads resume from the stage they left; a lead with no history starts before New.
@@ -175,8 +182,8 @@ export function MoveStageWizard({
   }
   const [data, setData] = useState<WizardData>(() => {
     const d = initialData()
-    if (!screen || !entering) return d
-    /* (on the move) the step being entered opens its fresh logs at now */
+    if (!entering) return d
+    /* (round 19, LD-08 — was the step screens' alone) the step being entered opens its fresh logs at now, at every width */
     if (targetStage === 'Contacted') return { ...d, logs: d.logs.map((l) => (l.when ? l : { ...l, when: nowStamp })) }
     if (targetStage === 'Met') return { ...d, meetings: d.meetings.map((m) => (m.when || m.meetingId ? m : { ...m, when: nowStamp })) }
     return d
@@ -278,19 +285,6 @@ export function MoveStageWizard({
   const [autoAddedTask, setAutoAddedTask] = useState('')
   const [autoAddedDue, setAutoAddedDue] = useState<string | null>(null)   // (REG-608) the schedule's own moment, ISO — the reminder's due date
 
-  // (REG-269) Mobile: the stage rail is a horizontal strip across the top of the sheet, so the open stage has to be
-  // scrolled into view. Move the strip's OWN scrollLeft — scrollIntoView would scroll the sheet's ancestors too and
-  // break the sticky header / footer. A no-op at desktop, where the vertical rail never overflows sideways.
-  useEffect(() => {
-    const rail = railRef.current
-    if (!rail || rail.scrollWidth <= rail.clientWidth) return
-    const item = rail.querySelector<HTMLElement>('[data-state="active"]')
-    if (!item) return
-    const railBox = rail.getBoundingClientRect()
-    const itemBox = item.getBoundingClientRect()
-    rail.scrollLeft += itemBox.left - railBox.left - (railBox.width - itemBox.width) / 2   // centred; the browser clamps the range
-  }, [active])
-
   /* (Leads on the move, P-04 — "a refusal stays in the foot and nothing typed is lost") the move in flight, and the server's refusal said in the
      foot — the window keeps everything typed; the next change clears it. At every width (the desk's window closed before the server answered). */
   const [pending, setPending] = useState(false)
@@ -335,7 +329,7 @@ export function MoveStageWizard({
     /* (pending modules S05) the studio's asks: the next call or meeting only when the lead is moving INTO Contacted — a correction of a
        stage it passed long ago never stops on a rule turned on since; the signed contract on every Won save */
     const asks: StageAsks = { wonContract: stageAsks.wonContract, contactNextStep: stage === 'Contacted' && STAGES.indexOf('Contacted') > fromIdx ? stageAsks.contactNextStep : false }
-    const e = keptLogErrors(d, validateStage(stage, d, asks, new Date(at)))   // (UAT 2026-11-02, rows 390 · 433 · 442) a log is never after now · (REG-5005) a blank log beside a written one says nothing
+    const e = keptLogErrors(d, validateStage(stage, d, asks, new Date(at)), stamps)   // (UAT 2026-11-02, rows 390 · 433 · 442) a log is never after now · (REG-5005) a blank log beside a written one says nothing
     const hold = stage === 'Quote Sent' ? quoteHoldOf(d) : null
     const wonHold = stage === 'Won' ? wonHoldOf(d) : null
     const held = hold && !e.quote ? { ...e, quote: hold } : e
@@ -425,7 +419,8 @@ export function MoveStageWizard({
     if (!logKey) return
     setTouched(true)
     unlock(`${logKey}.${logKey === 'logs' ? data.logs.length : data.meetings.length}`)
-    const when = screen ? formatInputDateTime(new Date()) : ''
+    const when = formatInputDateTime(new Date())   // (round 19, LD-08) a new log opens at now at every width
+    setStamps((x) => [...x, when])
     setData((d) => logKey === 'logs'
       ? { ...d, logs: [...d.logs.map((l) => ({ ...l, collapsed: true })), { ...emptyLog(), when }] }
       : { ...d, meetings: [...d.meetings.map((x) => ({ ...x, collapsed: true })), { ...emptyMeeting(), when }] })
@@ -457,7 +452,7 @@ export function MoveStageWizard({
     if (read.ok) {
       const cur = (meeting ? dataRef.current.meetings[target] : dataRef.current.logs[target]) as Record<string, unknown> | undefined
       /* (on the move) a log's opening moment is the window's default, not what was entered — the file's own moment takes its place */
-      const blank = (k: string, v: unknown) => !String(v ?? '').trim() || (screen && k === 'when' && v === nowStamp)
+      const blank = (k: string, v: unknown) => !String(v ?? '').trim() || (k === 'when' && stamps.includes(String(v)))
       for (const k of FILL_ORDER) {
         const v = read.fill[k]
         if (!v || !cur || !(k in cur)) continue
@@ -504,8 +499,9 @@ export function MoveStageWizard({
   /* (UX audit 2026-09-30, L2) A refused Save brings its first message into view — the attach row's sat below the fold, and only the
      foot said anything was wrong. Two frames: a collapsed log that holds the error opens in the first. */
   const revealError = () => requestAnimationFrame(() => requestAnimationFrame(() => {
-    const el = panelRef.current?.querySelector<HTMLElement>('[role="alert"], [aria-invalid="true"]')
-    el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    const root = panelRef.current ?? document.querySelector<HTMLElement>('[role="dialog"][aria-label="Move stage"]')
+    const el = root?.querySelector<HTMLElement>('[role="alert"], [aria-invalid="true"]')
+    el?.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
   }))
   const save = () => {
     const at = new Date().getTime(); setCheckedAt(at)   // (UAT 2026-11-02, rows 390 · 433 · 442) the press's own clock
@@ -523,7 +519,7 @@ export function MoveStageWizard({
       return
     }
     if (pending) return
-    const kept = withoutBlankLogs(data)   // (REG-5005) a blank log beside a written one is no log
+    const kept = withoutBlankLogs(data, stamps)   // (REG-5005) a blank log beside a written one is no log
     if (editing) { commit(() => onUpdate({ stage: active, data: kept })); return }
     /* (the studio knobs 2026-11-27, call 16 — REG-7061) Met takes the step only for a studio whose knob `leads.suggest_todos_after_log` says every
        move (Urban Home's ask, UHD-060); the standard is the handoff's: Contacted's save offers Suggested to-dos, Met's saves and moves. */
@@ -546,7 +542,7 @@ export function MoveStageWizard({
     commit(() => onSave({ toStage: active, data: kept, tasks: [], quoteNumber: signedQuoteNumber() }))
   }
   /* (REG-608) The auto-added reminder is a dated Follow-up for the lead's members (1.0's follow-up task); the suggestions stay plain. */
-  const finishWithTasks = (titles: string[]) => { setSuggestOpen(false); commit(() => onSave({ toStage: active, data: withoutBlankLogs(data), tasks: titles.map((t): MoveTask => (autoAddedTask && t === autoAddedTask ? { title: t, kind: 'Follow-up', dueAt: autoAddedDue, assignLeadMembers: true } : t)), quoteNumber: null })) }
+  const finishWithTasks = (titles: string[]) => { setSuggestOpen(false); commit(() => onSave({ toStage: active, data: withoutBlankLogs(data, stamps), tasks: titles.map((t): MoveTask => (autoAddedTask && t === autoAddedTask ? { title: t, kind: 'Follow-up', dueAt: autoAddedDue, assignLeadMembers: true } : t)), quoteNumber: null })) }
   /** The number of the system quote a Won move selected — an uploaded quote has none the window could know. */
   const signedQuoteNumber = () =>
     active === 'Won' && data.wonQuoteTab === 'system'
@@ -605,7 +601,7 @@ export function MoveStageWizard({
       if (reminder && !lead.tasks.some((t) => t.title === reminder)) tasks = [{ title: reminder, kind: 'Follow-up', dueAt: parseInputDateTime(last!.nextStepWhen)?.toISOString() ?? null, assignLeadMembers: true }]
     }
     try {
-      const kept = withoutBlankLogs(data)   // (REG-5005)
+      const kept = withoutBlankLogs(data, stamps)   // (REG-5005)
       const r = editing ? await onUpdate({ stage: active, data: kept }) : await onSave({ toStage: active, data: kept, tasks, quoteNumber: signedQuoteNumber() })
       if (typeof r === 'string' && r) { setRefusal(r); return false }
       setTouched(false)
@@ -615,11 +611,11 @@ export function MoveStageWizard({
   const panel = () => {
     switch (active) {
       case 'New': return <NewPanel team={team} data={data} update={update} editable={newOpen} error={errors.assignees} assignable={assignable} />
-      case 'Contacted': return <ContactedPanel data={data} update={update} errors={errors} today={today} onAutoFill={setAutoFillFor} fillNote={(i) => (readingAt[`logs.${i}`] && screen ? `Reading ${readingAt[`logs.${i}`]}…` : fillNotes[`logs.${i}`] ?? null)} lockedLog={lockedLog} onEditLog={editing ? (i) => unlock(`logs.${i}`) : undefined} onDeleteLog={deleteLog}
+      case 'Contacted': return <ContactedPanel data={data} update={update} errors={errors} today={today} now={openedAt} onAutoFill={setAutoFillFor} fillNote={(i) => (readingAt[`logs.${i}`] && screen ? `Reading ${readingAt[`logs.${i}`]}…` : fillNotes[`logs.${i}`] ?? null)} lockedLog={lockedLog} onEditLog={editing ? (i) => unlock(`logs.${i}`) : undefined} onDeleteLog={deleteLog}
                                                 readBoxFor={(i) => readBoxOf(false, i)} notesHrefFor={notesHrefFor('contacted')}
                                                 onAttach={(i) => setAttachFor({ kind: 'log', index: i })} fileOf={fileOf}
                                                 askNextStep={!!stageAsks.contactNextStep && STAGES.indexOf('Contacted') > fromIdx} move={moveStep('log')} />   // (pending modules S05) the studio's asks
-      case 'Met': return <MetPanel data={data} update={update} errors={errors} today={today} onAutoFill={setAutoFillFor} fillNote={(i) => (readingAt[`meetings.${i}`] && screen ? `Reading ${readingAt[`meetings.${i}`]}…` : fillNotes[`meetings.${i}`] ?? null)} lockedLog={lockedLog} onEditLog={editing ? (i) => unlock(`meetings.${i}`) : undefined} onDeleteLog={deleteLog}
+      case 'Met': return <MetPanel data={data} update={update} errors={errors} now={openedAt} onAutoFill={setAutoFillFor} fillNote={(i) => (readingAt[`meetings.${i}`] && screen ? `Reading ${readingAt[`meetings.${i}`]}…` : fillNotes[`meetings.${i}`] ?? null)} lockedLog={lockedLog} onEditLog={editing ? (i) => unlock(`meetings.${i}`) : undefined} onDeleteLog={deleteLog}
                                     readBoxFor={(i) => readBoxOf(true, i)} notesHrefFor={notesHrefFor('met')}
                                     onAttach={(i) => setAttachFor({ kind: 'meeting', index: i })} fileOf={fileOf} move={moveStep('meeting')} />
       case 'Quote Sent': return <QuoteSentPanel data={data} update={update} errors={errors} docs={docs} rule={rule} onCreateQuote={createQuote}
@@ -630,7 +626,7 @@ export function MoveStageWizard({
         /* (lead stages 2026-11-04 — REG-5004) a studio's own stage: its one short step */
         const own = studioStageOf(active)
         if (!own) return null
-        return <StudioStepPanel stageId={own.id} data={data} update={update} errors={errors} today={today} onAttach={() => setAttachFor({ kind: 'studio', id: own.id })} fileOf={fileOf}
+        return <StudioStepPanel stageId={own.id} data={data} update={update} errors={errors} today={today} now={openedAt} onAttach={() => setAttachFor({ kind: 'studio', id: own.id })} fileOf={fileOf}
                                 move={screen ? { openedAt, first, onPickFile: (f) => pickFileFor('studio', 0, f, own.id), uploading: (uploadingAt[`studio.${own.id}`] ?? 0) > 0 } : undefined} />
       }
     }
@@ -653,6 +649,7 @@ export function MoveStageWizard({
            "Move without tasks" says what it does — the stage details are valid, the move completes with no tasks. */
         onClose={() => setSuggestOpen(false)}
         onSkip={() => finishWithTasks([])} skipLabel={`Move without ${wordsFor('todo').many}`}
+        moves   /* (round 19, LD-25) the primary names the move: "Add 1 to-do and move" */
         onSave={() => finishWithTasks([autoAddedTask, ...Array.from(pickedTasks)].filter(Boolean))}
         autoAdded={autoAddedTask}
         autoAddedDue={autoAddedDue ? new Date(autoAddedDue) : null}   /* (round 18 lane F, REG-7982) the caption's day from the log's own field — the title says it in words now */
@@ -679,14 +676,14 @@ export function MoveStageWizard({
             <ScreenBar className={styles.stepBar} title={barTitle} subtitle={`${lead.name} · step ${stepN} of ${STAGES.length}`} testId="move-step-bar"
                        leading={<Tooltip label="Close"><IconButton icon="arrow_back" label="Close the move" variant="bare" iconSize={24} iconWeight={300} onClick={onClose} data-kb="back" data-testid="move-step-close" /></Tooltip>}
                        trailing={stageLocked && active !== 'New' ? <LinkButton icon="edit" onClick={() => unlock('stage')}>Edit</LinkButton> : undefined} />
-            <div ref={scrollRef} className={styles.stepBody}>
+            <div ref={stepRef} className={styles.stepBody}>
               <div className={styles.stepColumn}>
                 <MoveScreen.Provider value>
                   <ReadOnlyScope readOnly={stageLocked}>{panel()}</ReadOnlyScope>
                 </MoveScreen.Provider>
               </div>
             </div>
-            <SurfaceFoot shadow={bodyScrolls} className={styles.stepFoot}>
+            <SurfaceFoot className={styles.stepFoot}>
               {footMessage ? (
                 <motion.p className={styles.stepError} role="alert" data-testid="move-step-refusal"
                           initial={{ x: 0 }} animate={{ x: [0, -4, 4, -4, 0], transition: { duration: duration.sheet } }}>
@@ -705,66 +702,42 @@ export function MoveStageWizard({
   }
 
   return (
-    <AnimatePresence>
-      <motion.div key="ov" className={styles.overlay} variants={overlayFade} initial="initial" animate="animate" exit="exit"
-                  onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-        <motion.div ref={panelRef} className={`${surfaceClasses.panel} ${styles.modal}`} variants={modalPanel} initial="initial" animate="animate" exit="exit"
-                    role="dialog" aria-modal="true" aria-label="Move stage" tabIndex={-1}>
-          {/* (REG-725) the house head and foot (components/om/dialog.tsx) and the shell's panel look (r12, level 5): the 64 head with
-              its rule inside and the lead · stage line as its subtitle; the foot's top rule always, its shadow only while the step
-              scrolls, the validation message on its left. The window keeps its own rail, overlay and phone sheet. */}
-          <SurfaceHead title="Move stage" className={styles.head} onClose={onClose}
-                       subtitle={<span className={styles.subtitle}><span>{lead.name}</span><span>·</span><span>Current stage: {stageLabel(lead.stage)}</span></span>} />
-          <div className={styles.body}>
-            <div ref={railRef} className={styles.rail} role="tablist" aria-label="Stages">
+    <>
+      {/* (round 19, F-6) The house Dialog, 800 wide, kept on its top margin as the steps change height: the lead · current stage line as its subtitle, the stage rail as its
+          `rail` (a column of its own, 240), the steps swapped through `steps`, the validation message on the foot's left. */}
+      <Dialog open onClose={onClose} title="Move stage" size="modal" width={800} capped alignTop steps={{ key: active, dir: dir > 0 ? 1 : -1 }}
+              subtitle={<span className={styles.subtitle}><span>{lead.name}</span><span>·</span><span>Current stage: {stageLabel(lead.stage)}</span></span>}
+              railProps={{ className: styles.rail, role: 'tablist', 'aria-label': 'Stages' }}
+              rail={<>
               {STAGES.map((s, i) => {
-                const st = railState(s, i)
-                const done = isDone(i)          // a completed stage keeps its check even while it is the open tab
-                const locked = st === 'locked'
-                return (
-                  /* aria-disabled, not `disabled`: a disabled button swallows the pointer, and the tooltip explains the lock.
-                     On touch (REG-273) the tooltip cannot fire, so the locked row answers the tap with the same sentence
-                     in the snackbar — the second channel the strip needs at ≤767. */
-                  <Tooltip key={s} label={locked ? lockReason(i) : ''} side="right" disabled={!locked}>
-                    <button type="button" role="tab" aria-selected={s === active} aria-disabled={locked || undefined}
-                            className={styles.railItem} data-state={st}
-                            onClick={locked
-                              ? (touch ? () => snackbar({ message: lockReason(i), key: REFUSED_KEY }) : undefined)   // (S43E W1-01) one keyed snackbar with the house Tooltip's
-                              : () => goTo(s, i)}>
-                      <motion.span className={styles.railIcon} data-kind={done ? 'done' : st}
-                                   initial={false}
-                                   animate={done ? { scale: [0.6, 1] } : { scale: 1 }}   /* springs take 2 keyframes max — the overshoot is the pop */
-                                   transition={spring.pop}>
-                        <Icon name={railIcon(st, done)} size={20}
-                              weight={done ? 300 : 400}
-                              fill={done} />
-                      </motion.span>
-                      <span className={styles.railLabel}>{stageLabel(s)}</span>
-                    </button>
-                  </Tooltip>
-                )
-              })}
-            </div>
-            {/* .panelWrap carries what this used to hold inline (flex:1 · min-width:0 · relative · overflow hidden);
-                it is a class so the ≤767 sheet can add min-height:0 in the column layout (REG-269). */}
-            <div className={styles.panelWrap}>
-              <AnimatePresence mode="popLayout" custom={dir}>
-                <motion.div
-                  key={active}
-                  ref={scrollRef}
-                  className={styles.panel}
-                  style={{ height: '100%' }}
-                  initial={{ opacity: 0, x: dir * 16 }}
-                  animate={{ opacity: 1, x: 0, transition: { duration: duration.step, ease: ease.decelerate } }}
-                  exit={{ opacity: 0, x: dir * -16, transition: { duration: duration.modalExit, ease: ease.standard } }}
-                >
-                  {head}
-                  <ReadOnlyScope readOnly={stageLocked}>{panel()}</ReadOnlyScope>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </div>
-          <SurfaceFoot shadow={bodyScrolls} className={styles.foot}>
+                  const st = railState(s, i)
+                  const done = isDone(i)          // a completed stage keeps its check even while it is the open tab
+                  const locked = st === 'locked'
+                  return (
+                    /* aria-disabled, not `disabled`: a disabled button swallows the pointer, and the tooltip explains the lock.
+                       On touch (REG-273) the tooltip cannot fire, so the locked row answers the tap with the same sentence
+                       in the snackbar — the second channel the strip needs at ≤767. */
+                    <Tooltip key={s} label={locked ? lockReason(i) : ''} side="right" disabled={!locked}>
+                      <button type="button" role="tab" aria-selected={s === active} aria-disabled={locked || undefined}
+                              className={styles.railItem} data-state={st}
+                              onClick={locked
+                                ? (touch ? () => snackbar({ message: lockReason(i), key: REFUSED_KEY }) : undefined)   // (S43E W1-01) one keyed snackbar with the house Tooltip's
+                                : () => goTo(s, i)}>
+                        <motion.span className={styles.railIcon} data-kind={done ? 'done' : st}
+                                     initial={false}
+                                     animate={done ? { scale: [0.6, 1] } : { scale: 1 }}   /* springs take 2 keyframes max — the overshoot is the pop */
+                                     transition={spring.pop}>
+                          <Icon name={railIcon(st, done)} size={20}
+                                weight={done ? 300 : 400}
+                                fill={done} />
+                        </motion.span>
+                        <span className={styles.railLabel}>{stageLabel(s)}</span>
+                      </button>
+                    </Tooltip>
+                  )
+                })}
+              </>}
+              footer={<>
             {refusal || (showErrors && Object.keys(errors).length) ? (
               <FootStart>
                 <motion.span className={styles.footError}
@@ -779,18 +752,21 @@ export function MoveStageWizard({
             ) : null}
             {/* One group, so the phone's stacked foot keeps the pair on one row under the message. */}
             <div className={styles.footBtns}>
-              <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
+              {/* (round 19, LD-15) nothing open to edit (every log read-only): the foot says Close, as the step screens' does; (LD-08) the primary names the
+                  move, "Save & move", as the phone's — it said only "Save" */}
+              <Button variant="secondary" appearance="outlined" onPress={onClose} data-testid="move-cancel">{anyOpen ? 'Cancel' : 'Close'}</Button>
               {!anyOpen ? null : (
-                <Button onPress={save} isDisabled={pending}>
-                  {editing ? 'Save changes' : active === 'Won' ? 'Save & convert to project' : 'Save'}
+                <Button onPress={save} isDisabled={pending} data-testid="move-primary">
+                  {editing ? 'Save changes' : active === 'Won' ? 'Save & convert to project' : 'Save & move'}
                 </Button>
               )}
             </div>
-          </SurfaceFoot>
-        </motion.div>
+              </>}>
+        {head}
+        <ReadOnlyScope readOnly={stageLocked}>{panel()}</ReadOnlyScope>
+      </Dialog>
 
-        {nested}
-      </motion.div>
-    </AnimatePresence>
+      {nested}
+    </>
   )
 }

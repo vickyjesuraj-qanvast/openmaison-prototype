@@ -76,7 +76,7 @@ process.on('exit', () => { try { putKnobs(wasKnobs) } catch {} })
     await w.getByRole('button', { name: /Auto fill/i }).first().click(); await settle(p, 500)
     const af = p.locator('[role="dialog"]').filter({ hasText: 'Drop in the conversation' }).last()
     await af.getByTestId('auto-fill-input').setInputFiles(path.join(REPO, 'public/uat-files/whatsapp-chat-joanne-pereira.png')); await settle(p, 3500)
-    await w.getByRole('button', { name: 'Save', exact: true }).click(); await settle(p, 1200)
+    await w.getByTestId('move-primary').click(); await settle(p, 1200)   // (r19 2026-12-03, a deliberate change — REG-8137: the desk's primary names the move, "Save & move")
     const sugg = p.locator('[role="dialog"]').filter({ hasText: /Suggested/ }).last()
     const row = (await sugg.locator('[data-auto="true"]').innerText().catch(() => '')).split('\n')[0] ?? ''
     await p.screenshot({ path: `${dir}/f2-suggested-1440.png` })

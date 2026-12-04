@@ -38,7 +38,11 @@
 .heroRowChev { display: inline-flex; flex-shrink: 0; color: var(--om-color-on-surface-secondary); }
 
 /* ── the Next line ── */
-.next { display: flex; align-items: flex-start; gap: var(--om-spacing-2); padding: var(--om-spacing-3); background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); border-radius: var(--om-radius-2); font: var(--om-type-body-l); }
+.nextBase { display: flex; align-items: flex-start; gap: var(--om-spacing-2); padding: var(--om-spacing-3); border-radius: var(--om-radius-2); font: var(--om-type-body-l); }
+.next { composes: nextBase; background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); }
+/* (Round 19, DOC-08 — REG-8082) the approver's card takes the waiting tone (components/om/approval-mark: `approvalTone.bar` on the same element) and quotes the sender's note */
+.nextWaiting { composes: nextBase; color: var(--om-color-on-surface-default); }
+.nextQuote { display: block; margin-top: var(--om-spacing-1); font: var(--om-type-body-m); font-style: italic; }
 .nextIcon { display: inline-flex; flex-shrink: 0; margin-top: 2px; }
 .nextText { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .nextText b { font: var(--om-type-subheading-l); }

@@ -50,7 +50,7 @@
 .trade { display: inline-flex; align-items: center; gap: var(--om-spacing-1); height: 32px; padding: 0 var(--om-spacing-1) 0 var(--om-spacing-3); border: var(--om-border-1) solid var(--om-color-on-surface-border); border-radius: var(--om-radius-1); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }   /* (REG-729) a token is r4, as the DS Tag (with its remove) — not a pill */
 /* (REG-617, parity Q-08) A trade's name opens its note; a trade with a note carries the note glyph. */
 .tradeName { display: inline-flex; align-items: center; gap: var(--om-spacing-1); padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: var(--om-radius-1); }
-.tradeName:hover > span { text-decoration: underline; }
+@media (hover: hover) { .tradeName:hover > span { text-decoration: underline; } }
 .tradeName:focus-visible { outline: 2px solid var(--om-color-primary-default); outline-offset: 2px; }
 /* (responsive audit 2026-10-23, W4-07) Under a finger the name — the press that renames, moves or notes the entry — was a 20-tall word inside its
    32 token: it takes the token's left padding and stands 44 (REG-273's link padding, paid back), so it reaches from the token's edge to its ✕;
@@ -172,7 +172,7 @@
 /* (REG-647, settings parity Q-09) A list entry's dialog; a chip's name opens it. */
 .entryForm { display: flex; flex-direction: column; gap: var(--om-spacing-4); }
 .chipName { display: inline-flex; align-items: center; gap: var(--om-spacing-1); padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: var(--om-radius-1); }
-.chipName:hover { text-decoration: underline; }
+@media (hover: hover) { .chipName:hover { text-decoration: underline; } }
 .chipName:focus-visible { outline: 2px solid var(--om-color-primary-default); outline-offset: 2px; }
 /* (one-home N-03) Lead capture's ways-in table left with its card — Company › Integrations shows every way in. */
 /* (UX audit S4) New quotes start with: Plan & billing's facts list (the label, then what a new quote takes), composed — one copy. */
@@ -365,3 +365,5 @@
 
 /* (the phone pass 2026-11-29 — REG-7402, the ≤1024 scale: "never under 14 for a sentence") a phone reads this page's help sentences at 14 */
 @media (max-width: 767px) { .settingHelp.settingHelp, .eventHelp.eventHelp { font: var(--om-type-body-m); } }
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) { .settingHelp.settingHelp, .eventHelp.eventHelp { font: var(--om-type-body-m); } }
+.doorTip { display: inline-flex; }

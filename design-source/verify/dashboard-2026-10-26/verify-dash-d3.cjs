@@ -183,7 +183,8 @@ const AMBER = 'rgb(241, 158, 43)'
     ok(await dayRows(p).filter({ hasText: /^Meet Benjamin|Meet Priya/ }).count() === 0 && keepsToday ? await day.locator(`[data-key="meeting:${visit}"]`).count() === 1 : true, 'a meeting’s reminder is the meeting — never a second row')
     /* (the calm pass 2026-10-26, a deliberate change — the ring goes, the head's count says it) the count beside "Your day": what is still
        ahead on the day shown — its rows not ticked, not held, not over */
-    const countOf = async () => Number((await day.getByTestId('your-day-count').innerText().catch(() => '0')).trim() || 0)
+    /* (r19 2026-12-03, a deliberate change — REG-8212) the head says what its count is: "2 ahead" */
+    const countOf = async () => { const t = (await day.getByTestId('your-day-count').innerText().catch(() => '')).trim(); return t ? (/^\d+ ahead$/.test(t) ? Number(t.split(' ')[0]) : NaN) : 0 }
     const leftRows = async () => dayRows(p).evaluateAll((els) => els.filter((e) => !e.hasAttribute('data-done') && !e.hasAttribute('data-ended')).length)
     if (await day.getByTestId('day-more').count()) { await day.getByTestId('day-more').click(); await settle(p, 200) }
     const n0 = await countOf()
@@ -367,7 +368,8 @@ const AMBER = 'rgb(241, 158, 43)'
       /* (the sales demo 2026-12-01, a deliberate change) an update with no photo still shows — its tile is its glyph and its words (the calm pass's rule, `fetchSite`): the rebuilt demo has one in the week, so the row's tiles are
          the week's photos and the updates with none, read from the records */
       const noPhoto = week.filter((w) => Number(sql(`select count(*) from project_update_files f join lead_files lf on lf.id = f.file_id where f.update_id = '${w.id}' and lf.deleted_at is null and (lf.kind = 'image' or lf.mime like 'image/%')`)) === 0).length
-      const tiles = nPhotos + noPhoto
+      const tiles = nPhotos   // (r19 2026-12-03, a deliberate change — REG-8202) the card lists only updates with a photo: a text-only update is no tile
+      void noPhoto
       ok(shown0 === Math.min(3, tiles) && (await card(p6, 'site').getByTestId('site-all').count()) === (tiles > 3 ? 1 : 0), `the week's published photos, one row of them (${shown0} of ${tiles})`)
       const tw = await photos.first().evaluate((e) => e.getBoundingClientRect().width)
       ok(tw >= 110, `…large (${Math.round(tw)}px wide)`)
@@ -533,11 +535,11 @@ const AMBER = 'rgb(241, 158, 43)'
     /* a finger: one ⋮ in each head, holding Ask Maison AI and Hide this card — (the restore 2026-10-31, a deliberate change — R-01 · R-02) a phone's cards carry their ⋮ again (the calm UI build had taken
        them away there); the tablet's own check stays */
     { const T11 = await touch(1024, 768); const t11 = await page(T11, 'calm-touch-tablet'); await go(t11, '/dashboard', 1600)
-      ok(await t11.locator('[data-card] button[data-testid$="-ask"]').count() === 0 && await t11.locator('[data-card="pipeline"] [data-testid="menu-pipeline"]').isVisible(), 'a touch tablet: no card shows an Ask button — one ⋮ in its head')
+      ok(await t11.locator('[data-card] button[data-testid$="-ask"]:not([data-testid^="need-"])').count() === 0 && await t11.locator('[data-card="pipeline"] [data-testid="menu-pipeline"]').isVisible(), 'a touch tablet: no card shows an Ask button — one ⋮ in its head')
       await T11.close() }
     const T10 = await touch(390, 844); const t10 = await page(T10, 'calm-touch')
     await go(t10, '/dashboard', 1600)
-    ok(await t10.locator('[data-card] [data-testid$="-ask"]').count() === 0 && await t10.locator('[data-card="pipeline"] [data-testid="menu-pipeline"]').isVisible(), 'under a finger no card shows an Ask button — one ⋮ in its head')
+    ok(await t10.locator('[data-card] [data-testid$="-ask"]:not([data-testid^="need-"])').count() === 0 && await t10.locator('[data-card="pipeline"] [data-testid="menu-pipeline"]').isVisible(), 'under a finger no card shows an Ask button — one ⋮ in its head (r19 2026-12-03, a deliberate change — REG-8191: every approval shows, a "todo-ask" row is a row, not a card\'s Ask)', JSON.stringify({ asks: await t10.locator('[data-card] [data-testid$="-ask"]:not([data-testid^="need-"])').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid'))), menu: await t10.locator('[data-card="pipeline"] [data-testid="menu-pipeline"]').count(), pipe: await t10.locator('[data-card="pipeline"]').count() }))
     const pm = t10.getByTestId('menu-pipeline')
     await pm.scrollIntoViewIfNeeded(); await settle(t10, 200)
     /* the head's content edge (the head carries the card's side padding) */

@@ -10,9 +10,9 @@ import { ATTENTION_LABEL, WHOLE_LABEL, type AttentionScope, type WholeScope } fr
 import styles from './menus.module.css'
 
 /** (UX audit L3) The to-do group, in the morning's order — (parity P-20, Q-07) "To do" on both listings now. */
-const TO_DO: AttentionScope[] = ['overdue', 'unassigned', 'unseen', 'quiet']
+const TO_DO: AttentionScope[] = ['overdue', 'unassigned', 'unseen', 'quiet', 'untouched']   // (round 19 · LD-M1) Untouched for 90 days moved here from Filters
 /** (Leads on the move, L3 — P-05) A phone's group leads with "To call today" — the chip under the toolbar is the same scope. */
-const TO_DO_PHONE: AttentionScope[] = ['today', 'overdue', 'unassigned', 'unseen', 'quiet']
+const TO_DO_PHONE: AttentionScope[] = ['today', 'overdue', 'unassigned', 'unseen', 'quiet', 'untouched']
 
 /** The "All Leads (99)" pill menu — 1:1 from Dropdown Menu / Leads (780:93630, 200×433).
  *  (REG-728) On the house pieces: its rows are `DropdownItem` radios with the count as their meta (the current one in the Selected
@@ -25,8 +25,10 @@ const TO_DO_PHONE: AttentionScope[] = ['today', 'overdue', 'unassigned', 'unseen
  *  name for the group, "To do" (the Projects menu's; its item keeps "Needs attention"); the phone sheet names the dimension, "Lead status"
  *  ("Project status" there). The pill counts the rows the list shows (workspace.tsx). */
 export function StageFilterDropdown({
-  open, onClose, counts, value, onSelect, onManage, attention, whole, phone = false, review,
+  open, onClose, counts, value, onSelect, onManage, attention, whole, phone = false, review, boardNote,
 }: {
+  /** (round 19 · LD-35) the Kanban holds All leads whatever the studio opens on — its columns are the stages: the All row says so */
+  boardNote?: string
   /** (the calm Leads follow-ups 2026-11-21) the whole-list rows — (round 9 2026-11-24, P17) "All leads · n" first, the default of every view,
    *  then "Open leads · n" (it was the other way round while Open leads was the default); `value` is the one the list holds when no stage and no
    *  to-do scope is picked (the default when none was). Without it the menu opens on All leads alone, as before. */
@@ -62,12 +64,12 @@ export function StageFilterDropdown({
   /* (the calm Leads follow-ups) Open leads · All leads — checked while no stage and no to-do scope is picked, the one the list holds */
   const wholeItem = (key: WholeScope) => whole ? (
     <DropdownItem key={key} role="menuitemradio" checked={value === null && !attention?.value && whole.value === key} meta={String(key === 'open' ? whole.open : counts.all)}
-                  onSelect={() => { whole.onSelect(key); onClose() }}>
+                  onSelect={() => { whole.onSelect(key); onClose() }} help={key === 'all' ? boardNote : undefined}>
       {WHOLE_LABEL[key]}
     </DropdownItem>
   ) : null
   return (
-    <Dropdown open={open} onClose={onClose} align="left" width={attention ? MENU_WIDTH.wide : MENU_WIDTH.standard} sheetTitle="Lead status">
+    <Dropdown open={open} onClose={onClose} align="left" width={attention ? MENU_WIDTH.wide : MENU_WIDTH.standard} sheetTitle="Show">
       {whole ? (listsOpenOnOf() === 'open' ? <>{wholeItem('open')}{wholeItem('all')}</> : <>{wholeItem('all')}{wholeItem('open')}</>) : item('All leads', counts.all, null)}   {/* (round 9, P17) the default first: the way back (REG-5658) — (the standard page 2026-11-25) Open leads first on a studio whose listings open on them */}
       {scopeItem('mine')}
       {attention ? (

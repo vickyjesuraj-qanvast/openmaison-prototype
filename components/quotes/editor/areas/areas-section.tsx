@@ -39,6 +39,7 @@ import { leadFileAsFile, readPlanFile } from './read-plan-file'
 import { ReviewRooms, type ReviewRow, type ReviewState } from './review-rooms'
 import styles from './areas.module.css'
 import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
+import { useScrollEdges } from '@/components/om/scroll-edges'   // (round 19, F-1) the one edges hook
 
 /**
  * (UAT round 2026-11-01, wave B — item 2: "The home's areas, kept on the lead"; Urban Home's rows 500 · 588 · 572 · 577 · 644 and Q-N6) The quote
@@ -669,17 +670,7 @@ function AreasTable({ home, marks, propertyType, measures, cols, unit, levelFor,
   }
   const totalOf = (m: Measure) => { const v = rooms.map((r) => valueOf(r, m.key, home.shape)).filter((x): x is number => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) : null }
   /* (Dane, 2026-11-06) the frozen edges: the ⋮ at the right while columns run past it, Room / Area at the left once scrolled (the Tasks table's rule) */
-  useEffect(() => {
-    const el = scroller.current
-    if (!el) return
-    const mark = () => { el.toggleAttribute('data-overflow', el.scrollWidth > el.clientWidth + 1); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1); el.toggleAttribute('data-scrolled', el.scrollLeft > 0) }
-    mark()
-    const ro = new ResizeObserver(mark)
-    ro.observe(el)
-    if (root.current) ro.observe(root.current)
-    el.addEventListener('scroll', mark, { passive: true })
-    return () => { ro.disconnect(); el.removeEventListener('scroll', mark) }
-  }, [])
+  useScrollEdges(scroller, { axis: 'x' })   // (round 19, F-1) the one hook: `data-overflows-x` · `data-at-end-x` · `data-at-start-x` on the frame, which areas.module.css reads
 
   /* ── the corner square: press, drag down (or up) over the rooms, let go — the column's value lands in each (one write, one Undo) ── */
   const [fill, setFill] = useState<{ key: string; from: number; to: number } | null>(null)

@@ -5,7 +5,8 @@
   padding: 56px var(--om-spacing-6); border: var(--om-border-1) dashed var(--om-color-on-surface-border); border-radius: var(--om-radius-2);
   background: var(--om-color-surface-bg); cursor: pointer; transition: background-color var(--motion-hover), border-color var(--motion-hover);
 }
-.drop:hover, .drop[data-drag] { background: var(--om-color-hover-04p); border-color: var(--om-color-primary-default); }
+.drop[data-drag] { background: var(--om-color-hover-04p); border-color: var(--om-color-primary-default); }
+@media (hover: hover) { .drop:hover { background: var(--om-color-hover-04p); border-color: var(--om-color-primary-default); } }
 .drop:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .dropGlyph { color: var(--om-color-primary-default); }
 .dropTitle { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }

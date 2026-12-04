@@ -24,7 +24,7 @@ import { useQuoteDownloads } from '@/components/quotes/list/use-quote-downloads'
 import type { QuoteApproval } from '@/lib/settings/types'
 import type { LeadQuotesData } from '@/lib/leads/quotes'
 import { createQuoteFromDraft } from '@/app/quotes/draft-actions'
-import { archiveQuote, archiveQuotes, listArchivedQuotes, unarchiveQuotes, createQuote, createQuoteFromUpload, deleteQuotes, deleteQuotesForever, emptyQuoteTrash, listDeletedQuotes, restoreQuotes, setDefaultTemplate, setQuoteDue } from '@/app/leads/quotes-actions'
+import { createVariationFromQuote, archiveQuote, archiveQuotes, listArchivedQuotes, unarchiveQuotes, createQuote, createQuoteFromUpload, deleteQuotes, deleteQuotesForever, emptyQuoteTrash, listDeletedQuotes, restoreQuotes, setDefaultTemplate, setQuoteDue } from '@/app/leads/quotes-actions'
 import { archivedLine, archivesInstead, canDeleteQuote, deletedLine } from '@/lib/quotes/policy'
 import { templateDefaultBlock } from '@/lib/company/template-rules'
 import { ArchivedQuotesSheet } from './archived-quotes-sheet'
@@ -139,7 +139,10 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
   /* (sweep S1) a soft delete answers with Undo (REG-502), and a failure names what failed */
   const removeQuotes = (ids: string[]) => { void run(ids.length > 1 ? 'delete the quotes' : 'delete the quote', async () => { const r = await deleteQuotes(ids); if (!('deleted' in r)) throw new Error(r.error); snackbar(r.deleted ? { message: deletedLine(r), actionLabel: 'Undo', onAction: () => { void restoreQuotes(ids).then(() => refresh(), () => snackbar({ message: 'Couldn’t restore — please try again' })) } } : { message: deletedLine(r) }) }) }
   const rowMenu = (quote: Quote, action: QuoteRowAction) => {
-    if (action === 'pdf') {
+    if (action === 'variation') {
+      /* (Round 19, ASK-E — REG-8070, Dyel's ask) a Draft variation order on this signed quote, opened at once — no project needed */
+      void run('start the variation order', async () => { const r = await createVariationFromQuote(quote.id); if ('error' in r) return r; router.push(withFrom(`/quotes/${r.id}`, here)) })
+    } else if (action === 'pdf') {
       downloads.pdf(quote)   /* (UAT round 2026-11-01, row 612) the paper without opening the quote — the tab stays where it is */
     } else if (action === 'excel') {
       downloads.excel(quote)   /* (row 612) the Items sheet, the editor's Export */
@@ -209,6 +212,7 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
           onDue={openDue} openDueId={dueFor?.quoteId ?? null}   /* (the calm Quotes list 2026-11-21) the follow-up add stays while its picker is open */
           onView={openQuote}
           onRowMenu={rowMenu}
+          variations={data.variations} onOpenVariation={(id) => router.push(withFrom(`/quotes/${id}`, here))} startsVo={data.startsVo} voClient={leadName}   /* (Round 19, ASK-E) */
         />
       )}
       <DetailBulkBar

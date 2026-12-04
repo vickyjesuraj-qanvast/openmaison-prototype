@@ -204,7 +204,7 @@ const inputLater = () => { const d = new Date(Date.now() + 3 * 86_400_000); retu
       ok(/\d{1,2} \w{3} \d{4}/.test(when), 'When opens at now', when)
       await wizard().getByRole('textbox').first().fill('Measured the kitchen and both bathrooms')
       await shot(p, '04-move-window-step')
-      await wizard().getByRole('button', { name: 'Save', exact: true }).click()
+      await wizard().getByTestId('move-primary').click()   // (r19 2026-12-03, a deliberate change — REG-8137: the desk's primary names the move, "Save & move")
       await until(() => snack(p), (t) => t.includes('Moved to'))
       ok((await snack(p)).includes(`Moved to ${SITE}`), 'Save moves it — no suggested tasks')
       ok(stageOf(FARAH) === SITE, 'the lead is in Site measured')
@@ -272,10 +272,7 @@ const inputLater = () => { const d = new Date(Date.now() + 3 * 86_400_000); retu
       ok(await logs.count() === 2, 'the placeholder Log 1 and the new Log 2', String(await logs.count()))
       const log2 = logs.nth(1)
       await log2.getByRole('radio', { name: 'Call', exact: true }).click()
-      await log2.locator('button[aria-haspopup="dialog"]').first().click(); await p.waitForTimeout(300)
-      const today = new Date(); const dayLabel = `${today.getDate()} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][today.getMonth()]} ${today.getFullYear()}`
-      await p.locator('#om-date-picker').getByRole('button', { name: dayLabel, exact: true }).click()
-      await p.locator('#om-date-picker').getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(300)
+      /* (r19 2026-12-03, a deliberate change — REG-8137: a log opens at now at every width) When is filled; no day to pick */
       await log2.getByRole('radiogroup', { name: 'How it went', exact: true }).getByRole('radio', { name: 'Connected', exact: true }).click(); await p.waitForTimeout(300)
       await wizard().getByRole('button', { name: 'Save changes', exact: true }).click()
       await until(() => snack(p), (t) => t.includes('details updated'))

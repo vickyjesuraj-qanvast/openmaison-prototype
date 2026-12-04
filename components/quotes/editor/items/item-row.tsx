@@ -663,7 +663,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
         <span ref={kebabRef} className={styles.kebab} data-open={menu === 'row' || undefined}>
           <Tooltip label="More options" disabled={menu === 'row'}>
             <span className={styles.float}>
-              <IconButton icon="more_vert" label={`More options for ${item.name}`} variant="primary" aria-haspopup="menu" aria-expanded={menu === 'row'} onClick={() => toggle('row')} />
+              <IconButton icon="more_vert" label={`More options for ${item.name}`} variant="bare" aria-haspopup="menu" aria-expanded={menu === 'row'} onClick={() => toggle('row')} />
             </span>
           </Tooltip>
         </span>

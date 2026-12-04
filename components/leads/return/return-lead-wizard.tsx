@@ -1,21 +1,16 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
 import { Button, Checkbox, Link, TextArea } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
-import { useOverflow } from '@/components/om/use-overflow'
 import { Tooltip } from '@/components/om/tooltip'
-import { SurfaceFoot, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
+import { Dialog } from '@/components/om/dialog'
 import { TextField } from '@/components/om/text-field'
 import { DateTimeField } from '@/components/om/date-field'
 import { useSnackbar } from '@/components/om/snackbar'
-import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { Dropdown, DropdownItem } from '@/components/leads/dropdown'
 import { AttachFilesModal } from '@/components/leads/tasks/attach-files-modal'
-import { duration, ease, modalPanel, overlayFade } from '@/lib/motion'
 import { MSG, type FieldErrors } from '@/lib/forms'
 import { displayDateNear, parseInputDateTime } from '@/lib/format'
 import type { AppealDraft, ReturnInput } from '@/app/leads/return-actions'
@@ -68,13 +63,6 @@ const COMMENTS_MAX = 500
 type Step = 'late' | 'reason' | 'terms'
 type Field = 'reason' | 'outreach' | 'attempts' | 'subReasons' | 'wrongField' | 'comments'
 const STEP_INDEX: Record<Step, number> = { late: -1, reason: 0, terms: 1 }
-/** Step change: the body slides ±16px in the direction of travel (REG-25; the Move stage wizard's timings — modal in, 0.15 standard out). */
-const stepSlide = {
-  initial: (dir: number) => ({ opacity: 0, x: dir * 16 }),
-  animate: { opacity: 1, x: 0, transition: { duration: duration.modal, ease: ease.decelerate } },
-  exit: (dir: number) => ({ opacity: 0, x: dir * -16, transition: { duration: 0.15, ease: ease.standard } }),
-}
-
 /** The tile's kind glyph: "picture_as_pdf" for a PDF, "image" otherwise — attachments-column.tsx kindIcon. */
 const kindIcon = (f: LeadFile) => (f.kind === 'pdf' || f.mime === 'application/pdf' ? 'picture_as_pdf' : 'image')
 
@@ -96,7 +84,6 @@ export function ReturnLeadWizard({
   /** Step 2 › Confirm: awaited, then the wizard closes itself. */
   onConfirm: (input: ReturnInput) => Promise<void>
 }) {
-  useScrollLock(open)   // the page never scrolls behind this surface
   const snackbar = useSnackbar()
   const [step, setStep] = useState<Step>('reason')
   const [dir, setDir] = useState(1)   // +1 forward (Next), −1 back — drives the step slide
@@ -127,16 +114,6 @@ export function ReturnLeadWizard({
   /** (gaps build E, item 1) The picked file itself, by its tile's local id — Confirm uploads it with its bytes (upload-picture.ts `uploadPicked`). */
   const lastFile = useRef<File | null>(null)
   const pickedFiles = useRef(new Map<string, File>())
-  /* (REG-287) `aria-modal` promises the page behind is inert, so the panel owes the WAI-ARIA dialog contract:
-     focus moves in on open, Tab stays inside it, and focus returns to the opener on close. Esc rides the shared
-     layer policy — the reason select's menu, the date-time picker, a tile's Dropdown and the stacked Attach files
-     modal each sit above this panel and own Esc first (components/om/surface.ts), which is exactly what the
-     hand-rolled `!e.defaultPrevented` window listener this replaces was after. */
-  const panelRef = useRef<HTMLDivElement>(null)
-  useEscapeLayer(open, panelRef, onClose)
-  useDialogFocus(open, panelRef)
-  const [scrollRef, bodyScrolls] = useOverflow()   // the footer's shadow follows the body's scroll (REG-322)
-
   // Render-phase adjust: every opening starts fresh on step 1.
   if (open !== wasOpen) {
     setWasOpen(open)
@@ -230,32 +207,42 @@ export function ReturnLeadWizard({
 
   return (
     <>
-      <AnimatePresence>
-        {open ? (
-          <motion.div className={styles.overlay} variants={overlayFade} initial="initial" animate="animate" exit="exit"
-                      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-            {/* (REG-287) tabIndex={-1} so the panel can hold focus; the house panel (surfaceClasses.panel) carries the
-                `outline: none` every panel that takes focus on open wears. The ring belongs to the panel's own controls. */}
-            <motion.div ref={panelRef} className={`${surfaceClasses.panel} ${styles.panel}`} variants={modalPanel}
-                        role="dialog" aria-modal aria-label={appeal ? 'Appeal the return' : 'Return to Qanvast'} tabIndex={-1}
-                        data-testid="return-wizard" data-step={step}>
-              {/* (REG-725) the house head and foot. Heading 84: "Return Lead" 20/Bold · "<name> · Received on <date>" 12 secondary ·
-                  info 24 (coming soon) · close 24 */}
-              <SurfaceHead title={appeal ? 'Appeal the return' : 'Return to Qanvast'} subtitle={appeal ? `${lead.name} · Rejected${appeal.repliedAt ? ` on ${displayDateNear(appeal.repliedAt, now)}` : ''}` : `${lead.name} · Received on ${displayDateNear(lead.createdAt, now)}`} className={styles.head} onClose={onClose}
-                           actions={
-                             /* (pending modules S05) the control opens Qanvast's return policy — (the restore 2026-10-31, R-88) on every step's head again,
-                                the late and reason steps too (the calm build had left it off where their text links the policy) */
-                             <Tooltip label="Qanvast’s return policy">
-                               <IconButton icon="info" label="Qanvast’s return policy" size={24} variant="bare" iconSize={24} className={styles.info} onClick={() => setPolicyOpen(true)} />
-                             </Tooltip>
-                           } />
-
-              <div className={styles.steps}>
-              <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+      {/* (round 19, F-6) The house Dialog, 800 wide: the head's two lines and its policy control, the step slide (`steps`), the phone's bottom sheet — held sideways too (K-9) —
+          and the foot with the step's own buttons. */}
+      <Dialog open={open} onClose={onClose} size="modal" capped width={800} tight sheetSideways testId="return-wizard" panelData={{ 'data-step': step }}
+              title={appeal ? 'Appeal the return' : 'Return to Qanvast'}
+              subtitle={appeal ? `${lead.name} · Rejected${appeal.repliedAt ? ` on ${displayDateNear(appeal.repliedAt, now)}` : ''}` : `${lead.name} · Received on ${displayDateNear(lead.createdAt, now)}`}
+              headClassName={styles.head} steps={{ key: step, dir: dir > 0 ? 1 : -1 }}
+              actions={
+                /* (pending modules S05) the control opens Qanvast's return policy — (the restore 2026-10-31, R-88) on every step's head again,
+                   the late and reason steps too (the calm build had left it off where their text links the policy) */
+                <Tooltip label="Qanvast’s return policy">
+                  <IconButton icon="info" label="Qanvast’s return policy" size={24} variant="bare" iconSize={24} className={styles.info} onClick={() => setPolicyOpen(true)} />
+                </Tooltip>
+              }
+              footer={
+                /* Footer 68: Cancel · Submit (reads Next once a reason is chosen) — step 2: Back · Confirm. */
+                step === 'late' ? (
+                  <>
+                    <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
+                    <Button className={styles.wide} onPress={() => goTo('reason')} data-testid="return-late-continue">Return it anyway</Button>
+                  </>
+                ) : step === 'reason' ? (
+                  <>
+                    <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
+                    <Button className={styles.wide} onPress={next}>{reason ? 'Next' : 'Submit'}</Button>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="secondary" appearance="outlined" onPress={() => goTo('reason')} isDisabled={busy}>Back</Button>
+                    <Button className={styles.wide} onPress={() => { void confirm() }} isDisabled={busy}>{appeal ? 'Send appeal' : 'Confirm'}</Button>
+                  </>
+                )
+              }>
               {step === 'late' ? (
                 /* (Leads on the move, L3 — A-29) Past the window the form waits: what a late return is, in one place, before anything is typed —
                    Qanvast's rules stay display-only (REG-609); Continue runs the return as before. *(invented copy)* */
-                <motion.div key="late" ref={scrollRef} className={styles.body} custom={dir} variants={stepSlide} initial="initial" animate="animate" exit="exit">
+                <>
                   <div className={styles.late} data-testid="return-late" data-state={win.state}>
                     <Icon name="info" size={24} className={styles.rulesIcon} />
                     <span className={styles.lateTitle}>{win.state === 'capped' ? `This lead has been returned ${win.used} times` : `The ${RETURN_RULES.windowDays} days to return this lead are over`}</span>
@@ -266,9 +253,9 @@ export function ReturnLeadWizard({
                     </p>
                     <Link variant="primary" onPress={() => setPolicyOpen(true)}>Qanvast’s return policy</Link>
                   </div>
-                </motion.div>
+                </>
               ) : step === 'reason' ? (
-                <motion.div key="reason" ref={scrollRef} className={styles.body} custom={dir} variants={stepSlide} initial="initial" animate="animate" exit="exit">
+                <>
                   <div className={styles.columns}>
                     <div className={styles.form}>
                       {/* (REG-609, parity Q-44) Qanvast's return rules, display only: this lead's standing and its returns so far. */}
@@ -410,10 +397,10 @@ export function ReturnLeadWizard({
                       <Link variant="primary" className={styles.tipsLink} onPress={() => setAllTips((v) => !v)}>{allTips ? 'Show fewer' : 'View all'}</Link>
                     </aside>
                   </div>
-                </motion.div>
+                </>
               ) : (
                 /* Step 2 (207): the Terms card 752×380 — "Term of service" 20/Semi Bold + the sentence 14 centred */
-                <motion.div key="terms" ref={scrollRef} className={styles.body} custom={dir} variants={stepSlide} initial="initial" animate="animate" exit="exit">
+                <>
                   <div className={styles.terms}>
                     <div className={styles.termsInner}>
                       <span className={styles.termsTitle}>Term of service</span>
@@ -421,35 +408,9 @@ export function ReturnLeadWizard({
                       {renderLine ? <p className={styles.termsNote} role="alert" data-testid="live-render-links">{renderLine}</p> : null}
                     </div>
                   </div>
-                </motion.div>
+                </>
               )}
-              </AnimatePresence>
-              </div>
-
-              {/* Footer 68: Cancel · Submit (reads Next once a reason is chosen) — step 2: Back · Confirm. (REG-725) the house foot:
-                  its shadow while the step's body scrolls. */}
-              <SurfaceFoot shadow={bodyScrolls} className={styles.footer}>
-                {step === 'late' ? (
-                  <>
-                    <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
-                    <Button className={styles.wide} onPress={() => goTo('reason')} data-testid="return-late-continue">Return it anyway</Button>
-                  </>
-                ) : step === 'reason' ? (
-                  <>
-                    <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
-                    <Button className={styles.wide} onPress={next}>{reason ? 'Next' : 'Submit'}</Button>
-                  </>
-                ) : (
-                  <>
-                    <Button variant="secondary" appearance="outlined" onPress={() => goTo('reason')} isDisabled={busy}>Back</Button>
-                    <Button className={styles.wide} onPress={() => { void confirm() }} isDisabled={busy}>{appeal ? 'Send appeal' : 'Confirm'}</Button>
-                  </>
-                )}
-              </SurfaceFoot>
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      </Dialog>
 
       {/* "Attach Files" → the tasks' Attach files modal (902:28220), stacked over the wizard; already attached tiles open pre-checked. */}
       <AttachFilesModal

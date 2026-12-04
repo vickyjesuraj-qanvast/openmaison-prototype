@@ -21,7 +21,8 @@
 .hNum[data-measure-start], .cNum[data-measure-start] { box-shadow: inset var(--om-border-1) 0 0 var(--om-color-surface-variant); }
 .cKebab { position: relative; justify-content: flex-end; }
 .kebab { display: inline-flex; opacity: .45; transition: opacity var(--motion-hover); }
-.row:hover .kebab, .kebab[data-open], .kebab:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) { opacity: 1; }   /* (the bug-hunt 2026-11-21 — r5-C's question 5) keyboard focus only: a ⋮ pressed with the mouse rests once the pointer goes (it was :focus-within) */
+.kebab[data-open], .kebab:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) { opacity: 1; }
+@media (hover: hover) { .row:hover .kebab { opacity: 1; } }   /* (the bug-hunt 2026-11-21 — r5-C's question 5) keyboard focus only: a ⋮ pressed with the mouse rests once the pointer goes (it was :focus-within) */
 .used { composes: link from '../../../om/text-link.module.css'; border: 0; background: none; padding: 0; font: var(--om-type-body-m); cursor: pointer; white-space: nowrap; }
 .foot { margin: calc(-1 * var(--om-spacing-2)) 0 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 
@@ -62,7 +63,7 @@
   transition: border-color var(--motion-hover);
 }
 .box::placeholder { color: var(--om-color-on-surface-secondary); opacity: 1; }
-.box:hover:not(:focus) { border-color: var(--om-color-on-surface-secondary); }
+@media (hover: hover) { .box:hover:not(:focus) { border-color: var(--om-color-on-surface-secondary); } }
 .box:focus { border-color: var(--om-color-primary-default); box-shadow: inset 0 0 0 1px var(--om-color-primary-default); }
 .word.word { font: inherit; }
 .fig.fig { text-align: right; font-variant-numeric: tabular-nums; }
@@ -133,7 +134,7 @@
 .pinEnd.pinEnd { position: sticky; right: 0; z-index: 2; background: var(--om-color-surface-default); box-shadow: inset var(--om-border-1) 0 0 var(--om-color-surface-variant); }
 .head .pinEnd.pinEnd { z-index: 3; }
 .totals .pinEnd.pinEnd { background: var(--om-color-surface-variant); }
-.frame[data-overflow]:not([data-at-end]) .pinEnd.pinEnd { box-shadow: inset var(--om-border-1) 0 0 var(--om-color-surface-variant), var(--om-shadow-frozen-column-mirrored); }
+.frame[data-overflows-x]:not([data-at-end-x]) .pinEnd.pinEnd { box-shadow: inset var(--om-border-1) 0 0 var(--om-color-surface-variant), var(--om-shadow-frozen-column-mirrored); }
 .cKebab.pinEnd.pinEnd { justify-content: center; padding-left: 0; padding-right: 0; }   /* the 36 button's hover plate sits inside the 56 column, clear of its rule */
 .chev { display: inline-flex; transition: transform var(--motion-toggle); }   /* Create ▾'s chevron, the Items card's */
 .chev[data-open] { transform: rotate(180deg); }
@@ -152,7 +153,7 @@
 .pinName.pinName { position: sticky; left: 64px; z-index: 2; background: var(--om-color-surface-default); box-shadow: inset calc(-1 * var(--om-border-1)) 0 0 var(--om-color-surface-variant); clip-path: inset(0 -6px 0 0); }
 .head .pinSel.pinSel, .head .pinName.pinName { z-index: 3; }
 .head .pinSel.pinSel { justify-content: flex-end; padding-right: var(--om-spacing-1); }   /* the head's box over the rows' boxes, after the handle */
-.frame[data-scrolled] .pinName.pinName { box-shadow: inset calc(-1 * var(--om-border-1)) 0 0 var(--om-color-surface-variant), var(--om-shadow-frozen-column); }
+.frame[data-scroll-edges]:where(:not([data-at-start-x])) .pinName.pinName { box-shadow: inset calc(-1 * var(--om-border-1)) 0 0 var(--om-color-surface-variant), var(--om-shadow-frozen-column); }
 .totals .pinSel.pinSel, .totals .pinName.pinName { background: var(--om-color-surface-variant); }
 .row[data-selected] { background: var(--om-color-primary-variant); }
 .row[data-selected] .pinSel.pinSel, .row[data-selected] .pinName.pinName, .row[data-selected] .pinEnd.pinEnd { background: var(--om-color-primary-variant); }
@@ -190,12 +191,12 @@
 .hNum.hNum[data-measure-start], .cNum.cNum[data-measure-start] { box-shadow: none; }
 .pinSel.pinSel { padding-left: var(--om-spacing-3); padding-right: 0; border-right: 0; }
 .pinName.pinName { border-right: 0; box-shadow: inset -4px 0 0 var(--om-color-surface-variant); }   /* the Items table's ITEM: its 4px divider */
-.frame[data-scrolled] .pinName.pinName { box-shadow: inset -4px 0 0 var(--om-color-surface-variant), var(--om-shadow-frozen-column); }
+.frame[data-scroll-edges]:where(:not([data-at-start-x])) .pinName.pinName { box-shadow: inset -4px 0 0 var(--om-color-surface-variant), var(--om-shadow-frozen-column); }
 .pinEnd.pinEnd { border-right: 0; }
 .colAdd.colAdd { border-right: 0; }
 /* the boxes: text at rest, the DS 36 box on hover and while the row is typed in (text never moves: the box steps 8 into the cell's 16) */
 .box.box { height: 36px; padding: 0 var(--om-spacing-2); margin: 0 calc(-1 * var(--om-spacing-2)); width: calc(100% + 2 * var(--om-spacing-2)); border-color: transparent; background: transparent; }
-.box.box:hover:not(:focus) { border-color: var(--om-color-on-surface-border); background: var(--om-color-surface-default); }
+@media (hover: hover) { .box.box:hover:not(:focus) { border-color: var(--om-color-on-surface-border); background: var(--om-color-surface-default); } }
 .row:focus-within .box.box:not(:focus) { border-color: var(--om-color-on-surface-border); background: var(--om-color-surface-default); }
 .box.box:focus { border-color: var(--om-color-primary-default); box-shadow: inset 0 0 0 1px var(--om-color-primary-default); background: var(--om-color-surface-default); }
 .box.box[data-worked]:not(:focus):not(:hover) { border-color: transparent; background: transparent; }
@@ -257,7 +258,8 @@
 /* ── (Dane, 2026-11-06) the working behind Floor area / Wall area: an ⓘ at the cell's start (shown on the row under the pointer, the row
    being typed in, or while open), its panel's lines, and the same lines under the phone's Floor / Wall fields ── */
 .workTip { position: absolute; left: var(--om-spacing-2); top: 50%; transform: translateY(-50%); display: inline-flex; opacity: 0; transition: opacity var(--motion-hover); }
-.row:hover .workTip, .row:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .workTip, .workTip[data-open] { opacity: 1; }   /* (the bug-hunt 2026-11-21) the row being typed in (a box always says :focus-visible) or reached by a key — not after a mouse press on the ⓘ */
+.row:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .workTip, .workTip[data-open] { opacity: 1; }
+@media (hover: hover) { .row:hover .workTip { opacity: 1; } }   /* (the bug-hunt 2026-11-21) the row being typed in (a box always says :focus-visible) or reached by a key — not after a mouse press on the ⓘ */
 @media (hover: none) { .workTip { opacity: 1; } }
 .working { display: flex; flex-direction: column; gap: var(--om-spacing-1); padding: var(--om-spacing-3) var(--om-spacing-4); font: var(--om-type-body-s); color: var(--om-color-on-surface-default); }
 .workTitle { font: var(--om-type-subheading-s); padding-bottom: var(--om-spacing-1); }

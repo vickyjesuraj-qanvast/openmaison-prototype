@@ -1,8 +1,7 @@
 import 'server-only'
 import type { Viewer } from '@/lib/leads/assign-policy'
-import { displayDate, dayWords, phoneDisplay, daysFromToday, possessive } from '@/lib/format'
+import { displayDate, moneyCard, dayWords, phoneDisplay, daysFromToday, possessive } from '@/lib/format'
 import { dayLabel, dayOf } from './schedule-model'
-import { money2 } from '@/lib/quotes/math'
 import { ago as agoFull } from '@/lib/templates/ago'
 import { displayDateNear } from '@/lib/format'
 /** (the consistency round 2026-11-25, R1) "3 days ago" within the week, then the day without this year's year */
@@ -83,7 +82,7 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
   /* ── approvals (Q-03: first) ── */
   if (v.approves && !locked) {
     for (const i of m.invoices.filter((x) => x.state === 'awaiting' && x.amountMinor > 0)) {
-      push({ key: `money:approve:${i.id}`, kind: 'money-approve', group: 'ok', tab: 'money', tone: 'approve', ref: i.id, amountMinor: i.amountMinor,
+      push({ key: `money:approve:${i.id}`, kind: 'money-approve', group: 'ok', tab: 'money', tone: 'approve', ref: i.id, amountMinor: i.amountMinor, since: i.submittedAt ?? undefined,
         title: `The ${i.stageName} invoice`, meta: `${nameOf(i.submittedBy)} submitted it ${ago(i.submittedAt, now)} — waiting for your approval`,
         action: { label: 'Approve and send', href: href(i.id, 'approve') }, secondary: { label: 'Send back', href: href(i.id, 'sendback') }, inline: 'approve-invoice' })
     }
@@ -93,19 +92,19 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
   const vendorName = (id: string | null) => (id ? costs?.vendors.find((x) => x.id === id)?.name ?? 'The vendor' : 'The vendor')
   if (cs && cv) {
     if (cv.approvesPo) for (const p of cs.pos.filter((x) => x.state === 'awaiting')) {
-      push({ key: `money:po-approve:${p.id}`, kind: 'cost-po-approve', group: 'ok', tab: 'money', tone: 'approve', ref: p.id, amountMinor: p.totalMinor,
+      push({ key: `money:po-approve:${p.id}`, kind: 'cost-po-approve', group: 'ok', tab: 'money', tone: 'approve', ref: p.id, amountMinor: p.totalMinor, since: (p.submittedAt ?? p.createdAt) ?? undefined,
         title: `${vendorName(p.vendorId)} · ${p.number}`, meta: `${nameOf(p.submittedBy)} submitted it ${ago(p.submittedAt ?? p.createdAt, now)}${p.againstQuote ? ` · margin left on this work: ${p.againstQuote.pct}%` : ''}`,
         action: { label: 'Approve and send', href: href(p.id, 'approve') }, secondary: { label: 'Send back', href: href(p.id, 'sendback') }, inline: 'approve-po' })   // (R2-A) the tab's own row's second button
     }
     if (cv.approvesExpense) for (const e of cs.expenses.filter((x) => x.state === 'pending')) {
-      push({ key: `money:expense-approve:${e.id}`, kind: 'cost-expense-approve', group: 'ok', tab: 'money', tone: 'approve', ref: e.id, amountMinor: e.amountMinor,
+      push({ key: `money:expense-approve:${e.id}`, kind: 'cost-expense-approve', group: 'ok', tab: 'money', tone: 'approve', ref: e.id, amountMinor: e.amountMinor, since: e.createdAt ?? undefined,
         title: `${e.paidBy === 'member' ? `${possessive(firstName(nameOf(e.claimantId)))} expense` : 'Expense'}: ${e.description}`, meta: `${e.category} · ${day(e.spentOn)} · logged by ${nameOf(e.createdBy)}`,
         action: { label: 'Approve', href: href(e.id, 'approve') }, secondary: { label: 'Send back', href: href(e.id, 'sendback') }, inline: 'approve-expense' })   // (R2-A) the tab's own row's second button
     }
     /* (S44R — UAT row 361, call C8, as recommended; REVERSES F1-Q10) a bill over the limit with no PO, or more than its PO by over the tolerance,
        waits for an Owner's or an Admin's OK before anyone pays it — approved in the row */
     if (cv.approvesPo) for (const b of cs.bills.filter((x) => x.waits)) {
-      push({ key: `money:bill-approve:${b.id}`, kind: 'cost-bill-approve', group: 'ok', tab: 'money', tone: 'approve', ref: b.id, amountMinor: b.totalMinor,
+      push({ key: `money:bill-approve:${b.id}`, kind: 'cost-bill-approve', group: 'ok', tab: 'money', tone: 'approve', ref: b.id, amountMinor: b.totalMinor, since: b.createdAt ?? undefined,
         title: `${vendorName(b.vendorId)} · Bill ${b.reference}`, meta: `${b.approvalWhy === 'differs' ? `More than ${cs.pos.find((p) => p.id === b.poId)?.number ?? 'its PO'}` : 'Over the approval limit, on no PO'} · recorded by ${nameOf(b.createdBy)} ${ago(b.createdAt, now)} — waiting for your approval before it is paid${b.check?.state === 'asked' ? ` · ${nameOf(b.check.of)} checks it first` : ''}`,   // (UAT round 4, row 561) the order
         action: { label: 'Approve', href: href(b.id, 'approve') }, inline: 'approve-bill' })
     }
@@ -167,7 +166,7 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
     const tel = telHref(client.phone)
     push({ key: `money:overdue:${i.id}`, kind: 'money-overdue', group: 'money', tab: 'money', tone: 'neutral', ref: i.id, amountMinor: i.overdueMinor,
       title: `${label(i)} · ${i.stageName}`,
-      meta: `${late <= 1 ? 'A day' : dayWords(late)} overdue · due ${dueDay(i.dueAt)}${chased ? ` · ${chased.charAt(0).toLowerCase()}${chased.slice(1)}` : ''} — call ${client.firstName}${tel ? ` on ${phoneDisplay(client.phone)}` : ''}${m.toCreditMinor ? ` · ${money2(m.toCreditMinor)} to credit against it` : ''}`,   // (invented copy)
+      meta: `${late <= 1 ? 'A day' : dayWords(late)} overdue · due ${dueDay(i.dueAt)}${chased ? ` · ${chased.charAt(0).toLowerCase()}${chased.slice(1)}` : ''} — call ${client.firstName}${tel ? ` on ${phoneDisplay(client.phone)}` : ''}${m.toCreditMinor ? ` · ${moneyCard(m.toCreditMinor)} to credit against it` : ''}`,   // (invented copy)
       action: { label: 'Record a payment', href: href(i.id, 'record') },
       secondary: tel ? { label: `Call ${client.firstName}`, href: tel } : { label: 'Remind on WhatsApp', href: href(i.id, 'remind') } })
   }
@@ -177,7 +176,7 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
     const inv = m.invoices.find((i) => i.id === p.invoiceId)
     push({ key: `money:confirm:${p.id}`, kind: 'money-confirm', group: 'money', tab: 'money', tone: 'neutral', ref: p.id, amountMinor: p.amountMinor,
       title: `${p.source === 'client' ? client.firstName : p.by} says they paid ${p.invoiceNumber ?? `the ${p.stageName} invoice`}`,
-      meta: `${p.stageName} · paid ${day(p.paidOn)}${p.reference ? ` · reference ${p.reference}` : ''}${p.trusted ? ' · it counts already — check it arrived' : ''}`,
+      meta: `${p.stageName} · paid ${day(p.paidOn)}${p.reference && p.reference !== p.invoiceNumber ? ` · reference ${p.reference}` : ''}${p.trusted ? ' · it counts already — check it arrived' : ''}`,
       action: { label: 'Confirm', href: href(p.id, 'confirm') },
       ...(p.proof ? { secondary: { label: 'See the bank’s confirmation', href: href(p.id, 'confirm') } } : inv ? { secondary: { label: 'Open the invoice', href: href(inv.id) } } : {}) })
   }
@@ -185,7 +184,7 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
     const late = daysOverdue(i.dueAt, now)
     const chased = remindedWords(i.remindedCount, i.lastRemindedAt)
     push({ key: `money:overdue:${i.id}`, kind: 'money-overdue', group: 'money', tab: 'money', tone: 'neutral', ref: i.id, amountMinor: i.overdueMinor,
-      title: `${label(i)} · ${i.stageName}`, meta: `${late <= 1 ? 'A day' : dayWords(late)} overdue · due ${dueDay(i.dueAt)}${chased ? ` · ${chased.charAt(0).toLowerCase()}${chased.slice(1)}` : ''}${m.toCreditMinor ? ` · ${money2(m.toCreditMinor)} to credit against it` : ''}`,
+      title: `${label(i)} · ${i.stageName}`, meta: `${late <= 1 ? 'A day' : dayWords(late)} overdue · due ${dueDay(i.dueAt)}${chased ? ` · ${chased.charAt(0).toLowerCase()}${chased.slice(1)}` : ''}${m.toCreditMinor ? ` · ${moneyCard(m.toCreditMinor)} to credit against it` : ''}`,
       action: { label: 'Record a payment', href: href(i.id, 'record') }, secondary: { label: 'Remind on WhatsApp', href: href(i.id, 'remind') } })
   }
   /* (simplify round 3, the owner's "you decide" 2026-10-10) Due today and nobody will remind the client by themselves — the due-day message is
@@ -217,8 +216,9 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
     const ready = m.stages.map((s) => s.invoice).filter((i): i is InvoiceView => !!i && i.state === 'ready' && i.amountMinor > 0)
     ready.forEach((i, k) => {
       const days = readyDays(i.readySince, now)
-      const why = i.milestone ? `${i.milestone.title} is ${i.milestone.due === 'start' ? 'under way' : 'done'}` : 'Due on signing'
-      push({ key: `money:ready:${i.id}`, kind: 'money-ready', group: 'money', tab: 'money', tone: 'neutral', ref: i.id, amountMinor: i.amountMinor,
+      /* (Round 19, PRJ-03) the trigger in the past tense — a milestone's own state today is the Schedule's to say, never "is under way" for one that is done */
+      const why = i.milestone ? `${i.milestone.title} ${i.milestone.due === 'start' ? 'began' : 'finished'} ${dueDay(i.milestone.due === 'start' ? i.milestone.start : (i.milestone.doneAt ?? i.milestone.end))}` : 'Due on signing'
+      push({ key: `money:ready:${i.id}`, kind: 'money-ready', group: 'money', tab: 'money', tone: 'neutral', ref: i.id, amountMinor: i.amountMinor, since: i.readySince ?? undefined,
         title: `The ${i.stageName} invoice is ready to ${v.sendsAtOnce ? 'send' : 'submit'}`,
         meta: `${why}${days > 0 ? ` · ready ${dayWords(days)}` : ' · ready today'}${k === 0 && trail !== null ? ` · collection is trailing the work by ${trail}%` : ''}`,
         action: { label: v.sendsAtOnce ? 'Send' : 'Submit for approval', href: href(i.id, v.sendsAtOnce ? 'send' : null) } })
@@ -237,7 +237,7 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
     }
     if (m.outOfStep.length) {
       push({ key: `money:out-of-step:${projectId}`, kind: 'money-out-of-step', group: 'money', tab: 'money', tone: 'neutral', ref: `out-of-step:${projectId}`,
-        title: `The unsent invoices don’t add up to the ${money2(m.contractMinor)} contract`, meta: m.outOfStep.map((c) => `${c.stageName} ${money2(c.fromMinor)} → ${money2(c.toMinor)}`).join(' · '),
+        title: `The unsent invoices don’t add up to the ${moneyCard(m.contractMinor)} contract`, meta: m.outOfStep.map((c) => `${c.stageName} ${moneyCard(c.fromMinor)} → ${moneyCard(c.toMinor)}`).join(' · '),
         action: { label: 'Even them out', href: href() } })
     }
   }
@@ -255,7 +255,7 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
     if (m.toCreditMinor > 0 && creditable.length) {
       push({ key: `money:to-credit:${projectId}`, kind: 'money-to-credit', group: 'money', tab: 'money', tone: 'neutral', ref: `to-credit:${projectId}`, amountMinor: m.toCreditMinor,
         /* (round 15 2026-11-27, call 13 — his "as you recommend") the row's amount says the sum: its title no longer repeats it (R11) */
-        title: 'Billed above the contract', meta: `The invoices sent come to more than the ${money2(m.contractMinor)} contract — give it back with a credit note`,
+        title: 'Billed above the contract', meta: `The invoices sent come to more than the ${moneyCard(m.contractMinor)} contract — give it back with a credit note`,
         action: { label: 'Issue a credit note', href: href() } })
     }
     for (const c of books.credits.filter((x) => x.status !== 'void' && !x.refundMinor && x.kind !== 'overpayment')) {   // (pending modules S07) a held credit has its own row below

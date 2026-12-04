@@ -18,7 +18,8 @@ import { TASK_KINDS, stageLabel, type Stage } from '@/lib/leads/enums'
 import { isKnownStage, isRecordedStage, journeyOf, resumeOn } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 // (REG-287) The app's one phone rule and one strict d/m/yyyy parser — the CSV import used to carry private copies
 // of both, and the date copy accepted impossible dates (32/13/2026) the UI refuses.
-import { formatInputDateTime, parseInputDate, phoneDigits, titleCaseName, daysFromToday } from '@/lib/format'
+import { formatInputDateTime, parseInputDate, phoneDigits, daysFromToday } from '@/lib/format'
+import { leadNameOf } from '@/lib/leads/lead-name'   // (round 19 · LD-23) a name typed by hand is kept as typed
 import type { ContactLog, MeetingLog, WizardData } from '@/lib/leads/stage-data'
 import { bodyText } from '@/lib/leads/note-model'
 import { revalidateEveryLead, revalidateLead, revalidateLeadListings } from '@/lib/leads/queries'
@@ -107,7 +108,7 @@ export async function assignMembers(leadId: string, memberIds: string[]): Promis
     const [l] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, leadId)); const who = team.find((m) => m.id === viewer.id)?.name ?? 'A member'
     /* (fix-A, A-05) a lead whose work carries on as a project: the team change speaks of the project and opens it */
     const pr = (await liveProjectsOf([leadId])).get(leadId)
-    await notify('assigned', added, pr ? { title: `${pr.name} is now yours`, body: `${pr.number} · Assigned by ${who}`, href: `/projects/${pr.id}`, leadId } : { title: `${titleCaseName(l?.name ?? 'A lead')} is now yours`, body: `Assigned by ${who}`, href: `/leads/${leadId}`, leadId })
+    await notify('assigned', added, pr ? { title: `${pr.name} is now yours`, body: `${pr.number} · Assigned by ${who}`, href: `/projects/${pr.id}`, leadId } : { title: `${leadNameOf(l?.name ?? 'A lead')} is now yours`, body: `Assigned by ${who}`, href: `/leads/${leadId}`, leadId })
   }
   revalidateLead(leadId)
 }
@@ -143,7 +144,7 @@ export async function addLeadMembers(leadIds: string[], memberIds: string[]): Pr
     const allProjects = mine.every((f) => prs.has(f.leadId))
     const pr = one ? prs.get(one.id) : null
     await notify('assigned', [m], one
-      ? pr ? { title: `${pr.name} is now yours`, body: `${pr.number} · Assigned by ${who}`, href: `/projects/${pr.id}`, leadId: one.id } : { title: `${titleCaseName(one.name)} is now yours`, body: `Assigned by ${who}`, href: `/leads/${one.id}`, leadId: one.id }
+      ? pr ? { title: `${pr.name} is now yours`, body: `${pr.number} · Assigned by ${who}`, href: `/projects/${pr.id}`, leadId: one.id } : { title: `${leadNameOf(one.name)} is now yours`, body: `Assigned by ${who}`, href: `/leads/${one.id}`, leadId: one.id }
       : allProjects ? { title: `${mine.length} projects are now yours`, body: `Assigned from the listing by ${who}`, href: '/projects' }
       : { title: `${mine.length} leads are now yours`, body: `Assigned from the listing by ${who}`, href: '/leads' })
   }
@@ -348,7 +349,7 @@ export async function resolveMoveHandoff(leadId: string, pick: { quote?: string 
   return { quoteId: q[0]?.id ?? c[0]?.fromQuoteId ?? null, contractId: c[0]?.id ?? null, log, meeting }
 }
 
-const leadName = async (leadId: string): Promise<string> => { const [l] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, leadId)); return l ? titleCaseName(l.name) : 'A lead' }
+const leadName = async (leadId: string): Promise<string> => { const [l] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, leadId)); return l ? leadNameOf(l.name) : 'A lead' }
 
 /* (REG-608) The stage-changed event — one writer, lib/leads/stage-notify.ts (S44R: a signed agreement's move uses it too). */
 
@@ -404,7 +405,7 @@ async function leadsWithProjects(leadIds: string[]): Promise<{ n: number; projec
   if (!leadIds.length) return { n: 0, projectId: null, name: null }
   const { projects } = await import('@/lib/db/schema')
   const rows = await db.select({ id: projects.id, leadId: projects.leadId, name: leads.name }).from(projects).innerJoin(leads, eq(leads.id, projects.leadId)).where(and(inArray(projects.leadId, leadIds), isNull(projects.deletedAt)))
-  return { n: new Set(rows.map((r) => r.leadId)).size, projectId: rows.length === 1 ? rows[0]!.id : null, name: rows.length === 1 ? titleCaseName(rows[0]!.name) : null }
+  return { n: new Set(rows.map((r) => r.leadId)).size, projectId: rows.length === 1 ? rows[0]!.id : null, name: rows.length === 1 ? leadNameOf(rows[0]!.name) : null }
 }
 /** The refusal, with the project to open when it is one. (fix-E, E-08) Several leads picked: the one that holds it is named, and the line
     says nothing was deleted — the whole batch refuses (REG-1027). */
@@ -517,8 +518,8 @@ export async function createLead(input: LeadFormInput): Promise<string> {
     }))
   })
   /* (REG-604) Owners and Admins hear of every new lead; the members it was created with hear it is theirs. */
-  await notify('new_lead', await leadDeskIds(), { title: `New lead: ${titleCaseName(input.name)}`, body: `${input.source} · ${input.propertyType}`, href: `/leads/${id}`, leadId: id })
-  if (assignees.length) await notify('assigned', assignees, { title: `${titleCaseName(input.name)} is now yours`, body: 'Assigned when the lead was created', href: `/leads/${id}`, leadId: id })
+  await notify('new_lead', await leadDeskIds(), { title: `New lead: ${leadNameOf(input.name)}`, body: `${input.source} · ${input.propertyType}`, href: `/leads/${id}`, leadId: id })
+  if (assignees.length) await notify('assigned', assignees, { title: `${leadNameOf(input.name)} is now yours`, body: 'Assigned when the lead was created', href: `/leads/${id}`, leadId: id })
   revalidateLead(id)
   return id
 }
@@ -704,7 +705,7 @@ export async function importLeads(input: ImportPayloadInput): Promise<{
     const { record: rec, changes } = readImportRecord(typedRec, studioSources, batchSource, studioTypes)   // (row 655) the studio's property types
     if (changes.length) {
       rec.__typed = JSON.stringify(Object.fromEntries(changes.map((c) => [c.field, c.typed])))
-      for (const c of changes) allChanges.push({ ...c, row: rowIndex + 1, name: titleCaseName(name) })
+      for (const c of changes) allChanges.push({ ...c, row: rowIndex + 1, name: leadNameOf(name) })
     }
     const phone = phoneDigits(rec['Lead Phone Number'] ?? '')
     if (rec['Lead Phone Number'] !== undefined) rec['Lead Phone Number'] = phone
@@ -761,7 +762,7 @@ async function leadFromImport(data: Record<string, string>) {
   const startDate = readDate(data['Estimated Start Date'] ?? '').value
   const areaSize = readArea(data['Area Size'] ?? '').value
   return {
-    name: titleCaseName(data['Lead Name'] ?? ''),   // (REG-329) imported in any case, saved as "Farah Ahmad"
+    name: leadNameOf(data['Lead Name'] ?? ''),   // (REG-329) imported in any case, saved as "Farah Ahmad"
     phone: phoneDigits(data['Lead Phone Number'] ?? ''),
     email: (data['Lead Email'] ?? '').trim() || null,
     source: readSource(data['Lead Source'] ?? '', (await fetchLeadSources()).sources.map((s) => s.name)) ?? 'Others',   // (REG-599) the studio's list, retired names included so an old export still maps
@@ -825,7 +826,7 @@ export async function approveImportRows(rowIds: string[]): Promise<{ approved: n
     }
   })
   /* (REG-604) Every lead that just arrived through an import or the capture reaches the Owners and Admins. */
-  if (arrivals.length) { const runners = await leadDeskIds(); for (const a of arrivals.slice(0, 20)) await notify('new_lead', runners,   /* (S44O — C6) the lead desk hears it too */ { title: `New lead: ${titleCaseName(a.name)}`, body: a.source, href: `/leads/${a.id}`, leadId: a.id, actorId: null }) }
+  if (arrivals.length) { const runners = await leadDeskIds(); for (const a of arrivals.slice(0, 20)) await notify('new_lead', runners,   /* (S44O — C6) the lead desk hears it too */ { title: `New lead: ${leadNameOf(a.name)}`, body: a.source, href: `/leads/${a.id}`, leadId: a.id, actorId: null }) }
   revalidateLeadListings()   // (REG-286)
   return { approved, flagged, leadIds: arrivals.map((a) => a.id) }   /* (UX audit L5) the new leads, for the import's "Assign these n" */
 }
@@ -1018,7 +1019,7 @@ export async function parkLeads(input: { leadIds: string[]; toStage: ParkStage; 
   }
   for (const [leadId, whom] of one) {
     const m = moves.find((x) => x.leadId === leadId)!
-    await notify('stage_changed', whom, { title: `${titleCaseName(m.name)}: ${stageLabel(m.from)} → ${stageLabel(toStage)}`, body, href: `/leads/${leadId}`, leadId, actorId: me })
+    await notify('stage_changed', whom, { title: `${leadNameOf(m.name)}: ${stageLabel(m.from)} → ${stageLabel(toStage)}`, body, href: `/leads/${leadId}`, leadId, actorId: me })
   }
   const movedIds = new Set(moves.map((m) => m.leadId))
   const rows = await db.select({ id: notifications.id, leadId: notifications.leadId, href: notifications.href }).from(notifications)
@@ -1216,7 +1217,7 @@ export async function logLeadContact(input: LogSave): Promise<LogSaved | { error
   const moveTo = input.moveTo === 'Contacted' || input.moveTo === 'Met' ? input.moveTo : null
   if (moveTo) {
     const from = moveTo === 'Contacted' ? 'New' : 'Contacted'
-    if (lead.stage !== from) return { error: `${titleCaseName(lead.name)} is in ${stageLabel(lead.stage)} now — close this and log it again` }
+    if (lead.stage !== from) return { error: `${leadNameOf(lead.name)} is in ${stageLabel(lead.stage)} now — close this and log it again` }
     if (moveTo === 'Met' && kind !== 'meeting') return { error: 'A site visit moves the lead to Met' }
     if (moveTo === 'Contacted' && kind !== 'contact') return { error: 'Log how you contacted them first' }
     if (input.assignTo && moveTo === 'Contacted') {

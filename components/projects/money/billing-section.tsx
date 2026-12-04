@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button, Tag } from '@/components/ds'
 import { ShowPill } from '@/components/projects/overview/show-pill'   // (the consistency round 2026-11-25, R9)
+import { ApprovalMark } from '@/components/om/approval-mark'
 import { Tooltip } from '@/components/om/tooltip'
 import { MetaChip } from '@/components/om/meta-chip'
 import { CreditsTable } from '@/components/company/plan/credits-table'
@@ -69,8 +70,8 @@ const VO_DEFS: readonly TableColumnDef[] = [
 /* (Projects on the move 2026-11-02, P-18 — PM-27) a touch tablet's floors: the desk's were drawn for 1440, and at 768 the payment schedule ran
    768 wide in a 570 frame — Payment · Amount · Invoice · Paid (the schedule keeps all four), Invoice · Amount · Due · Status (the Invoices view),
    and the variation orders' three, each with the row's verb and ⋮ frozen at the right (finance.module.css `.endFrozen`) */
-const BILL_TABLET = { stage: 'minmax(156px, 170fr)' /* (REG-6781) "Commencement" whole — the room the fitted Next step gave back */, amount: 'minmax(112px, 150fr)', invoice: 'minmax(178px, 260fr)' /* (Cut 9 f1, REG-5374) its pill says "Waiting for approval" whole: 16 · 138 · 24 */, paid: 'minmax(104px, 170fr)', next: 'minmax(176px, 190fr)' }
-const INVOICE_TABLET = { invoice: 'minmax(140px, 170fr)', amount: 'minmax(112px, 140fr)', due: 'minmax(112px, 120fr)', status: 'minmax(162px, 150fr)', next: 'minmax(160px, 170fr)' }
+const BILL_TABLET = { stage: 'minmax(156px, 170fr)' /* (REG-6781) "Commencement" whole — the room the fitted Next step gave back */, amount: 'minmax(112px, 150fr)', invoice: 'minmax(194px, 260fr)' /* (Cut 9 f1, REG-5374) its pill says "Waiting for approval" whole — (r19 regression 2026-12-03, bug fix) the ApprovalMark's glyph: 16 · 154 · 24 (was 138) */, paid: 'minmax(104px, 170fr)', next: 'minmax(176px, 190fr)' }
+const INVOICE_TABLET = { invoice: 'minmax(140px, 170fr)', amount: 'minmax(112px, 140fr)', due: 'minmax(112px, 120fr)', status: 'minmax(178px, 150fr)' /* (r19 regression 2026-12-03, bug fix) the ApprovalMark whole: 16 · 154 · 8 */, next: 'minmax(160px, 170fr)' }
 const VO_TABLET = { vo: 'minmax(150px, 260fr)', change: 'minmax(104px, 150fr)', status: 'minmax(172px, 260fr)', next: 'minmax(150px, 170fr)' }   // (Cut 9 f1) "Approved by the client", the longest, whole: 16 · 148 · 8 (finance.module.css `.endFrozen`)
 
 type Row =
@@ -169,9 +170,10 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
       if (i.sentAt) parts.push(<Tooltip key="s" label={`${nameOf(i.sentBy)}${owes ? ` · ${sentAgo(i.sentAt, now)}` : ''}`} whenCut><span className={styles.nowrap} data-testid="invoice-sent-age">sent {shortDay(i.sentAt)}</span></Tooltip>)
       /* (the Projects polish 2026-11-26 — REG-6782) a day never breaks from its word ("paid 9" / "Sep" on a phone's card) — the line wraps between the parts */
       if (i.paidOn) parts.push(<span key="p" className={styles.nowrap}>paid {shortDay(i.paidOn)}</span>)
-      else if (i.dueAt) parts.push(<span key="d" className={styles.nowrap}>due {shortDay(i.dueAt)}</span>)
+      /* (Round 19, PRJ-33 — paymentWords' story) the due said once: "due 8 Dec, in 5 days"; a past-due one keeps its red "n days overdue" apart */
+      else if (i.dueAt) parts.push(age && !age.late ? <span key="d" className={styles.nowrap} data-testid="invoice-age">due {shortDay(i.dueAt)}, {age.words.replace(/^due /, '')}</span> : <span key="d" className={styles.nowrap}>due {shortDay(i.dueAt)}</span>)
       /* (the consistency round 2026-11-25, A4-04) the status says Overdue — its words are plain, and the days overdue are the Needs row's when it lists it */
-      if (age && !(age.late && listed.has(i.id))) parts.push(<span key="a" className={styles.nowrap} data-testid="invoice-age">{age.words}</span>)
+      if (age && (age.late ? !listed.has(i.id) : !i.dueAt || i.paidOn)) parts.push(<span key="a" className={styles.nowrap} data-testid="invoice-age">{age.words}</span>)
       if (chased) parts.push(<span key="r" data-testid="invoice-reminded">{chased.replace(/^Reminded/, 'reminded')}</span>)
     } else if (i.state === 'awaiting') parts.push(<span key="w">{i.submittedBy === viewer.id ? 'You' : nameOf(i.submittedBy)} · {ago(i.submittedAt, now)}</span>)
     else if (i.status === 'draft' && i.reviewNote && i.reviewedAt) parts.push(<span key="b">Sent back by {nameOf(i.reviewedBy)}</span>)
@@ -344,7 +346,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   }
 
   /* ── the variation orders: Changes to the contract ── */
-  const voTag = (v: VariationView) => { const t = variationTone(v); return t === 'default' ? <Tag appearance="outlined">{variationLabel(v)}</Tag> : <Tag appearance="outlined" color={t}>{variationLabel(v)}</Tag> }
+  const voTag = (v: VariationView) => { if (v.status === 'Sent for Approval') return <ApprovalMark who={null}>{variationLabel(v)}</ApprovalMark>; const t = variationTone(v); return t === 'default' ? <Tag appearance="outlined">{variationLabel(v)}</Tag> : <Tag appearance="outlined" color={t}>{variationLabel(v)}</Tag> }
   /* (fix-D, D-33) the client asked for a change; (gaps build B, item 1) billed on its own; (gaps build D, item 2) declined — who and when, their words on hover */
   const voWords = (v: VariationView, className?: string) => {
     const line = v.approved && v.billedBy ? `Billed · ${v.billedBy.label ?? 'its own invoice, a Draft'}` : v.approved ? `${v.confirmedBy ?? client.name} · ${day(v.confirmedAt)} · ${viaLabel(v.confirmedVia)}` : v.declined && v.declinedAt ? `Declined · ${ago(v.declinedAt, now)}` : v.changeAsked && v.changeAskedAt ? `Change asked · ${ago(v.changeAskedAt, now)}` : v.withClient && v.clientSentAt ? `Sent ${ago(v.clientSentAt, now)}` : `Started ${day(v.createdAt)}`

@@ -1,15 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Button, Tag } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
-import { useOverflow } from '@/components/om/use-overflow'
+import { useScrollEdgesRef } from '@/components/om/scroll-edges'
 import { useSnackbar } from '@/components/om/snackbar'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { TextField } from '@/components/om/text-field'
 import menuStyles from '@/components/leads/menus.module.css'
-import { modalPanel, overlayFade, duration, ease } from '@/lib/motion'
+import { duration, ease, scrollBehavior } from '@/lib/motion'
 import { parseCsv } from '@/lib/csv'
 import { parseXlsx } from '@/lib/xlsx'
 import { parseLeadSheet } from '@/lib/leads/homematch'
@@ -17,11 +17,9 @@ import { IMPORT_FIELDS, IGNORE, PREVIEW_COLUMNS, autoMap, toRecord, type ImportF
 import { CHANGE_LABEL, adjustedPhrase, readImportRecord, type AdjustedCount, type ImportAdjustment } from '@/lib/leads/import-values'
 import { MSG } from '@/lib/forms'
 import styles from './import-wizard.module.css'
-import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { ChoiceCard } from '@/components/om/choice-card'
-import { Dialog, SurfaceFoot, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
+import { Dialog } from '@/components/om/dialog'
 import { Tooltip } from '@/components/om/tooltip'
 import { useMediaQuery } from '@/lib/breakpoint'
 import { useSheetLayout } from '@/components/om/sheet'
@@ -122,7 +120,6 @@ export function ImportWizard({
   onReview?: () => void
 }) {
   const propertyTypes = usePropertyTypes()   // (row 655) the Review step reads a type as the server lands it
-  useScrollLock(open)   // the page never scrolls behind this surface
   const snackbar = useSnackbar()
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
   const [parsed, setParsed] = useState<Parsed | null>(null)
@@ -152,7 +149,6 @@ export function ImportWizard({
   const [matchesOpen, setMatchesOpen] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const busyRef = useRef(false)
-  const panelRef = useRef<HTMLDivElement>(null)
 
   if (open !== wasOpen) {
     setWasOpen(open)
@@ -186,19 +182,11 @@ export function ImportWizard({
     else if (step === 2 || step === 3) setConfirmClose(true)   // mid-flow: confirm before losing the mapping (user 2026-08-28)
     else onClose()
   }
-  const closeRef = useRef(close)
-  useEffect(() => { closeRef.current = close })   // keep the Esc handler on the latest closure
-
-  /* (REG-287) aria-modal told assistive tech the page behind was inert while nothing held focus in: Tab walked
-     straight out of the panel. Same policy as Dialog / the Move stage window (components/om/surface.ts) — Esc
-     closes this surface only while it is the topmost one (the field menu, the Lead routing dialog and the
-     confirm-close alert all sit above it and own Esc first, which is what the old `!e.defaultPrevented` guard
-     was reaching for), focus moves into the panel on open, Tab cycles inside it, and the opener gets focus back
-     on close. The handler stays on the latest `close` through closeRef, so the busy / step-4 gating is unchanged. */
-  const escClose = useCallback(() => { closeRef.current() }, [])
-  useEscapeLayer(open, panelRef, escClose)
-  useDialogFocus(open, panelRef)
-  const [scrollRef, bodyScrolls] = useOverflow()   // the footer's shadow follows the body's scroll (REG-322)
+  /* (round 19, F-6) The house Dialog carries the dialog contract (focus in, Tab inside, focus back, Esc only while topmost — the field menu, the Lead routing dialog and
+     the confirm-close alert sit above it and own Esc first); Esc, the scrim and × all go through `close`, so the busy / step-4 gating is unchanged. */
+  const step1Ref = useScrollEdgesRef()   // step 1's column scrolls on a tablet and a phone: the foot's shadow follows it (`data-foot-from`)
+  const mapRef = useScrollEdgesRef()   // the mapping table's head lifts once its rows have scrolled
+  const previewRef = useScrollEdgesRef({ axis: 'both' })   // the preview's head (down) and its frozen SL No (sideways)
 
   /* (UAT round 2026-11-02 — Urban Home's row 607: "Enable lead import from email/PDF/screenshots — it was not allowed for Urban Home when tried to
      upload a pdf"; 1.0's import took a CSV alone) An enquiry is read, not refused: a screenshot or a photo of one, or a PDF that isn't a lead
@@ -269,7 +257,7 @@ export function ImportWizard({
     const firstMissing = headers.findIndex((_, i) => (mapping[i] ?? null) === null)
     if (firstMissing !== -1) {
       setMapErrors(true); setErrorRow(null)
-      requestAnimationFrame(() => document.querySelector(`[data-map-row="${firstMissing}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+      requestAnimationFrame(() => document.querySelector(`[data-map-row="${firstMissing}"]`)?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }))
       return
     }
     const hasName = mapping.some((f) => f === 'Lead Name')
@@ -354,23 +342,49 @@ export function ImportWizard({
   const offerReview = !!onReview && reviewCount > 0
 
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.div className={styles.overlay} variants={overlayFade} initial="initial" animate="animate" exit="exit"
-                    onMouseDown={(e) => { if (e.target === e.currentTarget) close() }}>
-          <motion.div ref={panelRef} className={`${surfaceClasses.panel} ${styles.panel}`} variants={modalPanel} role="dialog" aria-modal aria-label="Import leads"
-                      tabIndex={-1}>
-            {/* (REG-725) the house head and foot (components/om/dialog.tsx), on the house panel: the step count rides in the head's
-                actions, and the close goes through `close`, whose busy gate holds it while an import runs */}
-            <SurfaceHead title="Import leads" actions={<span className={styles.step}>Step {step} of 4</span>} onClose={close} closeDisabled={busy} className={styles.heading} />
-
-            <div className={styles.body}>
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={step} style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column' }}
-                            initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }}
-                            transition={{ duration: duration.step, ease: ease.standard }}>
+    <>
+    {/* (round 19, F-6) The house Dialog: the tall xl window (a tablet clamps it to the viewport less 96; a phone takes the whole screen), its steps swapped through `steps`; the step
+        count rides in the head's actions, and the close waits while an import runs. The Lead routing dialog and the close confirm follow it as siblings. */}
+    <Dialog open={open} onClose={close} title="Import leads" size="modal" width={1200} height="xl" capped="narrow" phoneFull bare anchor closeDisabled={busy} steps={{ key: step }}
+            actions={<span className={styles.step}>Step {step} of 4</span>} headClassName={styles.heading} footClassName={styles.footer} bodyProps={{ className: styles.body }}
+            footer={
+              step === 1 ? (
+                <>
+                  <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
+                  <Button onPress={() => setStep(2)} isDisabled={!parsed}>Next</Button>
+                </>
+              ) : step === 2 ? (
+                <>
+                  <Button variant="secondary" appearance="outlined" onPress={() => setStep(1)}>Previous</Button>
+                  <Button onPress={goNextFromMap}>Next</Button>
+                </>
+              ) : step === 3 ? (
+                <>
+                  <Button variant="secondary" appearance="outlined" onPress={() => setStep(2)} isDisabled={busy}>Previous</Button>
+                  <Button onPress={() => setDestOpen(true)} isDisabled={busy}>Import</Button>
+                </>
+              ) : (
+                /* (UX audit L5) Not a dead end: the next move beside Done — "Assign these n" (the listing's bulk Assign on the leads this
+                   import added) and "Review n duplicates" (or, routed to review, "Review n leads"). One filled button: the furthest step on. */
+                <>
+                  <Button variant={offerAssign || offerReview ? 'secondary' : 'primary'} appearance={offerAssign || offerReview ? 'outlined' : 'filled'}
+                          onPress={() => { if (result) onDone(result) }}>Done</Button>
+                  {offerReview && result ? (
+                    <Button variant={offerAssign ? 'secondary' : 'primary'} appearance={offerAssign ? 'outlined' : 'filled'} onPress={() => onReview?.()}
+                            data-testid="import-review">
+                      {result.destination === 'listing' ? `Review ${reviewCount} duplicate${reviewCount === 1 ? '' : 's'}` : `Review ${reviewCount} lead${reviewCount === 1 ? '' : 's'}`}
+                    </Button>
+                  ) : null}
+                  {offerAssign && result ? (
+                    <Button onPress={() => onAssign?.(result.leadIds)} data-testid="import-assign">
+                      {`Assign ${result.leadIds.length === 1 ? 'this lead' : `these ${result.leadIds.length}`}`}
+                    </Button>
+                  ) : null}
+                </>
+              )
+            }>
                   {step === 1 ? (
-                    <div ref={scrollRef} className={styles.step1}>
+                    <div ref={step1Ref} data-foot-from="" className={styles.step1}>
                       {/* (Leads on the move, L3 — A-21) on a phone the tips fold under one line: the first screen is the file */}
                       {phoneModel ? (
                         <button type="button" className={styles.tipsToggle} aria-expanded={tipsOpen} onClick={() => setTipsOpen((o) => !o)} data-testid="import-tips-toggle">
@@ -473,7 +487,7 @@ export function ImportWizard({
                         </div>
                       ) : null}
                       {phoneModel && !matchesOpen && unmatched.length === 0 ? null : (
-                      <div className={styles.mapTable} onScroll={(e) => { e.currentTarget.dataset.scrolled = String(e.currentTarget.scrollTop > 0) }}>
+                      <div ref={mapRef} className={styles.mapTable}>
                         <div className={styles.mapHead}>
                           <div className={`${styles.mapCell} ${styles.colName} ${styles.hLabel}`}>Imported column name</div>
                           <div className={`${styles.mapCell} ${styles.colReview} ${styles.hLabel}`}>Content review</div>
@@ -562,13 +576,9 @@ export function ImportWizard({
                           })}
                         </ol>
                       ) : (
-                      /* data-scrolled = down (sticky head shadow); data-scrolled-x = sideways (the frozen
-                         SL No column's shadow below 1025, REG-269/REG-144). */
-                      <div className={styles.previewWrap}
-                           onScroll={(e) => {
-                             e.currentTarget.dataset.scrolled = String(e.currentTarget.scrollTop > 0)
-                             e.currentTarget.dataset.scrolledX = String(e.currentTarget.scrollLeft > 0)
-                           }}>
+                      /* the scroll edges (components/om/scroll-edges.ts): not at the start = down (sticky head shadow); not at the start sideways = the frozen
+                         SL No column's shadow below 1025, REG-269/REG-144. */
+                      <div ref={previewRef} className={styles.previewWrap}>
                         {/* A grid, not fixed-width cells: every value shows in full (mock widths are minimums; the
                             column grows to its longest value and the wrap scrolls sideways) — user 2026-08-28. */}
                         <div className={styles.preview} role="table" aria-label="Import preview"
@@ -633,10 +643,7 @@ export function ImportWizard({
                       ) : null}
                     </div>
                   ) : null}
-                </motion.div>
-              </AnimatePresence>
-
-              <AnimatePresence>
+            <AnimatePresence>
                 {toast && step === 1 && !sheetLayout ? (
                   <motion.div className={styles.toast} data-collapsed={toastCollapsed || undefined} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}
                               transition={{ duration: duration.snackbar, ease: ease.decelerate }} role="status">
@@ -665,7 +672,7 @@ export function ImportWizard({
                   </motion.div>
                 ) : null}
               </AnimatePresence>
-            </div>
+    </Dialog>
 
             {/* Lead routing (821:23969 / 821:24010): question + two option cards with the radio on the right; no default.
                 (REG-725) Nested over the wizard, through a portal on <body> as the close confirm below, so it sits above the panel and
@@ -690,45 +697,6 @@ export function ImportWizard({
             </Dialog>
             <ConfirmDialog open={confirmClose} title="Are you sure you want to close?" message="Your file and column mapping won’t be saved." nested
                            confirmLabel="Close window" onCancel={() => setConfirmClose(false)} onConfirm={() => { setConfirmClose(false); onClose() }} />
-            <SurfaceFoot shadow={bodyScrolls} className={styles.footer}>
-              {step === 1 ? (
-                <>
-                  <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
-                  <Button onPress={() => setStep(2)} isDisabled={!parsed}>Next</Button>
-                </>
-              ) : step === 2 ? (
-                <>
-                  <Button variant="secondary" appearance="outlined" onPress={() => setStep(1)}>Previous</Button>
-                  <Button onPress={goNextFromMap}>Next</Button>
-                </>
-              ) : step === 3 ? (
-                <>
-                  <Button variant="secondary" appearance="outlined" onPress={() => setStep(2)} isDisabled={busy}>Previous</Button>
-                  <Button onPress={() => setDestOpen(true)} isDisabled={busy}>Import</Button>
-                </>
-              ) : (
-                /* (UX audit L5) Not a dead end: the next move beside Done — "Assign these n" (the listing's bulk Assign on the leads this
-                   import added) and "Review n duplicates" (or, routed to review, "Review n leads"). One filled button: the furthest step on. */
-                <>
-                  <Button variant={offerAssign || offerReview ? 'secondary' : 'primary'} appearance={offerAssign || offerReview ? 'outlined' : 'filled'}
-                          onPress={() => { if (result) onDone(result) }}>Done</Button>
-                  {offerReview && result ? (
-                    <Button variant={offerAssign ? 'secondary' : 'primary'} appearance={offerAssign ? 'outlined' : 'filled'} onPress={() => onReview?.()}
-                            data-testid="import-review">
-                      {result.destination === 'listing' ? `Review ${reviewCount} duplicate${reviewCount === 1 ? '' : 's'}` : `Review ${reviewCount} lead${reviewCount === 1 ? '' : 's'}`}
-                    </Button>
-                  ) : null}
-                  {offerAssign && result ? (
-                    <Button onPress={() => onAssign?.(result.leadIds)} data-testid="import-assign">
-                      {`Assign ${result.leadIds.length === 1 ? 'this lead' : `these ${result.leadIds.length}`}`}
-                    </Button>
-                  ) : null}
-                </>
-              )}
-            </SurfaceFoot>
-          </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+    </>
   )
 }

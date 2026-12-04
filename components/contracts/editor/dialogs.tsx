@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, Link, Switch, TextArea } from '@/components/ds'
 import { MOBILE } from '@/lib/breakpoint'
 import { Dialog } from '@/components/om/dialog'
+import { approvalTone } from '@/components/om/approval-mark'   // (Round 19, ASK-C — REG-8080)
 import { MSG } from '@/lib/forms'
 import { copyText } from '@/lib/clipboard'
 import { DateField } from '@/components/om/date-field'
@@ -38,13 +39,16 @@ import { wordsFor } from '@/lib/menu/model'
  * together): the host's notes, then (card c33) the line that says the lead's number changed after the document was made, with "Use {new}",
  * which puts the lead's number in the phone box below. The line goes once the box holds it; nothing changes unless pressed.
  */
-export function SendNotes({ notes, numberChange, phone, onUse, who = 'contract' }: { notes?: string[]; numberChange?: NumberChange | null; phone: string; onUse: (phone: string) => void
+export function SendNotes({ notes, approves = null, numberChange, phone, onUse, who = 'contract' }: { notes?: string[]
+  /** (Round 19, DOC-10 — REG-8080) this send approves the quote the document names — said plainly, in the approval look, before the press (the words are the readiness line's) */
+  approves?: string | null; numberChange?: NumberChange | null; phone: string; onUse: (phone: string) => void
   /** what sends the code, as the line says it */ who?: NumberChangeWho }) {
   const moved = !!numberChange && digitsOnly(phone) !== numberChange.now
-  if (!notes?.length && !moved) return null
+  if (!notes?.length && !moved && !approves) return null
   return (
     <div className={styles.sendNotes} role="note" data-testid="send-notes">
       <span className={styles.sendNotesHead}><Icon name="info" size={18} />Before it goes</span>
+      {approves ? <div className={`${styles.sendApproves} ${approvalTone.bar}`} data-testid="send-approves"><span className={approvalTone.disc} aria-hidden><Icon name="approval" size={18} weight={400} /></span><b>{approves}</b></div> : null}
       <ul>
         {(notes ?? []).map((n) => <li key={n}>{n}</li>)}
         {/* (c33) the lead's number changed after the contract was made — one press puts it in the phone box below */}
@@ -58,7 +62,7 @@ export function SendNotes({ notes, numberChange, phone, onUse, who = 'contract' 
 
 /** Send: the signing card's fields (client name · phone for the code) over the message the link travels in. Send via
  *  WhatsApp opens the chat with the message and marks the contract Sent to Client; Copy link copies the signing page. */
-export function SendContractDialog({ open, onClose, defaults, link, draft, onSend, onCopy, notes, extra, busy = false, title = 'Send for signature', subtitle, subtitleShort, copyDone = 'Signing link copied', phoneLabel = 'Client phone (for the code)', nameLabel, messageLabel, onMarkSigned, sendLabel = 'Send on WhatsApp', numberChange = null }: {
+export function SendContractDialog({ open, onClose, defaults, link, draft, onSend, onCopy, notes, approves = null, extra, busy = false, title = 'Send for signature', subtitle, subtitleShort, copyDone = 'Signing link copied', phoneLabel = 'Client phone (for the code)', nameLabel, messageLabel, onMarkSigned, sendLabel = 'Send on WhatsApp', numberChange = null }: {
   open: boolean; onClose: () => void
   defaults: { name: string; phone: string }
   /** The address the message carries — Copy link and the link row show it. (REG-1076) Absent when there is none to give: a project's invoice
@@ -71,6 +75,8 @@ export function SendContractDialog({ open, onClose, defaults, link, draft, onSen
   onCopy?: () => boolean | Promise<boolean>
   /** (REG-634, contracts parity Q-22) What is worth knowing before it goes (the readiness list's warnings). */
   notes?: string[]
+  /** (Round 19, DOC-10) this send approves the quote the contract names — SendNotes says so in the approval look */
+  approves?: string | null
   /** (REG-587) The quote's Send for confirmation reuses this dialog with its own words. (UX audit C5) So does Send a reminder. */
   title?: string; subtitle?: string; copyDone?: string; phoneLabel?: string; sendLabel?: string
   /** (contracts on the move 2026-10-22, B-17) ≤1024 the head's line is this one sentence and the full `subtitle` waits under "How signing works",
@@ -133,7 +139,7 @@ export function SendContractDialog({ open, onClose, defaults, link, draft, onSen
             {howOpen ? <p className={styles.howBody}>{fullSubtitle}</p> : null}
           </div>
         ) : null}
-        <SendNotes notes={notes} numberChange={numberChange} phone={phone} onUse={setPhone} />
+        <SendNotes notes={notes} approves={approves} numberChange={numberChange} phone={phone} onUse={setPhone} />
         <RecipientFields name={name} phone={phone} phoneLabel={phoneLabel} nameLabel={nameLabel} onName={(v) => { setName(v); setText((t) => (t === draft(name) ? draft(v) : t)) }} onPhone={setPhone}
                          nameError={touched && !nameOk ? `Enter the ${possessive(nameLabel ? nameLabel.replace(/’s name$/, '').toLowerCase() : 'client')} name` : undefined} phoneError={err} />
         <MessageField value={text} onChange={setText} onReset={() => setText(draft(name))} canReset={text !== draft(name)} label={messageLabel} names={[name]} />
@@ -180,7 +186,7 @@ export function MessageField({ value, onChange, onReset, canReset, label = 'Mess
      The character count stays on wider screens: on a phone the whole message is in view, and the count's 84px beside the tools cost
      "Reset message · Write with AI" a second row — the difference between a sheet that fits a 390×844 phone and one that scrolls. */
   const grow = useRef<HTMLDivElement>(null)
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the message box's grow-with-its-words is a ≤767 rule (its effect reads MOBILE)
   const [whole, setWhole] = useState(false)
   const folded = fold && phone && !whole
   useEffect(() => {

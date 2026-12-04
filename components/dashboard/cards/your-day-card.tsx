@@ -50,7 +50,7 @@ export function YourDayCard({ data }: { data: DayData | null }) {
   const T = wordsFor('todo')
   const router = useRouter()
   const snackbar = useSnackbar()
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the card's phone count is a ≤767 layout
   const [picked, setPicked] = useState<number | null>(null)
   const [more, setMore] = useState(false)
   /* a tick shows at once; the server's answer replaces it (a refusal puts it back) */
@@ -135,7 +135,7 @@ export function YourDayCard({ data }: { data: DayData | null }) {
   )
 
   return (
-    <CardFrame card="day" title="Your day" meta={left || undefined} legend={week} wide testId="your-day">
+    <CardFrame card="day" title="Your day" meta={left ? `${left} ahead` : undefined} legend={week} wide testId="your-day">
       <div className={styles.agenda} data-testid="day-agenda" data-menus={menus || undefined} aria-live="polite"
            aria-label={dayName ? (day === today ? `Today, ${dayName.full}` : dayName.full) : undefined}>
         {weekQuiet ? (

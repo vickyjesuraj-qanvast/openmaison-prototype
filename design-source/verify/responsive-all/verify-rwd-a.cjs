@@ -202,7 +202,13 @@ const studioMinutes = (t) => minutes(t)
     /* (the calm lead Overview 2026-11-21, a deliberate change) the card's day reads "Fri 13 Nov" on a lead now — the line's words follow it */
     const want = (t) => (/^(Moved to|Put on hold|Marked as lost|Updated contact log|Project )/.test(t.replace(/^.*?(Today|’\d{2}|(Sun|Mon|Tue|Wed|Thu|Fri|Sat),? \d{1,2} [A-Z][a-z]{2}( ’\d{2})?)/, '').trim()) ? 'swap_horiz' : /Lead created/.test(t) ? 'person' : /Quote created/.test(t) ? 'docs' : /Lead returned/.test(t) ? 'undo' : null)
     ok(rows.length > 0 && rows.length === all, `every row is led by its glyph (${rows.length})`)
-    ok(rows.every((r) => want(r.text) === r.glyph), `each glyph is the feed’s for that line (${rows.map((r) => r.glyph).join(' · ')})`)
+    /* (r19 2026-12-03, a deliberate change — REG-8130: Recent activity is the Activity tab's first rows, with the feed's glyphs) the card's glyphs
+       follow the Activity feed's own first rows, in order (twins dropped) */
+    const feed = await page(1440, `/leads/${id}/activity`)
+    const feedGlyphs = ((await readDesk(feed.p, '[data-testid="activity-timeline"] ol')) ?? []).slice(0, 8).map((r) => r.glyph)
+    await feed.ctx.close()
+    let at = 0; const inOrder = rows.every((r) => { const i = feedGlyphs.indexOf(r.glyph, at); if (i < 0) return false; at = i + 1; return true })
+    ok(rows.length > 0 && inOrder, `each glyph is the Activity feed’s for that line, in its order (${rows.map((r) => r.glyph).join(' · ')} ⊂ ${feedGlyphs.join(' · ')}) (r19 2026-12-03, a deliberate change)`)
     ok(rows.every((r) => r.lines > 1 || Math.round(r.h) === 36) && rows.every((r) => Math.abs(r.iconW - 16) < 0.6), 'the 36 row is kept, the icon drawn')
     if (id === FARAH) await shot(p, 'b-1440-overview-card')
     await ctx.close()

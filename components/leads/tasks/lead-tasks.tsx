@@ -9,6 +9,7 @@ import { DatePicker } from '@/components/om/date-picker'
 import { useSnackbar } from '@/components/om/snackbar'
 import { withFrom } from '@/lib/nav'
 import { ExportDialog } from '@/components/leads/export-dialog'
+import type { ListDivider } from '@/lib/listing-divider'
 import { LeadPickerCell, TasksTable, type TaskListGroup, type TaskRowAction } from './tasks-table'
 import { TasksBoard } from './tasks-board'   // (To-dos round 2, D10) the Kanban — lane B's board takes exactly board-contract.ts's props
 import type { TasksBoardProps } from './board-contract'
@@ -66,7 +67,7 @@ import { useSignedInRole } from '@/components/shell/access-gate'   // (S43E W6-0
 import { templateChangeBlock } from '@/lib/company/template-rules'   // (the bug-hunt 2026-11-21, R1-6) who may change a template
 import { opensPath } from '@/lib/settings/roles'
 import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
-import { countOf, knobOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import { countOf, knobOf, listsOpenOnOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 type Anchored = { el: HTMLElement; top: number; left: number } | null
 /* Anchored popovers are fixed-position: the clamp keeps the surface on screen, so it must reserve THAT popover's own
@@ -78,7 +79,7 @@ type Anchored = { el: HTMLElement; top: number; left: number } | null
 const anchorRect = (el: HTMLElement, w: number, h: number) => { const r = el.getBoundingClientRect(); return { el, top: Math.max(16, Math.min(r.bottom + 4, window.innerHeight - h - 20)), left: Math.max(16, Math.min(r.left, window.innerWidth - w - 20)) } }
 const assignPos = (el: HTMLElement) => anchorRect(el, 400, 440)
 /** (UX audit 2026-09-30, T11) The bulk bar sits at the viewport's foot: its Assign popover opens ABOVE the pressed action, never over the bar. */
-const bulkPos = (el: HTMLElement) => { const r = el.getBoundingClientRect(); const bar = (el.closest('[role="toolbar"]') ?? el).getBoundingClientRect(); return { el, top: Math.max(20, bar.top - 440 - 8), left: Math.max(20, Math.min(r.left, window.innerWidth - 400 - 20)) } }
+const bulkPos = (el: HTMLElement) => { const r = el.getBoundingClientRect(); const bar = (el.closest('[role="toolbar"]') ?? el).getBoundingClientRect(); const top = Math.max(20, bar.top - 440 - 8); return { el, top, left: Math.max(20, Math.min(r.left, window.innerWidth - 400 - 20)), maxHeight: Math.max(160, bar.top - 8 - top) } }   // (r19 triage) capped above the bar — never over it
 /** Sentinel task ids for the Assign popover: the bulk bar's Assign (T11) and the add row's members (T4). */
 const BULK = '__bulk__'
 const ADD = '__add__'
@@ -133,13 +134,15 @@ const rowText = (t: TaskRow, now: number): (string | null | undefined)[] => [
  * tooltips, coming-soon on inert affordances, picker-only dates, unseen band). Specs: design-source/context/lead-tasks/.
  */
 /** `leadId` null = the rail's Tasks page (REG-466): every lead's tasks and the studio's own, with a Lead column, a scope chip and Lead / Stage filters. */
-export function LeadTasks({ leadId, data, header, base: baseProp, views, notice, listHref: listHrefProp }: { leadId: string | null; data: LeadTasksData & { leads?: TaskLead[]; projectLeads?: TaskLead[] }; /** (REG-466) The rail page's L1 header, given Add Task and the kebab to carry as the Leads header carries Add Lead. */ header?: (controls: { add: ReactNode; more: ReactNode }) => ReactNode
+export function LeadTasks({ leadId, data, header, base: baseProp, views, notice, approvals, listHref: listHrefProp }: { leadId: string | null; data: LeadTasksData & { leads?: TaskLead[]; projectLeads?: TaskLead[] }; /** (REG-466) The rail page's L1 header, given Add Task and the kebab to carry as the Leads header carries Add Lead. */ header?: (controls: { add: ReactNode; more: ReactNode }) => ReactNode
   /** (REG-913) Whose page the tab sits on — `/projects/<id>` when a project carries the lead's tasks on; the lead's own page by default. */
   base?: string
   /** (simplify S-03 · S-06) On a project: the Tasks group's view switch in the toolbar's title place; the lead's own tab passes none. */
   views?: ReactNode
   /** (pending modules S46C · M3) The rail page's line above the toolbar — the approvals that wait on the Dashboard; nothing when none. */
   notice?: ReactNode
+  /** (round 19 · LD-M1, LD-06) The rail page's "Approvals · n" pill, first in the "needs me" strip (it replaces the lavender sentence `notice` carried). */
+  approvals?: { count: number; onOpen: () => void }
   /** (the standard page 2026-11-25 — REG-6474, additive) the address that holds this list, where a landing's `?new=1` · `?add=1` is tidied to — the
       Schedule's To-dos modal on Schedule first (`/projects/<id>/schedule?todos=1`); the tab's own address by default */
   listHref?: string }) {
@@ -186,6 +189,13 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
   const [chosenScope, setChosenScope] = useState<TaskScope | null>(() => { const v = params.get('scope'); return studio && v && v in TASK_SCOPE_LABEL ? (v as TaskScope) : studio && params.get('due') === 'upcoming' ? 'mine' : null })   // (S46C · H4) Upcoming is My Tasks' chip
   const scope: TaskScope = studio ? chosenScope ?? storedScope ?? defaultScope : 'all'
   const setScope = (v: TaskScope) => { setChosenScope(v); rememberTodo(TODO_SCOPE_KEY, v) }
+  /* (round 19 · LD-30, LD-M6 — Vicky: "go ahead with all your recommendations") To-dos opens as Leads does, by `listsOpenOn` (the studio's setting): **the
+     open ones** in OpenMaison's standard — "Open to-dos", the done ones one press away in "All to-dos" — or **all of them** where the studio's setting
+     says so (Urban Home Design's), an All list reading open first, one quiet divider row ("Done · n"), then the done ones. It narrows the team's list
+     (scope All) only, as the Leads listing's Open / All narrows the whole list; My · General to-dos read as they did. */
+  const wholeDefault: 'open' | 'all' = studio && listsOpenOnOf() === 'open' ? 'open' : 'all'
+  const [wholeChosen, setWholeChosen] = useState<'open' | 'all' | null>(null)
+  const whole = wholeChosen ?? wholeDefault
   const [todo, setTodo] = useState<Todo | null>(() => { const v = params.get('due'); const s = params.get('scope') ?? (v === 'upcoming' ? 'mine' : defaultScope); return studio && v && (DUE_LANDINGS as readonly string[]).includes(v) && s in TASK_SCOPE_LABEL && chipShown(v as Todo, s as TaskScope) ? (v as Todo) : null })
   /* (the to-do doors, 2026-11-23 — REG-6106) `?lead=<id>` — a lead or a project whose To-dos tab the studio's menu closes for this role opens its
      to-dos here (lib/menu/todo-door.ts): the list narrowed to it (Filters › Lead — a project's to-dos are its lead's), the add row on it. Read
@@ -284,8 +294,9 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
   const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
   /* (REG-466) The rail page's scope comes before the filters: mine = assigned to me, unassigned = nobody's, studio = no lead. (D6) whose to-dos —
      Filters › "Lead or project" — counts in it too, as the segment did. */
-  const inScope = useMemo(() => (scope === 'all' ? asWas : asWas.filter((t) => scope === 'mine' ? t.assignees.some((m) => m.id === me.id) : scope === 'unassigned' ? isUnassigned(t) : t.leadId === null))
-    .filter((t) => !studio || source === 'all' || sourceOf(t) === source), [asWas, scope, me.id, studio, source])
+  const openOnly = studio && scope === 'all' && whole === 'open'
+  const inScope = useMemo(() => (scope === 'all' ? (openOnly ? asWas.filter((t) => !t.done) : asWas) : asWas.filter((t) => scope === 'mine' ? t.assignees.some((m) => m.id === me.id) : scope === 'unassigned' ? isUnassigned(t) : t.leadId === null))
+    .filter((t) => !studio || source === 'all' || sourceOf(t) === source), [asWas, scope, me.id, studio, source, openOnly])
   const openCount = useMemo(() => inScope.filter((t) => !byId.get(t.id)?.done).length, [inScope, byId])   // what is open now — a tick counts at once
   /* (T5 · T4) the to-do chips count within the scope; a press narrows the list to its tasks, a second press lets go (REG-666) */
   const todoHeld = useMemo(() => Object.fromEntries((Object.keys(TODO_TEST) as Todo[]).map((k) => [k, inScope.filter((t) => TODO_TEST[k](t, now)).length])) as Record<Todo, number>, [inScope, now])
@@ -336,6 +347,10 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
   const topIds = group === 'none' ? [] : fresh.top.filter((id) => byId.has(id) && visible.some((t) => t.id === id))
   const topRun: TaskListGroup[] = topIds.length ? [{ group: { key: 'all', label: '', ids: topIds, open: topIds.length, late: 0 }, tasks: topIds.map((id) => byId.get(id)).filter((t): t is TaskRow => !!t), folded: false }] : []
   const listGroups: TaskListGroup[] = [...topRun, ...groupTasks(topIds.length ? visible.filter((t) => !topIds.includes(t.id)) : visible, group, now, { keep: keepFor(group), milestones }).map((g) => ({ group: g, tasks: g.ids.map((id) => byId.get(id)).filter((t): t is TaskRow => !!t), folded: folded.has(g.key) }))]
+  /* (round 19 · LD-30) an All list's one quiet divider row before the done to-dos — only where the list is open-first (the due sort, no head sort, not
+     grouped: a grouped list has its own Done group) and holds both */
+  const firstDone = visible.findIndex((t) => t.done && !kept.has(t.id))
+  const divider: ListDivider | null = studio && scope === 'all' && whole === 'all' && group === 'none' && filters.sort === 'due' && !headSort && firstDone > 0 ? { at: firstDone, label: `Done · ${visible.length - firstDone}` } : null
   const boardRows = listView === 'kanban' ? visible.filter((t) => !t.done || kept.has(t.id)) : []
   const boardGroups = listView === 'kanban' ? groupTasks(boardRows, boardBy, now, { keep: keepFor(boardBy), milestones, allBuckets: true }) : []
   /* (REG-275) The tasks whose ONLY hit is the description — the chip's trigger. Quiet by construction: empty while
@@ -345,7 +360,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
     return new Set(matched.filter((t) => !matchesQuery(query, rowText(t, now))).map((t) => t.id))
   }, [matched, query, now])
   // Search / filters that match nothing → the listing's "No results found" card (T6); the bare head never shows.
-  const nothingMatches = tasks.length > 0 && visible.length === 0 && (query.trim() !== '' || filterCount > 0 || (sourceInBar && source !== 'all'))   // (the studio knobs 2026-11-27) the bar's Leads · Projects narrows too — the bare head never shows
+  const nothingMatches = tasks.length > 0 && visible.length === 0 && (query.trim() !== '' || filterCount > 0 || (sourceInBar && source !== 'all') || openOnly)   // (the studio knobs 2026-11-27) the bar's Leads · Projects narrows too — the bare head never shows
   // Selection follows the visible set (render-phase adjust) — (the bug-hunt 2026-11-21, R1-4) the rows on screen: a folded group lets go of the
   // ticks inside it, so the bar and the head's box never act on rows out of sight
   const visibleIds = new Set(listGroups.flatMap((g) => (g.folded ? [] : g.tasks.map((t) => t.id))))
@@ -640,8 +655,8 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
     {header ? header({ add: tasks.length === 0 && !adding ? null : <AddTaskButton header onAdd={(kind) => (kind === 'new' ? startAdd() : setChooseTemplate(true))} />, more: <TasksMoreButton onMenu={menuAction} templates={mayManageTemplates} group={tasks.length === 0 && !adding ? undefined : groupCtl} /> }) : null}
     <div className={styles.tab} data-open={openId ? '' : undefined} data-studio={studio || undefined}>
       {notice}
-      <TasksToolbar onColumns={phone || listView === 'kanban' ? undefined : () => setColumnsOpen(true)}   /* (D2) the Kanban has no columns to set */
-        scope={studio ? { value: scope, onChange: (v) => { setScope(v); setTodo(null) }, count: openCount, default: defaultScope } : undefined}
+      <TasksToolbar approvals={studio ? approvals : undefined} onColumns={phone || listView === 'kanban' ? undefined : () => setColumnsOpen(true)}   /* (D2) the Kanban has no columns to set */
+        scope={studio ? { value: scope, onChange: (v) => { setScope(v); setTodo(null) }, count: openCount, default: defaultScope, whole: { value: whole, default: wholeDefault, onChange: (w) => { setScope('all'); setWholeChosen(w); setTodo(null) } } } : undefined}
         todos={studio ? (Object.keys(TODO_TEST) as Todo[]).filter((k) => todoHeld[k] > 0 && chipShown(k, scope) && (!chipsAside || activeTodo === k)).map((k) => ({
           key: k, label: `${TODO_LABEL[k]} · ${todoCounts[k]}`, short: String(todoCounts[k]), icon: TODO_ICON[k], selected: activeTodo === k, onClick: () => setTodo((t) => (t === k ? null : k)),
         })) : undefined}
@@ -659,7 +674,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
         /* No tasks yet → the sibling tabs' empty card (T9); the inline add row takes over as soon as one starts. */
         <TasksEmpty onCreate={startAdd} onTemplate={() => setChooseTemplate(true)} quiet={!studio} />
       ) : nothingMatches && !adding ? (
-        <TabSearchEmpty noun={T.many} searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_TASK_FILTERS); setBarSource('all') }} />
+        <TabSearchEmpty noun={T.many} searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_TASK_FILTERS); setBarSource('all'); setWholeChosen('all') }} />
       ) : listView === 'kanban' ? (
         /* (To-dos round 2, D10) The Kanban: the groups as columns, the open to-dos and the ones ticked this visit as cards (board-contract.ts) */
         <TasksBoard groups={boardGroups} tasks={boardRows} now={now} unseen={unseen} kept={kept}
@@ -669,7 +684,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
           onAdd={addToGroup} canDrop={canDrop} onMove={onMove} />
       ) : (
         <TasksTable columns={tableColumns} rest={rest} onReorder={reorderColumns} viewerRole={signedRole ?? me.role}   /* (REG-6364) where a row's For opens */
-          groups={listGroups} onFold={fold} onAddToGroup={addToGroup} kept={kept} picking={picking}   /* (To-dos round 2, D4 · D7 · D8) */
+          groups={listGroups} divider={divider} onFold={fold} onAddToGroup={addToGroup} kept={kept} picking={picking}   /* (To-dos round 2, D4 · D7 · D8) */
           addAt={addAt} addPreset={addPreset ? { due: addPreset.dueAt, milestone: addPreset.milestoneId ? milestones.find((m) => m.id === addPreset.milestoneId)?.title ?? null : null } : null}
           showFor={!forRests}
           sort={headSort} onSort={onHeadSort}   /* (pending modules S05) */

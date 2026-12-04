@@ -384,10 +384,14 @@ const DAY = 86_400_000
     await field(d).press('Escape').catch(() => {})
     await openPlus(d)   // (the calm pass 2026-10-26, a deliberate change) the + comes with the field in use
     const plusRows = await d.locator('[role="menu"] [role="menuitem"]').allInnerTexts()
-    ok(plusRows.some((t) => /competitor’s quote/.test(t)) && plusRows.some((t) => /Reset prototype to base/.test(t)), 'the + : the tools that read a file, and the prototype’s reset', plusRows.length)
-    await d.locator('[role="menu"] [role="menuitem"]', { hasText: 'Reset prototype to base' }).click(); await settle(d, 400)
-    ok(await d.getByRole('dialog', { name: 'Reset the prototype?' }).count() === 1 || await d.getByText('Reset the prototype?').count() >= 1, '…the reset asks first (the house confirm) — cancelled here')
+    /* (r19 2026-12-03, a deliberate change — REG-8197) Reset prototype to base left the + for the studio menu's Demo group: the + holds the tools that read a file */
+    ok(plusRows.some((t) => /competitor’s quote/.test(t)) && !plusRows.some((t) => /Reset prototype to base/.test(t)), 'the + : the tools that read a file — the reset lives in the studio menu (r19 2026-12-03, a deliberate change)', plusRows.join(' · '))
+    await d.keyboard.press('Escape'); await settle(d, 300)
+    await d.getByTestId('studio-block').click(); await settle(d, 500)
+    await d.getByTestId('demo-reset').click(); await settle(d, 400)
+    ok(await d.getByRole('dialog', { name: 'Reset the prototype?' }).count() === 1 || await d.getByText('Reset the prototype?').count() >= 1, '…the studio menu’s reset asks first (the house confirm) — cancelled here (r19 2026-12-03, a deliberate change)')
     await d.getByRole('button', { name: 'Cancel' }).click(); await settle(d, 300)
+    await d.keyboard.press('Escape').catch(() => {}); await d.mouse.click(700, 10); await settle(d, 300)   // (r19 2026-12-03) out of the studio menu, back to the page's field
     await openPlus(d)
     await d.locator('[role="menu"] [role="menuitem"]', { hasText: 'competitor’s quote' }).click(); await d.waitForURL(/quote-x-ray/, { timeout: 15000 }).catch(() => {})
     ok(/\/quote-x-ray/.test(d.url()) && new URL(d.url()).searchParams.get('from') === '/dashboard', '…a tool opens with the way back', d.url())
@@ -464,16 +468,12 @@ const DAY = 86_400_000
     await go(p, '/dashboard', 1600)
     const acc = p.locator('[data-testid="dock-accessory"]')
     const navTop = await p.evaluate(() => document.querySelector('nav[aria-label="Primary"]')?.getBoundingClientRect().top ?? 0)
+    /* (r19 2026-12-03, a deliberate change — REG-8210) a phone's Ask bar rests at the page's end (the touch tablet's rule, REG-2657), never floating
+       over the Needs card: no shrinking into the dock any more — at the page's end it is a field-shaped button above the dock */
+    await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 800)
     const a0 = await acc.boundingBox()
-    ok(a0 && a0.height >= 44 && a0.y + a0.height <= navTop && navTop - (a0.y + a0.height) <= 16 && a0.width > 300, `the phone: a field-shaped button just above the dock (${Math.round(a0?.width ?? 0)} × ${Math.round(a0?.height ?? 0)})`)
+    ok(a0 && a0.height >= 44 && a0.y + a0.height <= navTop && a0.width > 300, `the phone: a field-shaped button at the page's end, above the dock (${Math.round(a0?.width ?? 0)} × ${Math.round(a0?.height ?? 0)}) (r19 2026-12-03, a deliberate change)`)
     await shot(p, '08-phone-rest')
-    await p.mouse.wheel(0, 400); await settle(p, 200); await p.mouse.wheel(0, 400); await settle(p, 600)
-    const a1 = await acc.boundingBox()
-    const navRight = await p.evaluate(() => [...document.querySelectorAll('nav[aria-label="Primary"] > a, nav[aria-label="Primary"] > button')].map((e) => e.getBoundingClientRect().right).reduce((m, x) => Math.max(m, x), 0))
-    ok(a1 && Math.round(a1.width) === 44 && a1.y >= navTop && a1.x >= navRight - 1, 'scrolled down, it shrinks into the ✦ at the dock’s end — the dock makes room', JSON.stringify({ a1, navTop, navRight }))
-    await shot(p, '09-phone-shrunk')
-    await p.mouse.wheel(0, -300); await settle(p, 600)
-    ok(((await acc.boundingBox())?.width ?? 0) > 300, '…and comes back on the way up')
     await acc.tap(); await settle(p, 800)
     const pField = p.locator('[data-testid="dock-sheet-field-input"]')
     ok(await pField.count() === 1, '…a tap opens the house Sheet, the field at its foot')
@@ -522,8 +522,12 @@ const DAY = 86_400_000
         ok(!/I can’t answer that yet|Couldn’t look that up|Not for /.test(t), `${id}: “${q}” is answered`)
         await r.keyboard.press('Escape'); await settle(r, 200)
       }
-      const plus = await (async () => { await openPlus(r); return r.locator('[role="menu"] [role="menuitem"]').allInnerTexts() })()   // (the calm pass, a deliberate change)
-      ok(id === 'priya' || id === 'nurul' ? plus.length === 1 : plus.length >= 5, `${id}: the + offers only what the role opens`)
+      /* (r19 2026-12-03, a deliberate change — REG-8197) Reset prototype to base left the + for the studio menu: a role the file tools don't open (the
+         books, Marketing) has nothing left to offer there, so no + is drawn; the others keep the tools that read a file */
+      await inUse(r)
+      const hasPlus = await r.locator('[data-testid="dock-plus"]').count()
+      const plus = hasPlus ? await (async () => { await r.locator('[data-testid="dock-plus"]').click(); await settle(r, 400); return r.locator('[role="menu"] [role="menuitem"]').allInnerTexts() })() : []   // (the calm pass, a deliberate change)
+      ok(id === 'priya' || id === 'nurul' ? plus.length === 0 : plus.length >= 4, `${id}: the + offers only what the role opens (${plus.length}) (r19 2026-12-03, a deliberate change)`)
       await rc.close()
     }
     as('dane')

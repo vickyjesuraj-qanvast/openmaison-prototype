@@ -1,5 +1,6 @@
 'use client'
 
+import { scrollBehavior } from '@/lib/motion'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
@@ -72,7 +73,7 @@ export function VersionsStrip({ original, versions, viewKey, compareKey, inFligh
      editor's frame never scrolls with it. */
   useEffect(() => {
     const row = rowRef.current; if (!row) return
-    const behavior: ScrollBehavior = first.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    const behavior: ScrollBehavior = first.current ? 'auto' : scrollBehavior()
     first.current = false
     if (inFlight > 0) { row.scrollTo({ left: row.scrollWidth, behavior }); return }
     const tile = row.querySelector<HTMLElement>('[data-on]'); if (!tile) return

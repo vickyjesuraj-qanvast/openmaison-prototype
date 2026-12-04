@@ -70,7 +70,7 @@ export function AccountFrame({ tab, views, view, tools, actions, ghost, state, c
 }) {
   const router = useRouter()
   const path = usePathname()
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the View pill is a ≤767 layout; held sideways the views' strip has the width
   const pillViews = phone && views.length >= 3   // (REG-7273) three or more views on a phone: the View pill
   const viewHref = views.find((v) => v.value === view)?.href ?? views[0]?.href ?? ''
   const standIn = !state.gate && state.standIn

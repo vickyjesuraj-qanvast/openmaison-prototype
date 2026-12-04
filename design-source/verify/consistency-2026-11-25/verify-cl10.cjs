@@ -267,8 +267,10 @@ const studioDate = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Sing
     if (await many.count()) {
       const n = Number(((await many.innerText()).match(/\d+/) ?? ['0'])[0])
       const box = many.locator('xpath=..')
+      /* (r19 2026-12-03, a deliberate change — REG-8258: the phone card is quieter) the card shows its first reason before "+ n more": count what it showed */
+      const before = await box.locator('[class*="reason"]').count()
       await many.click(); await p.waitForTimeout(300)
-      ok(await box.locator('[class*="reason"]').count() === 2 + n, '"+ n more" opens the rest in place (nothing lost)')
+      ok(await box.locator('[class*="reason"]').count() === before + n, '"+ n more" opens the rest in place (nothing lost) (r19 2026-12-03, a deliberate change)')
     }
     const ages = await p.locator('[data-testid="card-age"]').allInnerTexts()
     ok(ages.length > 0 && ages.every((a) => /^Added (today|yesterday|[2-6] days ago|\d{1,2} [A-Z][a-z]{2}( ’\d\d)?)$/.test(a.trim())), 'every project card: words for a week, then the day', ages)

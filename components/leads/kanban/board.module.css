@@ -145,6 +145,13 @@
   font: var(--om-type-subheading-m);
 }
 .assignLink:hover { color: var(--om-color-on-primary-variant); }
+/* (round 19 · LD-19, LD-M4) A card's tools rest as a table row's do (the house table core's `.restTool`, composed for its fade): "+ New to-do" and the assign
+   person-plus show on the card's hover, on keyboard focus inside it, or while one of its pickers is open (`data-picking`); under a finger they stay.
+   A card is no `role="row"`, so the core's row-keyed rule can't reach it — the same condition, keyed on the card. */
+.restTool { composes: restTool from '../../om/table-core.module.css'; }
+@media (hover: hover) and (min-width: 768px) {
+  .card:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])):not([data-picking]):not(:has([aria-expanded='true'])) .restTool { opacity: 0; }
+}
 /* "+n" overflow box — the table's (table.module.css .plusBox), REG-195. */
 .plusBox {
   width: 24px; height: 24px;

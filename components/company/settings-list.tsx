@@ -5,6 +5,9 @@ import { createContext, useContext, useEffect, useId, useMemo, useState, useSync
 import { useRouter } from 'next/navigation'
 import { SearchBar } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
+import { IconButton } from '@/components/om/icon-button'
+import { ToolbarSearch } from '@/components/om/toolbar-search'
+import { useScrollEdgesRef } from '@/components/om/scroll-edges'
 import { GhostHead, GhostHead2 } from '@/components/shell/ghost-kit'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { PageHeader } from '@/components/shell/page-header'
@@ -16,7 +19,7 @@ import { bringCardIntoView } from './use-hash-landing'
 import { settingsGroupsFor, SETTINGS_ROWS, type SettingsRow } from '@/lib/company/sections'
 import { SETTINGS_ELSEWHERE, marks, settingsHits, type SettingsHit } from '@/lib/global-search/model'
 import { MOBILE, PHONE_SIDEWAYS, screenOnly } from '@/lib/breakpoint'
-import { backLabel, fromLabel } from '@/lib/nav'
+import { backLabel, fromLabel, withFrom } from '@/lib/nav'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from './settings-list.module.css'
 
@@ -64,16 +67,20 @@ export function SettingsCounts({ counts, children }: { counts: Record<string, nu
      their frame narrower than they need (their `deskHiddenBelow` widths read against the window less the list) */
   return <Counts.Provider value={counts}><DeskInset value={settingsPaneWidth}>{children}</DeskInset></Counts.Provider>
 }
-/** A row's count in the Company panel's own words: "2 approvals" (Templates, the Price book), "1 ask" (Plan & AI credits). */
-function countOf(row: string, counts: Record<string, number>): string | null {
+/** A row's count: the number the house badge draws, the words it says ("2 approvals" Templates · the Price book, "1 ask" Plan & AI credits) for its
+    name and its tip, and — for Templates — the door it opens: the gallery already on what waits (`?filter=awaiting`, round 19 ST-04). */
+type RowCount = { n: number; words: string; href?: string }
+function countOf(row: string, counts: Record<string, number>): RowCount | null {
   const n = row === 'templates' ? counts['company:templates'] : row === 'price-book' ? counts['company:price-book'] : row === 'plan' ? counts['company:plan'] : 0
   if (!n || n <= 0) return null
-  return row === 'plan' ? `${n} ${n === 1 ? 'ask' : 'asks'}` : `${n} ${n === 1 ? 'approval' : 'approvals'}`
+  const words = row === 'plan' ? `${n} ${n === 1 ? 'ask' : 'asks'}` : `${n} ${n === 1 ? 'approval' : 'approvals'}`
+  return { n, words, href: row === 'templates' ? '/company/templates/quotes?filter=awaiting' : undefined }
 }
 
 /* ── a card a search result opened on another row: the new page's list gives it the focus once the page is in (the studio-wide search's arrival
    brings it into view and marks it, components/shell/global-search.tsx) ── */
 let pendingCard: string | null = null
+const keepCard = (hash: string) => { pendingCard = hash }   // a module-level setter, so the handler that opens a result doesn't reassign it in the component
 const cardOf = (anchor: string) => document.getElementById(anchor) ?? document.querySelector<HTMLElement>(`[data-testid="${CSS.escape(anchor)}"]`)
 const settled = (el: HTMLElement) => !el.closest('[inert]') && el.getClientRects().length > 0
 function focusCard(el: HTMLElement) {
@@ -126,6 +133,8 @@ export function SettingsList({ current, variant = 'pane' }: {
     if (!h) return
     const hash = h.href.includes('#') ? h.href.slice(h.href.indexOf('#') + 1) : ''
     setQ(''); setActive(0)
+    /* (ASK-B) opening a result clears the words and folds the head's field back (a blur with the box empty folds it, once the cleared words are in) */
+    requestAnimationFrame(() => { const a = document.activeElement; if (a instanceof HTMLElement && a.closest('[data-testid="settings-head"]')) a.blur() })
     /* a card on the row already open: only the hash moves — bring it into view and give it the focus */
     const here = hash && h.row === current ? cardOf(hash) : null
     if (here) {
@@ -134,7 +143,7 @@ export function SettingsList({ current, variant = 'pane' }: {
       focusCard(here)
       return
     }
-    if (hash) pendingCard = hash
+    if (hash) keepCard(hash)
     leaveThen(() => router.push(h.href))   // (UX audit S2) an unsaved Settings form asks first
   }
   const onKeyDown = (e: { key: string; preventDefault: () => void }) => {
@@ -143,17 +152,31 @@ export function SettingsList({ current, variant = 'pane' }: {
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(Math.max(at - 1, 0)) }
   }
   const typing = q.trim().length > 0
+  const phone = usePhoneModel()
+  const edges = useScrollEdgesRef()   // (round 19, ASK-B) where the groups stand: the head's level-1 only while they are scrolled, the foot's fade while more is below
+  const field = {
+    onSubmit: () => open(flat[at]), onKeyDown,
+    'aria-autocomplete': 'list' as const, 'aria-controls': typing ? `${id}-found` : undefined, 'aria-activedescendant': typing && flat.length ? optionId(at) : undefined,
+    'data-testid': 'settings-search',
+  }
   let i = -1
   return (
     <nav className={variant === 'page' ? styles.page : styles.pane} aria-label="Settings" data-testid="settings-list" data-variant={variant}>
-      {variant === 'pane' ? <h2 className={styles.head}>Settings</h2> : null}
-      <div className={styles.search}>
-        <SearchBar appearance="outlined" size="md" placeholder="Search settings" aria-label="Search settings" className={styles.field}
-                   value={q} onChange={(v) => { setQ(v); setActive(0) }} onSubmit={() => open(flat[at])} onKeyDown={onKeyDown}
-                   aria-autocomplete="list" aria-controls={typing ? `${id}-found` : undefined} aria-activedescendant={typing && flat.length ? optionId(at) : undefined}
-                   data-testid="settings-search" />
-      </div>
-      <div className={styles.groups}>
+      {variant === 'pane' ? (
+        /* (round 19, ASK-B — REG-8310) the head is the main header's twin: 68 high, the title, and the search as a glyph at the right — one rule runs
+           across both heads. The field grows from the glyph (`fold="always"`) and the title steps aside; "/" opens it on a row with no search of its own. */
+        <div className={styles.head} data-testid="settings-head">
+          <h2 className={styles.title}>Settings</h2>
+          <ToolbarSearch fold="always" target={phone ? 'off' : 'fallback'} query={q} onQuery={(v) => { setQ(v); setActive(0) }}
+                         placeholder="Search settings" label="Search settings" fieldProps={field} />
+        </div>
+      ) : (
+        <div className={styles.search}>
+          <SearchBar appearance="outlined" size="md" placeholder="Search settings" aria-label="Search settings" className={styles.field}
+                     value={q} onChange={(v) => { setQ(v); setActive(0) }} {...field} />
+        </div>
+      )}
+      <div className={styles.groups} ref={edges}>
         {typing ? (
           flat.length ? (
             <div role="listbox" id={`${id}-found`} aria-label="Settings found" className={styles.found}>
@@ -185,10 +208,13 @@ export function SettingsList({ current, variant = 'pane' }: {
               const on = r.key === current
               const count = countOf(r.key, counts)
               return (
-                <Link key={r.key} href={r.href} className={styles.row} aria-current={on ? 'page' : undefined} aria-label={count ? `${r.label} (${count})` : undefined}
-                      data-testid="settings-row" data-row={r.key} onClick={() => setQ('')}>
-                  <RowFace row={r} on={on} count={count} variant={variant} />
-                </Link>
+                <div key={r.key} className={styles.rowWrap} data-count={count ? '' : undefined}>
+                  <Link href={r.href} className={styles.row} aria-current={on ? 'page' : undefined} aria-label={count ? `${r.label} (${count.words})` : undefined}
+                        data-testid="settings-row" data-row={r.key} onClick={() => setQ('')}>
+                    <RowFace row={r} on={on} variant={variant} />
+                  </Link>
+                  {count ? <CountBadge count={count} /> : null}
+                </div>
               )
             })}
           </div>
@@ -198,17 +224,35 @@ export function SettingsList({ current, variant = 'pane' }: {
   )
 }
 
-/** A row's face — its glyph, its name, what waits there, a phone's chevron — the same for the list and its ghost, so the two can't drift. */
-function RowFace({ row, on, count, variant, ghost = false }: { row: SettingsRow; on: boolean; count: string | null; variant: 'pane' | 'page'; ghost?: boolean }) {
+/** A row's face — its glyph, its name, a phone's chevron — the same for the list and its ghost, so the two can't drift. */
+function RowFace({ row, on, variant }: { row: SettingsRow; on: boolean; variant: 'pane' | 'page' }) {
   return (
     <>
       <span className={styles.rowIcon}><Icon name={row.icon} size={20} weight={300} fill={on} /></span>
-      <span className={styles.rowText}>
-        <span className={styles.rowLabel}>{row.label}</span>
-        {count ? <span className={styles.count} data-testid={ghost ? undefined : 'settings-row-count'}>{count}</span> : null}
-      </span>
+      <span className={styles.rowText}><span className={styles.rowLabel}>{row.label}</span></span>
       {variant === 'page' ? <span className={styles.chev}><Icon name="chevron_right" size={20} weight={300} /></span> : null}
     </>
+  )
+}
+
+/**
+ * (round 19, ST-04 — REG-8320) What waits in a row, as the house count in the approval tone (`composes` approval-mark's own ground and ink — never a copy):
+ * the number on the row's right, a finger's 44 around it. Templates' count is a door: the gallery already on what waits (`?filter=awaiting`), with
+ * Back to where the member stood (`?from=`). The row's name carries the words ("Templates (2 approvals)").
+ */
+function CountBadge({ count, ghost = false }: { count: RowCount; ghost?: boolean }) {
+  const router = useRouter()
+  const pill = <span className={styles.countBadge} aria-hidden>{count.n}</span>
+  if (!count.href || ghost) return <span className={styles.countHold} data-testid={ghost ? undefined : 'settings-row-count'} data-count={count.n}>{pill}</span>
+  const go = (e: { preventDefault: () => void; metaKey: boolean; ctrlKey: boolean }) => {
+    if (e.metaKey || e.ctrlKey) return
+    e.preventDefault()
+    leaveThen(() => router.push(withFrom(count.href!, `${window.location.pathname}${window.location.search}`)))
+  }
+  return (
+    <Link href={count.href} className={styles.countHold} onClick={go} aria-label={`${count.words} waiting — open them`} data-testid="settings-row-count" data-count={count.n}>
+      {pill}
+    </Link>
   )
 }
 
@@ -225,20 +269,27 @@ export function SettingsListGhost({ variant = 'pane', current = null }: { varian
   const counts = useContext(Counts)   // the layouts hand the counts to the loader too
   return (
     <div className={variant === 'page' ? `${styles.page} ${styles.ghostList}` : `${styles.pane} ${styles.paneGhost} ${styles.ghostList}`} aria-hidden inert data-variant={variant}>
-      {variant === 'pane' ? <span className={styles.head}>Settings</span> : null}
-      <div className={styles.search}>
-        <SearchBar appearance="outlined" size="md" placeholder="Search settings" aria-label="Search settings" className={styles.field} />
-      </div>
+      {variant === 'pane' ? (
+        <div className={styles.head}><span className={styles.title}>Settings</span><IconButton icon="search" variant="bare" label="Search settings" tabIndex={-1} /></div>
+      ) : (
+        <div className={styles.search}>
+          <SearchBar appearance="outlined" size="md" placeholder="Search settings" aria-label="Search settings" className={styles.field} />
+        </div>
+      )}
       <div className={styles.groups}>
         {groups.map((g) => (
           <div key={g.key} className={styles.group}>
             <span className={styles.groupTitle}>{g.title}</span>
             {g.rows.map((r) => {
               const on = r.key === current
+              const count = countOf(r.key, counts)
               return (
-                <span key={r.key} className={styles.row} aria-current={on ? 'page' : undefined} data-ghost-row={r.key}>
-                  <RowFace row={r} on={on} count={countOf(r.key, counts)} variant={variant} ghost />
-                </span>
+                <div key={r.key} className={styles.rowWrap} data-count={count ? '' : undefined}>
+                  <span className={styles.row} aria-current={on ? 'page' : undefined} data-ghost-row={r.key}>
+                    <RowFace row={r} on={on} variant={variant} />
+                  </span>
+                  {count ? <CountBadge count={count} ghost /> : null}
+                </div>
               )
             })}
           </div>

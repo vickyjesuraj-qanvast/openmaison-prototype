@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from 'motion/react'
 import { anchoredSurface } from '@/lib/motion'
 import { useMenuKeyboard } from './surface'
 import { Sheet, sheetMenuBody, useSheetLayout } from './sheet'
-import { PHONE_SIDEWAYS, useMediaQuery } from '@/lib/breakpoint'
 import menuStyles from '@/components/leads/menus.module.css'
 
 /** Anchored menu rendered through a body portal so scroll containers (modal
@@ -43,8 +42,8 @@ export function PortalMenu({
 }) {
   const menuRef = useRef<HTMLDivElement | null>(null)
   /* (audit 2026-09-26, phone-12) a phone held sideways is a phone too: a 290px card cut its rows in half on a 375-tall screen */
-  const phone = useSheetLayout(), sideways = useMediaQuery(PHONE_SIDEWAYS)
-  const sheet = (phone || sideways) && sheetTitle !== undefined
+  const phone = useSheetLayout()   // (round 19, F-7) …now what the hook answers by itself, sideways included
+  const sheet = phone && sheetTitle !== undefined
   useMenuKeyboard(open && !sheet, menuRef, onClose, { autoFocus })   // (REG-286) keyboard reach — see the note above
 
   // Position via callback ref (runs before paint) — measured-DOM styling
@@ -73,12 +72,12 @@ export function PortalMenu({
       el.style.bottom = `${window.innerHeight - r.top + 4}px`
       el.style.top = 'auto'
       el.style.maxHeight = `${Math.max(120, r.top - 4 - EDGE)}px`
-      el.style.transformOrigin = 'bottom left'
+      el.style.transformOrigin = `bottom ${align === 'right' ? 'right' : 'left'}`   // (round 19, F-5 — CODE-21) it grows out of the corner its ⋮ opened it from
     } else {
       el.style.top = `${r.bottom + 4}px`
       el.style.bottom = 'auto'
       el.style.maxHeight = `${Math.max(120, spaceBelow - 4 - EDGE)}px`
-      el.style.transformOrigin = 'top left'
+      el.style.transformOrigin = `top ${align === 'right' ? 'right' : 'left'}`
     }
   }, [anchor, align, width])
 
@@ -136,7 +135,7 @@ export function PortalMenu({
           id={id}
           data-om-menu
           variants={anchoredSurface} initial="initial" animate="animate" exit="exit"
-          style={{ position: 'fixed', zIndex: 130, overflowY: 'auto' }}
+          style={{ position: 'fixed', zIndex: 'var(--om-z-menu)', overflowY: 'auto' }}
         >
           {children}
         </motion.div>

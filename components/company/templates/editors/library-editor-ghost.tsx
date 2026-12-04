@@ -1,6 +1,6 @@
 import { GhostSheet, Bone } from '@/components/shell/skeleton'
 import { GhostField, Line, Slot, Words, cycle } from '@/components/shell/ghost-kit'
-import { EditorHeadGhost } from '@/components/shell/editor-head-ghost'
+import { LibraryHeadGhost } from '../library-head-ghost'
 import page from '@/components/contracts/editor/contract-editor.module.css'
 import styles from './library-editor.module.css'
 import ed from './task-template-editor.module.css'
@@ -75,7 +75,7 @@ export function LibraryEditorGhost({ kind }: { kind: keyof typeof CARD }) {
       <div className={page.page}>
         {/* (the restore 2026-10-31) the headers' tags are back, as before the calm build. (the close-out round
             2026-10-31, C-123 · 4-17) the name is the header's, its pencil after it (+24); no name row under the header */}
-        <EditorHeadGhost crumb={170} title={kind === 'terms' ? 324 : 134} chips={kind === 'tasks' ? [57, 89] : kind === 'terms' ? [140, 111] : [84, 88]} />   {/* (the restore 2026-10-31, R-231 · R-232) the tags again */}
+        <LibraryHeadGhost name={kind === 'terms' ? 300 : 134} chips={kind === 'tasks' ? [57, 89] : kind === 'terms' ? [140, 111] : [84, 88]} />   {/* (the restore 2026-10-31, R-231 · R-232) the tags again */}
         <div className={kind === 'tasks' ? `${styles.body} ${ed.body}` : styles.body}>   {/* (REG-5660) the to-do template at the page's width */}
           {kind === 'tasks' ? <TasksCard /> : (
           <div className={styles.card}>

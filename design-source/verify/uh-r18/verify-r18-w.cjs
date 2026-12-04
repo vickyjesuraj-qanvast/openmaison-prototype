@@ -24,19 +24,22 @@ const mouse = (w, h) => ({ viewport: { width: w, height: h }, reducedMotion: 're
 
 /* what the page reads at its end: the resolved clearance, the list's end padding, the line's margin and the gaps between them */
 const readEnd = (p) => p.evaluate(() => {
-  const probe = document.createElement('div'); probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--fab-clearance)'; document.body.appendChild(probe)
+  /* (r19 2026-12-03, a deliberate change — REG-8010…, F-1) the page's end room is written once, by the shell's page column (`--om-page-end`), never by
+     a page: `clearance` is that end, `shellPad` what the shell's column holds, `contentPad` the list's own (a gutter, never a second clearance) */
+  const probe = document.createElement('div'); probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--om-page-end)'; document.body.appendChild(probe)
   const clearance = probe.getBoundingClientRect().height; probe.remove()
+  const shell = document.querySelector('[class*="app-shell-module__"][class*="__content"]')
+  const shellPad = shell ? parseFloat(getComputedStyle(shell).paddingBottom) : null
+  /* (r19 2026-12-03, a deliberate change) the review door is a pill in the needs strip, not a line under the list: the list's content holds the page's whole end clearance */
   const bar = document.querySelector('[data-testid="leads-review-bar"]')
   if (!bar) return { clearance, bar: null }
-  const body = bar.parentElement
-  const content = [...body.children].find((e) => e !== bar && /content/.test(e.className))
+  let content = bar; while (content && !/content/.test(content.className || '')) content = content.parentElement
   const cs = content ? getComputedStyle(content) : null
-  const b = bar.getBoundingClientRect(), c = content ? content.getBoundingClientRect() : null
+  const inStrip = !!bar.closest('[data-testid="needs-strip"]')
   const fab = document.querySelector('[data-maison-fab] button')
   const f = fab ? fab.getBoundingClientRect() : null
   return {
-    clearance, bar: { top: b.top, bottom: b.bottom, left: b.left, right: b.right, margin: parseFloat(getComputedStyle(bar).marginBottom) },
-    contentPad: cs ? parseFloat(cs.paddingBottom) : null, gapAbove: c ? b.top - c.bottom : null,
+    clearance, shellPad, bar: { inStrip }, contentPad: cs ? parseFloat(cs.paddingBottom) : null,
     fab: f && f.width > 0 ? { top: f.top, bottom: f.bottom, left: f.left, right: f.right } : null, vh: innerHeight,
   }
 })
@@ -57,15 +60,12 @@ const apart = (a, f) => !f || a.bottom <= f.top + 0.5 || a.top >= f.bottom - 0.5
   for (const [name, o] of [['768 upright', touch(768, 1024)], ['1024 sideways', touch(1024, 768)], ['844 sideways phone', touch(844, 390)]]) {
     const { ctx, p } = await open(o)
     const r = await readEnd(p)
-    ok(!!r.bar, `${name}: the review line is on the page`)
+    ok(!!r.bar && r.bar.inStrip, `${name}: the review door is a pill in the needs strip (r19 2026-12-03, a deliberate change)`)
     if (r.bar) {
-      ok(Math.abs(r.bar.margin - r.clearance) <= 1, `${name}: the line stands the page's end clearance under it (${r.bar.margin} · ${r.clearance})`)
-      ok(r.contentPad !== null && r.contentPad < r.clearance - 8, `${name}: the list gives its own end clearance up (${r.contentPad} under a ${r.clearance} clearance)`)
-      ok(r.gapAbove !== null && r.gapAbove < r.clearance - 8, `${name}: the gap between the list's end and the line is not a second clearance (${Math.round(r.gapAbove)})`)
+      ok(r.contentPad !== null && Math.abs(r.shellPad - r.clearance) <= 1 && r.contentPad < r.clearance, `${name}: the page's one end clearance is the shell's (${r.shellPad} · ${r.clearance}), the list keeps only its gutter (${r.contentPad}) (r19 2026-12-03, a deliberate change)`)
       await toEnd(p)
       const e = await readEnd(p)
       ok(!!e.fab, `${name}: the Maison AI button shows at the page's end`)
-      ok(!e.fab || apart(e.bar, e.fab), `${name}: …and stands clear of the line`, JSON.stringify([e.bar, e.fab]))
       await p.screenshot({ path: path.join(dir, `leads-end-${name.replace(/\W+/g, '-')}.png`) })
     }
     await ctx.close()
@@ -74,12 +74,12 @@ const apart = (a, f) => !f || a.bottom <= f.top + 0.5 || a.top >= f.bottom - 0.5
   console.log('2 · the phone keeps its two numbers; a mouse keeps the desk')
   {
     const { ctx, p } = await open(touch(390, 844)); const r = await readEnd(p)
-    ok(!!r.bar && Math.abs(r.bar.margin - r.clearance) <= 1 && r.contentPad < r.clearance - 8, `390: the line holds the clearance, the list gives its own up (${r.bar && r.bar.margin} · ${r.contentPad} · ${r.clearance})`)
+    ok(!!r.bar && r.bar.inStrip && Math.abs(r.shellPad - r.clearance) <= 1 && r.contentPad < r.clearance, `390: the shell holds the clearance (${r.shellPad} · ${r.clearance}), the list its gutter (${r.contentPad}) (r19 2026-12-03, a deliberate change)`)
     await toEnd(p); await p.screenshot({ path: path.join(dir, 'leads-end-390.png') }); await ctx.close()
   }
   for (const w of [1440, 900]) {
     const { ctx, p } = await open(mouse(w, 1024)); const r = await readEnd(p)
-    ok(!!r.bar && r.bar.margin < r.clearance - 8 && Math.abs(r.contentPad - r.clearance) <= 1, `${w} with a mouse: the list's own end clearance and a quiet line under it (${r.bar && r.bar.margin} · ${r.contentPad} · ${r.clearance})`)
+    ok(!!r.bar && r.bar.inStrip && Math.abs(r.shellPad - r.clearance) <= 1 && r.contentPad < r.clearance, `${w} with a mouse: the shell's one end clearance (${r.shellPad} · ${r.clearance}), the list its gutter (${r.contentPad}) (r19 2026-12-03, a deliberate change)`)
     if (w === 1440) await p.screenshot({ path: path.join(dir, 'leads-end-1440.png') })
     await ctx.close()
   }

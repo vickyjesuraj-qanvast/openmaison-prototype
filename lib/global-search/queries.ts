@@ -307,11 +307,11 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
   /* (fix-G, G-10) a variation order — under its project, named as one, its change signed the house way ("−S$545.00") */
   if (kinds.has('project')) jobs.push((async () => {
     const { signedMoney, variationLabel } = await import('@/lib/projects/money')
-    const rows = await db.select({ id: quotes.id, leadId: quotes.leadId, number: quotes.number, title: quotes.title, status: quotes.status, amountMinor: quotes.amountMinor }).from(quotes)
+    const rows = await db.select({ id: quotes.id, leadId: quotes.leadId, number: quotes.number, title: quotes.title, status: quotes.status, amountMinor: quotes.amountMinor, declinedAt: quotes.declinedAt }).from(quotes)
       .where(and(isNull(quotes.deletedAt), eq(quotes.kind, 'variation'), or(anyLike(quotes.title, quotes.number), byLead(quotes.leadId))))
     for (const r of rows) {
       const lead = leadById.get(r.leadId); if (!lead) continue
-      push({ kind: 'project', id: r.id, title: `${r.number} · ${r.title}`, sub: ['Variation order', lead.name, signedMoney(r.amountMinor)].join(' · '), chip: variationLabel({ status: r.status }), href: `/quotes/${r.id}`, icon: 'request_quote' })
+      push({ kind: 'project', id: r.id, title: `${r.number} · ${r.title}`, sub: ['Variation order', lead.name, signedMoney(r.amountMinor)].join(' · '), chip: variationLabel({ status: r.status, declinedAt: r.declinedAt ? r.declinedAt.getTime() : null /* (Round 19, DOC-01) a declined one says Declined */ }), href: `/quotes/${r.id}`, icon: 'request_quote' })
     }
   })())
 

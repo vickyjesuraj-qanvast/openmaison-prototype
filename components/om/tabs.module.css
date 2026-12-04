@@ -9,6 +9,7 @@
   box-shadow: var(--om-elevation-level-1);
   position: relative; z-index: 1;   /* the shadow paints over the content below, as the kanban column head does */
   overflow-x: auto;
+  overscroll-behavior-x: contain;   /* (round 19, F-3) a rail's sideways scroll never chains to the page or the browser's own Back swipe */
 }
 .tab {
   /* (REG-364, user 2026-09-06) The label sits on the row's centre line with the mock's own 12 above it AND 12

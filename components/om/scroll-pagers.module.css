@@ -15,7 +15,7 @@
   cursor: pointer; padding: 0;
   transition: background-color var(--motion-hover), color var(--motion-hover);
 }
-.arrow:hover { background: var(--om-color-hover-04p); color: var(--om-color-on-surface-default); }
+@media (hover: hover) { .arrow:hover { background: var(--om-color-hover-04p); color: var(--om-color-on-surface-default); } }
 .arrowLeft { left: 0; }
 .arrowRight { right: 0; }
 .arrow:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }

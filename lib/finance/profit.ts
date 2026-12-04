@@ -12,6 +12,7 @@
  * contract, never against "billed so far" (G-91), with real figures only (G-107's canned sample is not carried).
  */
 import { money2 } from '@/lib/quotes/math'
+import { moneyCard } from '@/lib/format'
 import { EMPTY, possessive } from '@/lib/format'
 import type { MoneySummary } from '@/lib/projects/money'
 import type { CostSummary } from './costs'
@@ -145,29 +146,29 @@ export function insightsOf(i: InsightInput): Insight[] {
   const p = i.profit
   const done = i.stage === 'completed'
   /* costs above the contract — a loss (UAT round 4, row 560: above what the contract brings in, once a credit note gave money back off it) */
-  const brings = p.givenBackMinor ? `${money2(p.revenueMinor)} the contract brings in (${money2(p.contractMinor)} less ${money2(p.givenBackMinor)} of credit notes)` : `${money2(p.contractMinor)} contract`
+  const brings = p.givenBackMinor ? `${moneyCard(p.revenueMinor)} the contract brings in (${moneyCard(p.contractMinor)} less ${moneyCard(p.givenBackMinor)} of credit notes)` : `${moneyCard(p.contractMinor)} contract`
   if (p.contractMinor && p.committedMinor > p.revenueMinor) {
-    out.push({ key: 'loss', tone: 'danger', title: `Costs are ${money2(p.committedMinor - p.revenueMinor)} above ${contractWords(p)}`,
-      message: `${money2(p.committedMinor)} committed against the ${brings} — raise a variation order for the extra work, or trim what is still to buy.`, action: { label: 'Open the costs', href: `${base}#costs` } })
+    out.push({ key: 'loss', tone: 'danger', title: `Costs are ${moneyCard(p.committedMinor - p.revenueMinor)} above ${contractWords(p)}`,
+      message: `${moneyCard(p.committedMinor)} committed against the ${brings} — raise a variation order for the extra work, or trim what is still to buy.`, action: { label: 'Open the costs', href: `${base}#costs` } })
   } else if (p.state === 'graded' && p.tier === 'at_risk') {
     out.push({ key: 'at_risk', tone: 'danger', title: `Margin is ${marginWords(p)} — at risk`,
-      message: `Profit is ${money2(p.profitMinor)} on the ${brings}, under the ${TIGHT_PCT}% a job needs to carry the studio.`, action: { label: 'Open the costs', href: `${base}#costs` } })
+      message: `Profit is ${moneyCard(p.profitMinor)} on the ${brings}, under the ${TIGHT_PCT}% a job needs to carry the studio.`, action: { label: 'Open the costs', href: `${base}#costs` } })
   } else if (p.state === 'graded' && p.tier === 'tight') {
     out.push({ key: 'tight', tone: 'warning', title: `Margin is ${marginWords(p)} — tight`,
-      message: `Profit is ${money2(p.profitMinor)}; under ${HEALTHY_PCT}%, one more surprise cost puts it at risk.`, action: { label: 'Open the costs', href: `${base}#costs` } })
+      message: `Profit is ${moneyCard(p.profitMinor)}; under ${HEALTHY_PCT}%, one more surprise cost puts it at risk.`, action: { label: 'Open the costs', href: `${base}#costs` } })
   }
   /* a PO costing more than the client pays for its lines (F1's "against the quote") */
   for (const po of i.costs.pos) {
     if (!po.againstQuote || po.againstQuote.leftMinor >= 0) continue
     if (po.state === 'cancelled' || po.state === 'declined') continue
     out.push({ key: `po-over-${po.id}`, tone: 'danger', title: `${po.number} costs more than the client pays`,
-      message: `${possessive(i.vendorName(po.vendorId))} ${money2(po.againstQuote.poMinor)} for these lines is ${money2(-po.againstQuote.leftMinor)} over the ${money2(po.againstQuote.clientMinor)} the quote charges for them.`,
+      message: `${possessive(i.vendorName(po.vendorId))} ${moneyCard(po.againstQuote.poMinor)} for these lines is ${moneyCard(-po.againstQuote.leftMinor)} over the ${moneyCard(po.againstQuote.clientMinor)} the quote charges for them.`,
       action: { label: `Open ${po.number}`, href: `${base}?open=${encodeURIComponent(po.id)}` } })
   }
   /* paid out more than collected — the studio funds the job */
   if (p.cashMinor < 0) {
     out.push({ key: 'funded', tone: 'warning', title: 'The studio is funding this project',
-      message: `${money2(-p.cashMinor)} more is paid out than collected — collect what is owed before paying further vendors.`, action: { label: 'Open Money', href: base } })
+      message: `${moneyCard(-p.cashMinor)} more is paid out than collected — collect what is owed before paying further vendors.`, action: { label: 'Open Money', href: base } })
   }
   /* overdue invoices */
   const overdue = i.money.invoices.filter((v) => v.overdueMinor > 0)
@@ -175,17 +176,17 @@ export function insightsOf(i: InsightInput): Insight[] {
     const oldest = Math.min(...overdue.map((v) => v.dueAt ?? i.now))
     const days = Math.max(1, Math.floor((i.now - oldest) / DAY))
     out.push({ key: 'overdue', tone: 'warning', title: `${overdue.length === 1 ? `${overdue[0]!.number ?? 'An invoice'} is` : `${overdue.length} invoices are`} overdue`,
-      message: `${money2(i.money.overdueMinor)} past its due day — the oldest by ${days} day${days === 1 ? '' : 's'}.`, action: { label: 'Open Money', href: overdue.length === 1 ? `${base}?open=${encodeURIComponent(overdue[0]!.id)}` : base } })
+      message: `${moneyCard(i.money.overdueMinor)} past its due day — the oldest by ${days} day${days === 1 ? '' : 's'}.`, action: { label: 'Open Money', href: overdue.length === 1 ? `${base}?open=${encodeURIComponent(overdue[0]!.id)}` : base } })
   }
   /* bills overdue */
   if (i.costs.overdueMinor > 0) {
-    out.push({ key: 'bills-overdue', tone: 'warning', title: 'A vendor is waiting to be paid', message: `${money2(i.costs.overdueMinor)} of bills and POs is past its due day.`, action: { label: 'Open the costs', href: `${base}#costs` } })
+    out.push({ key: 'bills-overdue', tone: 'warning', title: 'A vendor is waiting to be paid', message: `${moneyCard(i.costs.overdueMinor)} of bills and POs is past its due day.`, action: { label: 'Open the costs', href: `${base}#costs` } })
   }
   /* variation orders adding more than 10% of the base */
   if (i.money.baseMinor && i.money.variationsMinor > i.money.baseMinor * 0.1) {
     const pct = Math.round((i.money.variationsMinor / i.money.baseMinor) * 1000) / 10
     out.push({ key: 'vos', tone: 'info', title: `Variation orders add ${pct}% to the contract`,
-      message: `${money2(i.money.variationsMinor)} on the ${money2(i.money.baseMinor)} signed — worth a word with the client about the scope.`, action: { label: 'Open Money', href: base } })
+      message: `${moneyCard(i.money.variationsMinor)} on the ${moneyCard(i.money.baseMinor)} signed — worth a word with the client about the scope.`, action: { label: 'Open Money', href: base } })
   }
   /* an invoice ready for over a week */
   if (!done) {
@@ -193,7 +194,7 @@ export function insightsOf(i: InsightInput): Insight[] {
       if (v.state !== 'ready' || !v.readySince || v.amountMinor <= 0) continue
       const days = Math.floor((i.now - v.readySince) / DAY)
       if (days < READY_LONG_DAYS) continue
-      out.push({ key: `ready-${v.id}`, tone: 'info', title: `The ${v.stageName} invoice has been ready for ${days} days`, message: `${money2(v.amountMinor)} is waiting to be sent.`, action: { label: 'Open it', href: `${base}?open=${encodeURIComponent(v.id)}` } })
+      out.push({ key: `ready-${v.id}`, tone: 'info', title: `The ${v.stageName} invoice has been ready for ${days} days`, message: `${moneyCard(v.amountMinor)} is waiting to be sent.`, action: { label: 'Open it', href: `${base}?open=${encodeURIComponent(v.id)}` } })
     }
   }
   /* signed, no cost logged */

@@ -215,6 +215,9 @@ const ROOM = 524   // a 390 × 844 phone with a 320 px keyboard up, on a page th
         if (!(await more.count())) { ok(true, `${tag}: no See all (the list fits the card)`); await c.close(); continue }
         const n = Number((await text(p.locator('[data-card="needs"] [data-testid="needs-count"]'))).replace(/[^0-9]/g, '') || 0)   // (the consistency round 2026-11-25, a deliberate change) A4-05: "See all" says no number — the head's count is what it opens
         const cardRows = await p.locator('[data-card="needs"] [data-inbox-row]').count()
+        /* (r19 2026-12-03, a deliberate change — REG-8191) the Approvals band never folds: the card shows every approval, the limit holds the rest */
+        const okHead = p.locator('[data-card="needs"] [data-testid="needs-approvals-head"]').first()
+        const okN = await okHead.count() ? Number(((await okHead.innerText()).match(/\d+/) ?? ['0'])[0]) : 0
         if (tag === '390') await more.tap(); else await more.click()
         await settle(p, 900)
         const list = p.getByTestId('needs-all-list')
@@ -239,7 +242,7 @@ const ROOM = 524   // a 390 × 844 phone with a 320 px keyboard up, on a page th
         } else await shot(p, `c02-r05-see-all-${tag}`)
         const all = await list.locator('[data-inbox-row]').count()
         ok(all === n, `${tag}: every one of the head's ${n} is in the drawer (${all})`)
-        ok(cardRows > 0 && cardRows <= 5 && cardRows < n, `${tag}: the card itself is as it was — its first ${cardRows} rows, then See all (${n})`)
+        ok(cardRows > 0 && cardRows <= Math.max(5, okN) && cardRows < n, `${tag}: the card itself is as it was — its first ${cardRows} rows (Approvals · ${okN} never fold), then See all (${n})`)   // (r19 2026-12-03, a deliberate change — REG-8191)
         /* a tab other than All lists as before — no gathering */
         const tab = p.getByTestId('needs-all').locator('[data-testid="needs-chips"] [role="radio"]').nth(1)
         if (await tab.count()) {

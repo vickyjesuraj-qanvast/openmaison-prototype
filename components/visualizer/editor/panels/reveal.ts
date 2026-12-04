@@ -1,3 +1,4 @@
+import { scrollBehavior } from '@/lib/motion'
 /**
  * (F062 · surfaces-13 · surfaces-18) Brings a stretch of a panel into view inside the panel's own scroller (`[data-viz-panel-body]`,
  * the rail's and the tray's): from the top of `from` to the bottom of `to` when the stretch fits, else `from` at the top — never `from`
@@ -19,5 +20,5 @@ export function revealInPanel(from: Element | null | undefined, to: Element | nu
   else if (bottom + FOOT > cur + view) next = Math.min(bottom + FOOT - view, top - TOP)
   next = Math.max(0, Math.min(next, box.scrollHeight - view))
   if (Math.abs(next - cur) < 1) return
-  box.scrollTo({ top: next, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  box.scrollTo({ top: next, behavior: scrollBehavior() })
 }

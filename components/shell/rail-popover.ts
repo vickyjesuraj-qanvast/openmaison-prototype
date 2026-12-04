@@ -7,10 +7,25 @@ import { useMenuKeyboard } from '@/components/om/surface'
  * (REG-728) The rail's popovers — Tools, Company, View as, the AI credits card — open the same way, from ONE hook instead of four
  * copies: 8 right of the rail's edge (not the item's), level with the item's top and lifted to end at the viewport's foot when it
  * would run past it (`top`), or level with the item's bottom for the items at the rail's foot (`bottom`), or under the anchor at its
- * right edge for a header button (`below`). A press outside, Esc or a change of the window's width closes it; the arrows walk its
+ * right edge for a header button (`below`). (Round 19 — SH-M2, REG-8195) `panel`: the rail panel, full height 8 from the window's top and foot
+ * (`placeRailPanel`) — Search, the bell, the studio menu and AI credits open it the same way. A press outside, Esc or a change of the window's width closes it; the arrows walk its
  * items (REG-286). On a phone these are bottom sheets and the hook stands aside.
  */
-export type RailAlign = 'top' | 'bottom' | 'below'
+export type RailAlign = 'top' | 'bottom' | 'below' | 'panel'
+
+/**
+ * (Round 19 — SH-M2, REG-8195) The rail panel's placement, one for every surface that opens it: 8 right of the rail's edge, 8 from the window's top
+ * and foot — full height, so its head's rule falls on the page header's (y 75). `from` is the rail's item (or anything inside the rail); without a
+ * rail (a page with none) the panel centres.
+ */
+export function placeRailPanel(el: HTMLElement, from: Element | null | undefined) {
+  const EDGE = 8
+  const rail = from?.closest('nav') ?? from ?? null
+  el.style.left = `${rail ? rail.getBoundingClientRect().right + EDGE : Math.max(16, (window.innerWidth - el.offsetWidth) / 2)}px`
+  el.style.top = `${EDGE}px`
+  el.style.height = `${window.innerHeight - 2 * EDGE}px`
+  el.style.transformOrigin = 'left center'
+}
 
 export function useRailPopover({ open, anchor, onClose, sheet, align = 'top' }: {
   open: boolean
@@ -28,6 +43,7 @@ export function useRailPopover({ open, anchor, onClose, sheet, align = 'top' }: 
     const a = anchorRef.current?.current
     if (!el || !a) return
     const r = a.getBoundingClientRect(), EDGE = 8
+    if (align === 'panel') { placeRailPanel(el, a); return }
     if (align === 'below') {
       el.style.left = `${Math.max(EDGE, Math.min(r.right - el.offsetWidth, window.innerWidth - el.offsetWidth - EDGE))}px`
       el.style.top = `${Math.min(r.bottom + 8, window.innerHeight - el.offsetHeight - EDGE)}px`

@@ -166,8 +166,10 @@ const P = 'pm2s30'   // the probe's own rows
       await go(c, '/leads', 1400)
       await c.evaluate(() => { localStorage.setItem('om.search.recent', '["kenji"]'); localStorage.setItem('om.search.opened', '[]'); localStorage.setItem('om.columns.probe', '{"keep":1}'); sessionStorage.setItem('om.probe.tab', '1') })
       const menu = await openMenu(c)
-      const order = await menu.getByTestId('you-group').locator('[data-testid]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')).filter((t) => ['open-profile', 'you-accepting', 'sign-out'].includes(t)))
-      ok(order.join(',') === 'open-profile,you-accepting,sign-out', `Sign out is the You group’s last row — under Your profile and Open to new leads (${order.join(',')})`)   // (the restore 2026-10-31, a deliberate change — R-12) Open to new leads is back in the menu
+      /* (r19 2026-12-03, a deliberate change — REG-8197) the menu by frequency: Sign out is the menu's last row, under a rule, after the You group (Your profile, Open to new leads) */
+      const order = await menu.locator('[data-testid]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')).filter((t) => ['open-profile', 'you-accepting', 'open-settings', 'demo-reset', 'sign-out'].includes(t)))
+      const youOrder = await menu.getByTestId('you-group').locator('[data-testid]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')).filter((t) => ['open-profile', 'you-accepting', 'sign-out'].includes(t)))
+      ok(order[order.length - 1] === 'sign-out' && youOrder.join(',') === 'open-profile,you-accepting', `Sign out is the menu’s last row — the You group above it leads with Your profile and Open to new leads (${order.join(',')}) (r19 2026-12-03, a deliberate change)`)   // (the restore 2026-10-31, a deliberate change — R-12) Open to new leads is back in the menu
       ok(await text(menu.getByTestId('sign-out').locator('[class*="__label"]')) === 'Sign out' && await menu.getByTestId('sign-out').getAttribute('role') === 'menuitem', 'a menu row in the house words: “Sign out”')
       const glyph = await menu.getByTestId('sign-out').locator('.msr, .mso, [class*="icon"]').first().evaluate((e) => [e.textContent, Math.round(e.getBoundingClientRect().width)]).catch(() => ['', 0])
       ok(glyph[0] === 'logout' && glyph[1] <= 24, `its glyph is the font’s own (“logout” drawn ${glyph[1]} wide, not the word)`)
@@ -277,6 +279,7 @@ const P = 'pm2s30'   // the probe's own rows
       ok(near(daysLeft(await cookie(C, 'om_session')), 30, 0.1), '…and its cookie with it')
       /* View as keeps the browser's record naming who it is */
       const m2 = await openMenu(c)
+      await m2.getByTestId('demo-viewas-open').click(); await settle(c, 400)   // (r19 2026-12-03, a deliberate change — REG-8197) View as's own panel
       await m2.getByRole('menuitemradio').filter({ hasText: 'Hui Min' }).click(); await settle(c, 1500)
       ok(json(`select member_id from studio_sessions where id = '${s.id}'`)[0]?.member_id === 'huimin' && sql(`select id from members where is_you = 1`) === 'huimin', 'View as still becomes another member, no code — and the session’s record follows (it names Hui Min)')
       await signOutDesk(c)
@@ -500,8 +503,9 @@ const P = 'pm2s30'   // the probe's own rows
       await go(c, '/sign-in', 400); await signIn(c, '98837542')
       ok(!!(await cookie(C, 'om_session')), 'signed in as Sarah (a session cookie)')
       await go(c, '/tasks', 900)   // (Dashboard redesign 2026-10-26, a deliberate change) sign-in lands on the Dashboard, where Maison AI is the docked field (Q-02) — the floating button and its sheet's reset are on every other page
-      await c.getByRole('button', { name: 'Maison AI', exact: true }).first().click(); await settle(c, 800)
-      await c.getByRole('button', { name: /Reset prototype to base/ }).click(); await settle(c, 500)
+      /* (r19 2026-12-03, a deliberate change — REG-8197) Reset prototype to base left Maison AI's sheet for the studio menu's Demo group */
+      await c.getByTestId('studio-block').click(); await settle(c, 600)
+      await c.getByTestId('demo-reset').click(); await settle(c, 500)
       await c.getByRole('dialog', { name: 'Reset the prototype?' }).getByRole('button', { name: 'Reset' }).click()
       await c.waitForLoadState('networkidle').catch(() => {}); await settle(c, 4000)
       ok(!(await cookie(C, 'om_session')) && !(await cookie(C, 'om_seen')), 'the reset forgets this browser’s sign-in — the demo’s own session again')

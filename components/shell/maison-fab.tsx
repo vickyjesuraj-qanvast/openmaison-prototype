@@ -212,7 +212,7 @@ function useAskKey(onPress?: () => void) {
  * words or a picture (it covered "7 leads" on Members, a row's "Open", a column-settings button at 1440) — it fades out of sight and comes back
  * as the pointer nears its corner (within `NEAR` px); its own 48 box still takes a press there, as it always did, so nothing under it changes
  * hands. Under a finger (`pass`): only a filled button (X-Ray's Send to client — 6-28) — it fades AND lets the tap through to that button; the
- * phone's slide-away on scroll and the lists' `--fab-clearance` do the rest. It comes back the moment nothing is under it and whenever it holds
+ * phone's slide-away on scroll and the page's one end band (`--om-page-end`) do the rest. It comes back the moment nothing is under it and whenever it holds
  * keyboard focus; ⌘J always asks. What is under it is read on a scroll, a resize and once a second (a list that loads late). An overlay over
  * the page (a sheet, a menu, the snackbar) is never "the page under it".
  * (the restore 2026-10-31 — R-16) The desk's `fade` is off: at a desk the button rests in sight in its corner, as before; only a finger's `pass`
@@ -306,6 +306,26 @@ function useStepAside(wrap: RefObject<HTMLDivElement | null>, edge = true) {
       }
       return false
     }
+    /* (round 19, lane M — PRJ-35: on a phone the button sat on "S$ 13,…" of the first Needs row, the end of Floorplan's demo note and a card's meta)
+       under a finger what it would cover can also be READ: a money figure (a quarter or more of its line hidden, wherever it is — a row, a card), or
+       a short line of words that is no control's (a note, a meta line — never a paragraph, which the phone's tuck would then chase down every page).
+       A control's own words keep REG-4049's rule (a card is a link, its words stay under it); only its figure counts. */
+    const MONEY = /S\$\s?\d/
+    const readHides = (top: Element, box: { left: number; top: number; w: number; h: number }) => {
+      const inControl = !!top.closest(CONTROL)
+      for (const c of Array.from(top.childNodes)) {
+        if (c.nodeType !== 3) continue
+        const words = (c.textContent ?? '').trim()
+        if (!words || (!MONEY.test(words) && (inControl || words.length > 80))) continue
+        const r = document.createRange(); r.selectNodeContents(c)
+        for (const q of Array.from(r.getClientRects())) {
+          const area = q.width * q.height
+          const w = Math.min(q.right, box.left + box.w) - Math.max(q.left, box.left), h = Math.min(q.bottom, box.top + box.h) - Math.max(q.top, box.top)
+          if (area > 0 && w > 0 && h > 0 && (w * h) / area >= 0.25) return true
+        }
+      }
+      return false
+    }
     /* (To-dos round 2's landing 2026-11-20 — a bug fix) a control that waits for the pointer (a row's ⋮, "+ Add tags", the person-plus: present,
        opacity 0 at rest — the Calm screens rule 2, REG-4580s) is nobody's to see, so the button resting on it hides nothing: it is passed over
        until the pointer shows it */
@@ -320,7 +340,7 @@ function useStepAside(wrap: RefObject<HTMLDivElement | null>, edge = true) {
         if (top.closest(OVERLAY)) return false   // something over the page is where the button is — the page isn't under it
         if (!seen(top)) continue
         /* under a finger: a control it would hide (P-02), a filled button (6-28), an open conversation's composer (1-43) */
-        if (!desk.matches) { const ctl = top.closest(CONTROL); if ((ctl && (hides(ctl, box) || inkHides(ctl, top, box))) || top.closest(FILLED) || top.closest(CONVERSATION) || writingUnder(top)) return true; continue }
+        if (!desk.matches) { const ctl = top.closest(CONTROL); if ((ctl && (hides(ctl, box) || inkHides(ctl, top, box))) || top.closest(FILLED) || top.closest(CONVERSATION) || writingUnder(top) || (phone.matches && readHides(top, box))) return true; continue }
         if (top.closest(CONTROL)) return true
         if (top.tagName === 'IMG' || textUnder(top, box)) return true
       }

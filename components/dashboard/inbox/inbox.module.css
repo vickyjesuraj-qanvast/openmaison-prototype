@@ -158,3 +158,24 @@ a.caughtNext:hover { color: var(--om-color-on-surface-default); text-decoration:
 }
 /* the whole list in its drawer: the tabs, then the rows with the card's own inset */
 .allBody { display: flex; flex-direction: column; gap: var(--om-spacing-2); min-width: 0; padding: var(--om-spacing-2) var(--om-spacing-4) var(--om-spacing-5); }
+
+/* (Round 19 — the audit's SH-16, REG-8209) a row's ⋮ (36) takes a 44 touch box under a finger — the house `::before` target */
+@media (hover: none) {
+  .more button { position: relative; }
+  .more button::before { content: ''; position: absolute; inset: -4px; }
+}
+
+/* (Round 19 — ASK-C, REG-8191) an approval's caption leads with the mark (its 16 glyph) — one icon wide, the words after it */
+.markLead { display: inline-flex; vertical-align: -3px; margin-right: var(--om-spacing-1); }
+
+/* (Round 19 — ASK-C, REG-8191) the card leads with "Approvals · n" and a hairline closes the band; the head's words are the approval tone's ink */
+.bandHead { margin: 0; padding: var(--om-spacing-1) var(--om-spacing-2); font: var(--om-type-subtitle-s); }
+.bandRule { height: var(--om-border-1); margin: var(--om-spacing-2) var(--om-spacing-2); background: var(--om-color-surface-variant); }
+/* (Round 19 — ASK-C) the See-all drawer's titles wrap to two lines, never an ellipsis over a decision's words */
+.allBody .title.title { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
+/* (r19 regression 2026-12-03 — REG-8191) the Needs ghost's stand-in for the compact ApprovalMark (dashboard-ghost.tsx `MarkGhost`): the Tag's 24 box, 4
+   inside, and its 16 glyph's line — an empty box would set the caption's line from its foot (2 taller a row on a phone) */
+.markGhost { position: relative; display: flex; align-items: center; box-sizing: border-box; width: 24px; height: 24px; padding: var(--om-spacing-1); font: var(--om-type-caption-xs); }   /* the DS Tag's own 10/12 */
+.markGhostBox { position: absolute; inset: 0; }
+.markGhostGlyph { display: flex; visibility: hidden; }   /* the mark's own glyph, unseen: its line is the Tag's */

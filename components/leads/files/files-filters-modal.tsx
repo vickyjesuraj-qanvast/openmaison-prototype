@@ -1,18 +1,13 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useMemo, useState } from 'react'
 import { Button, Checkbox } from '@/components/ds'
 import { useLiveApply } from '@/components/om/use-live-apply'
-import { useOverflow } from '@/components/om/use-overflow'
 import { Avatar } from '@/components/om/avatar'
 import { DateField } from '@/components/om/date-field'
-import { SurfaceFoot, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
+import { Dialog } from '@/components/om/dialog'
 import { Chips } from '@/components/om/chips'
-import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { useSheetLayout } from '@/components/om/sheet'
-import { bottomSheet, modalPanel, overlayFade } from '@/lib/motion'
 import { MSG } from '@/lib/forms'
 import { parseInputDate } from '@/lib/format'
 import { EMPTY_FILE_FILTERS, activeFileGroups, type FileFilters, type UploadWho } from '@/lib/leads/file-model'
@@ -47,16 +42,11 @@ export function FilesFiltersModal({ open, team, types, value, onApply, onClose, 
   /** Day-granular clock for the pickers' "today" ring (never Date.now() in render). */
   now?: number
 }) {
-  useScrollLock(open)
   const [tab, setTab] = useState<Group>('types')
   const [draft, setDraft] = useState<FileFilters>(value)
   const [wasOpen, setWasOpen] = useState(false)
   const [mountedAt] = useState(() => Date.now())
-  const panel = useRef<HTMLDivElement>(null)
-  const sheet = useSheetLayout()   // (REG-353) ≤767 the bottom sheet
-  useEscapeLayer(open, panel, onClose)
-  useDialogFocus(open, panel)
-  const [scrollRef, bodyScrolls] = useOverflow()
+  const upright = useSheetLayout({ sideways: false })   // (round 19, F-6) the desk's 600 stays a height; a phone's sheet is its content's
 
   // Render-phase adjust: every opening starts from the applied value on the first pane.
   if (open !== wasOpen) {
@@ -73,76 +63,68 @@ export function FilesFiltersModal({ open, team, types, value, onApply, onClose, 
   const toggleOwner = (id: string) => setDraft((d) => ({ ...d, owners: d.owners.includes(id) ? d.owners.filter((x) => x !== id) : [...d.owners, id] }))
 
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.div className={styles.overlay} variants={overlayFade} initial="initial" animate="animate" exit="exit"
-                    onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-          <motion.div ref={panel} className={`${surfaceClasses.panel} ${styles.panel}`} variants={sheet ? bottomSheet : modalPanel}
-                      role="dialog" aria-modal aria-label="Filters" tabIndex={-1} data-testid="files-filters">
-            {sheet ? <span className={surfaceClasses.grabber} aria-hidden /> : null}
-            <SurfaceHead title="Filters" onClose={onClose} />
-            <div className={styles.body}>
-              <div className={styles.rail} role="tablist" aria-label="Filter groups">
-                {TABS.map((t) => (
-                  <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={styles.tab}
-                          data-active={tab === t.key || undefined} onClick={() => setTab(t.key)}>
-                    <span>{t.label}</span>
-                    {dots[t.key] ? <span className={styles.tabDot} aria-label="Has selections" /> : null}
-                  </button>
-                ))}
-              </div>
-              <div ref={scrollRef} className={styles.content} role="tabpanel">
-                {tab === 'types' ? (
-                  <>
-                    <span className={styles.sectionTitle}>Type</span>
-                    <Chips multiple label="Type" options={types} value={draft.types} onChange={(v) => setDraft((d) => ({ ...d, types: v }))} />
-                  </>
-                ) : tab === 'seen' ? (
-                  <>
-                    <span className={styles.sectionTitle}>Who sees it</span>
-                    <Chips multiple label="Who sees it" options={SEEN.map((x) => x.label)} value={SEEN.filter((x) => (draft.seen ?? []).includes(x.key)).map((x) => x.label)}
-                           onChange={(v) => setDraft((d) => ({ ...d, seen: SEEN.filter((x) => v.includes(x.label)).map((x) => x.key) }))} />
-                  </>
-                ) : tab === 'owners' ? (
-                  <>
-                    <span className={styles.sectionTitle}>Owner</span>
-                    <div className={styles.list}>
-                      {team.map((m) => (
-                        <div key={m.id} className={styles.rowTwo} role="button" tabIndex={0} onClick={() => toggleOwner(m.id)}
-                             onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleOwner(m.id) } }}>
-                          <Avatar name={m.name} color={m.color} size={40} tooltip={false} />
-                          <span className={styles.rowText}>
-                            <span className={styles.rowName}>{m.name}</span>
-                            <span className={styles.rowRole}>{m.isYou ? `${m.role} (you)` : m.role}</span>
-                          </span>
-                          <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                            <Checkbox isSelected={draft.owners.includes(m.id)} onChange={() => toggleOwner(m.id)} aria-label={m.name} />
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <span className={styles.sectionTitle}>Updated</span>
-                    <div className={styles.dateRow}>
-                      <DateField label="From" value={draft.from} today={today} error={rangeBad || undefined}
-                                 onChange={(v) => setDraft((d) => ({ ...d, from: v }))} />
-                      <DateField label="To" value={draft.to} today={today} error={rangeBad ? MSG.dateRange : undefined}
-                                 onChange={(v) => setDraft((d) => ({ ...d, to: v }))} />
-                    </div>
-                  </>
-                )}
-              </div>
+    <Dialog open={open} onClose={onClose} title="Filters" size="form" width={600} height={upright ? undefined : 600} testId="files-filters" tight
+            rail={(
+        <>
+            {TABS.map((t) => (
+              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={styles.tab}
+                      data-active={tab === t.key || undefined} onClick={() => setTab(t.key)}>
+                <span>{t.label}</span>
+                {dots[t.key] ? <span className={styles.tabDot} aria-label="Has selections" /> : null}
+              </button>
+            ))}
+        </>
+      )}
+            railProps={{ className: styles.rail, role: 'tablist', 'aria-label': 'Filter groups' }}
+            bodyProps={{ role: 'tabpanel' }}
+            footer={(
+        <>
+          <Button variant="secondary" appearance="outlined" onPress={() => setDraft(EMPTY_FILE_FILTERS)}>Clear</Button>   {/* (the calm UI build 2026-10-27 — W-010) sentence case, the Filters modals' one word */}
+          {/* (REG-464) The draft is already applied — Done only closes. */}
+          <Button onPress={onClose}>Done</Button>
+        </>
+      )}>
+        {tab === 'types' ? (
+          <>
+            <span className={styles.sectionTitle}>Type</span>
+            <Chips multiple label="Type" options={types} value={draft.types} onChange={(v) => setDraft((d) => ({ ...d, types: v }))} />
+          </>
+        ) : tab === 'seen' ? (
+          <>
+            <span className={styles.sectionTitle}>Who sees it</span>
+            <Chips multiple label="Who sees it" options={SEEN.map((x) => x.label)} value={SEEN.filter((x) => (draft.seen ?? []).includes(x.key)).map((x) => x.label)}
+                   onChange={(v) => setDraft((d) => ({ ...d, seen: SEEN.filter((x) => v.includes(x.label)).map((x) => x.key) }))} />
+          </>
+        ) : tab === 'owners' ? (
+          <>
+            <span className={styles.sectionTitle}>Owner</span>
+            <div className={styles.list}>
+              {team.map((m) => (
+                <div key={m.id} className={styles.rowTwo} role="button" tabIndex={0} onClick={() => toggleOwner(m.id)}
+                     onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleOwner(m.id) } }}>
+                  <Avatar name={m.name} color={m.color} size={40} tooltip={false} />
+                  <span className={styles.rowText}>
+                    <span className={styles.rowName}>{m.name}</span>
+                    <span className={styles.rowRole}>{m.isYou ? `${m.role} (you)` : m.role}</span>
+                  </span>
+                  <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                    <Checkbox isSelected={draft.owners.includes(m.id)} onChange={() => toggleOwner(m.id)} aria-label={m.name} />
+                  </span>
+                </div>
+              ))}
             </div>
-            <SurfaceFoot shadow={bodyScrolls}>
-              <Button variant="secondary" appearance="outlined" onPress={() => setDraft(EMPTY_FILE_FILTERS)}>Clear</Button>   {/* (the calm UI build 2026-10-27 — W-010) sentence case, the Filters modals' one word */}
-              {/* (REG-464) The draft is already applied — Done only closes. */}
-              <Button onPress={onClose}>Done</Button>
-            </SurfaceFoot>
-          </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+          </>
+        ) : (
+          <>
+            <span className={styles.sectionTitle}>Updated</span>
+            <div className={styles.dateRow}>
+              <DateField label="From" value={draft.from} today={today} error={rangeBad || undefined}
+                         onChange={(v) => setDraft((d) => ({ ...d, from: v }))} />
+              <DateField label="To" value={draft.to} today={today} error={rangeBad ? MSG.dateRange : undefined}
+                         onChange={(v) => setDraft((d) => ({ ...d, to: v }))} />
+            </div>
+          </>
+        )}
+    </Dialog>
   )
 }

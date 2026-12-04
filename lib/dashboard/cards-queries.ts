@@ -339,12 +339,14 @@ export async function fetchSite(ctx: DashCtx): Promise<SiteData | null> {
     const where = clientOf.get(u.leadId) ?? u.projectName
     const mine = files.filter((f) => f.updateId === u.id && isPhoto(f)).sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
     const base = { href, update: u.id, title: u.title, where, when, photos: mine.length, caption: [u.title, u.projectName, dayLabel(day)].join(' · ') }
-    /* an update with no photo still shows: its tile is its glyph and its words */
-    if (!mine.length) { photos.push({ ...base, key: `u:${u.id}`, src: null, alt: u.title }); continue }
+    /* (Round 19 — SH-23, REG-8202) the card is the site's photos: an update with none is not listed (it was a grey tile saying its caption twice) — its
+       words stay in the project's Updates, where Needs you and the bell already point at it */
+    if (!mine.length) continue
     for (const f of mine) photos.push({ ...base, key: `f:${f.id}`, src: f.thumb ?? `/files/img/${f.id}`, alt: `${u.title} — ${u.projectName}` })
   }
+  if (!photos.length) return null
   const count = photos.filter((p) => p.src).length
-  return { photos: photos.slice(0, SITE_MAX), count, updates: shown.length, href: shown.length === 1 ? photos[0]!.href : null }
+  return { photos: photos.slice(0, SITE_MAX), count, updates: new Set(photos.map((p) => p.update)).size, href: new Set(photos.map((p) => p.update)).size === 1 ? photos[0]!.href : null }
 }
 
 /** (for the app shell's ghost seed — lib/ghost-shapes.server.ts, lane D1) Whether On site has something to show this member: an update
@@ -354,7 +356,14 @@ export async function siteThisWeek(viewer: Viewer, now = Date.now()): Promise<bo
   if (!opensWorkspace(viewer.role)) return false
   const since = new Date(studioDayBegan(now, 1 - SITE_DAYS))   // (Vicky's pending calls 2026-11-25, R10-7)
   const [ups, seen] = await Promise.all([publishedSiteUpdateRows(since), visibleLeadIds(viewer)])
-  const live = ups.filter((u) => !seen || seen.has(u.leadId))
+  const seenUps = ups.filter((u) => !seen || seen.has(u.leadId))
+  if (!seenUps.length) return false
+  /* (Round 19 — SH-23) the card lists only updates with a photo, so the ghost asks for one too */
+  const withPhoto = new Set((await db.select({ updateId: projectUpdateFiles.updateId, kind: leadFiles.kind, mime: leadFiles.mime })
+    .from(projectUpdateFiles).innerJoin(leadFiles, eq(leadFiles.id, projectUpdateFiles.fileId))
+    .where(and(inArray(projectUpdateFiles.updateId, seenUps.map((u) => u.id)), isNull(leadFiles.deletedAt))))
+    .filter((f) => f.kind === 'image' || (f.mime ?? '').startsWith('image/')).map((f) => f.updateId))
+  const live = seenUps.filter((u) => withPhoto.has(u.id))
   if (!live.length) return false
   if (runsStudio(viewer.role)) return true
   const reach = [viewer.id, ...(viewer.role === 'Manager' ? viewer.teamIds : [])]

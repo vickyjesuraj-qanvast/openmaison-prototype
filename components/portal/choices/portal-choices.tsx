@@ -1,5 +1,6 @@
 'use client'
 
+import { scrollBehavior } from '@/lib/motion'
 import { useEffect } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { EmptyState } from '@/components/om/empty-state'
@@ -21,7 +22,7 @@ import styles from './choices.module.css'
 function pulse(id: string) {
   const el = document.querySelector<HTMLElement>(`[data-choice-id="${CSS.escape(id)}"]`)
   if (!el) return
-  el.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  el.scrollIntoView({ block: 'start', behavior: scrollBehavior() })
   el.removeAttribute('data-fresh'); void el.offsetWidth; el.setAttribute('data-fresh', '')
   window.setTimeout(() => el.removeAttribute('data-fresh'), 1500)
 }

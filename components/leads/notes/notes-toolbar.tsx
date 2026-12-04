@@ -37,7 +37,7 @@ export type NotesToolbarProps = {
  */
 export function NotesToolbar({ query, onQuery, onNew, views, newLast = false }: NotesToolbarProps) {
   const [menu, setMenu] = useState<'new' | null>(null)
-  const sheet = useSheetLayout()   // (REG-354) the mobile canvas' one-row toolbar
+  const sheet = useSheetLayout({ sideways: false })   // (REG-354) the mobile canvas' one-row toolbar
   /* (REG-275) The box matches what a row SHOWS — title, secondary line, the printed date — plus the note's
      body as plain text. The placeholder names the fields people reach for; the aria-label is the plain name. */
   const search = <ToolbarSearch query={query} onQuery={onQuery} placeholder="Search title, note, outcome…" label="Search notes" />

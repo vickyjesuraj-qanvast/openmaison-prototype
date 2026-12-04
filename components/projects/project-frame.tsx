@@ -1,5 +1,6 @@
 'use client'
 
+import { scrollBehavior } from '@/lib/motion'
 import { tickRefusal } from '@/lib/settings/role-resolve'   // (ro2) installed in the browser by the shell
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -255,6 +256,7 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
   const closedLine = useMemo(() => {
     if (!landClosed) return null
     const g = groupOf(landClosed)
+    if (landClosed === 'money' && opensProjectView(d.viewer.role, 'money')) return `Payments are the project team’s — opened ${groupOf(tab).label}`   // (round 19, PRJ-31) the menu opens it; the team doesn't (the lock card's words)
     const whole = g.views.every((v) => !opensProjectView(d.viewer.role, v.slug))
     const what = whole ? g.label : PROJECT_TABS.find((t) => t.slug === landClosed)?.label ?? g.label
     const who = (ROLE_PLURAL as Record<string, string>)[menuRoleOf(d.viewer.role)] ?? 'this role'
@@ -361,7 +363,7 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
     if (r === 'invite' || r === 'dates:end') onSetup(r)
     else if (r === 'visualizer') openVisualizer()
     else if (r === 'hold') setHoldOpen(true)
-    else if (r === 'setup') document.querySelector('[data-card="needs"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })   // (simplify S-01) Getting started's leftovers are Needs you rows ("Before work starts")
+    else if (r === 'setup') document.querySelector('[data-card="needs"]')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })   // (simplify S-01) Getting started's leftovers are Needs you rows ("Before work starts")
   }
   /* (parity P-01 · P-09 · Q-04) the info column's pencil — the frame's Edit details (`editDetails`, package K-A2): the lead's form in place, a
      Won project's client being its lead's, with the project's own section after it */
@@ -568,7 +570,8 @@ export function ProjectFrame({ d, tab, body, origin, views }: { d: ProjectDetail
               {/* (the consistency round 2026-11-25, A1-22) the first chip to step aside where the title would be cut — the number is in Client details */}
               {/* (the standard page 2026-11-25 — REG-6480) a title without the client's name: the name rides here as the door to Client details */}
               {!books && !clientWords ? <span className={styles.headPhone} data-chip-drop="first"><button ref={clientRef} type="button" className={styles.clientDoor} aria-haspopup="dialog" aria-expanded={panel?.kind === 'client'} onClick={() => togglePanel('client')} data-testid="project-client-door">{titleCaseName(lead.name)}</button></span> : null}
-              {lead.phone ? <span className={styles.headPhone} data-chip-drop="first"><ContactPhone chip phone={lead.phone} touch={touchNow} onCopy={copyPhone} onWhatsApp={openWhatsApp} testId="project-head-phone" /></span> : null}
+              {/* (Round 19, PRJ-13 · M3) the Overview's info column carries the number (Copy · WhatsApp) under the client's name: the header's chip steps aside there — one copy of the number, said where it is the door */}
+              {lead.phone && !(standard && tab === '') ? <span className={styles.headPhone} data-chip-drop="first"><ContactPhone chip phone={lead.phone} touch={touchNow} onCopy={copyPhone} onWhatsApp={openWhatsApp} testId="project-head-phone" /></span> : null}
             </>
           }
           actions={

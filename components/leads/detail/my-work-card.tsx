@@ -5,13 +5,12 @@ import { useFlagPref } from '@/lib/prefs'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import type { LeadTask } from '@/lib/db/schema'
-import { displayDayNear, isOverdue, studioDate } from '@/lib/format'
 import { DUE_BUCKET_LABEL, groupTasks, type DueBucket, type TaskGroup } from '@/lib/leads/task-groups'   // (the to-do consistency round) the list's one rule
 import type { TaskRow } from '@/lib/leads/tasks'
 import { outsideOf } from '@/lib/leads/outside'
 import { TodoLine, type TodoFace } from '@/components/leads/tasks/todo-line'
 import { Card, CardEmpty, CardRule } from './card'
-import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import styles from './my-work-card.module.css'
 
 /**
@@ -107,12 +106,10 @@ export function MyWorkCard({ tasks, now: clock, onCreate, onComplete, onReopen, 
 
   /* (the Dashboard redesigned, 2026-10-26 — P-13, his Build mark: "Needs attention" means one thing — a project's health, REG-914) the head
      names what it counts, the overdue tasks: "1 task overdue" (the mock's "2 tasks need attention", 858:24989, reversed) */
-  const late = open.filter((t) => isOverdue(t.dueAt, now)).length
+  /* (Round 19 — the whole-app audit 2026-12-03, LD-12) The house head, "Title · n": the card said "Open to-dos · Thu 3 Dec" — a date that read like
+     a due date — and, at its right, "1 to-do overdue", which the Overdue group below says by itself. The count is the rows the groups list. */
   const T = wordsFor('todo')
-  const metaRight = late > 0
-    ? `${countOf(late, 'todo')} overdue`   // (Overdue again 2026-11-25, REG-6511) "overdue" again — R2's "late" reversed
-    : undefined
-
+  const shown = groups.reduce((n, g) => n + g.tasks.length, 0)
   /* (the calm UI build 2026-10-27, 2-28 · W-269) "Open tasks": the card lists every open task on the record, not the viewer's (it read "MY TASKS"
      over James's and nobody's). (The tasks carry no members here, so "1 is yours" waits for the loader to hand them.) (2-04 · 2-23 · W-384 ·
      W-507) Empty: ONE outlined "Add a task" — the page's filled button is its header's (T-03).
@@ -122,13 +119,12 @@ export function MyWorkCard({ tasks, now: clock, onCreate, onComplete, onReopen, 
     <Card
       title={`Open ${T.many}`}
       headGap={8}
-      meta={(
-        <span className={styles.headMeta} data-testid="my-work-date">
+      meta={shown > 0 ? (
+        <span className={styles.headMeta} data-testid="my-work-count">
           <span>·</span>
-          <span>{displayDayNear(studioDate(now), now)}</span>   {/* (the consistency round 2026-11-25, R1 · A1-32) "Tue 24 Nov" — no comma, as the lines under it */}
+          <span>{shown}</span>
         </span>
-      )}
-      metaRight={metaRight}
+      ) : undefined}
       onOpen={onOpenTab}
       openLabel={`Open the ${T.many}`}
       testId="my-work"

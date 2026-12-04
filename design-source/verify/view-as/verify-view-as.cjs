@@ -35,10 +35,14 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   const menu = page.getByRole('menu', { name: 'View as' })
   await menu.waitFor()
   /* (the restore 2026-10-31, a deliberate change — R-13) View as and the plan are in the menu itself again, no Demo fold */
-  ok(await menu.getByRole('group', { name: 'Members' }).count() === 1 && await menu.getByTestId('demo-fold').count() === 0, 'the menu shows View as itself — no fold to open')
+  /* (r19 2026-12-03, a deliberate change — REG-8197) View as is one row, "View as · {who you are now} ›", opening its own panel in the menu (a back
+     leads out) — still no Demo fold; the menu's Studio group wears the "Demo" tag */
+  ok(await menu.getByTestId('demo-fold').count() === 0 && (await menu.getByTestId('demo-viewas-open').innerText()).includes(`View as · ${DANE}`), 'the menu says "View as · Dane" on one row — no fold to open (r19 2026-12-03, a deliberate change)')
+  ok(await menu.getByText('Demo', { exact: true }).first().isVisible(), 'Demo tag')   // (r19 2026-12-03, a deliberate change) the Studio group's title wears it
+  await menu.getByTestId('demo-viewas-open').click()
+  await menu.getByRole('group', { name: 'Members' }).waitFor()
   const items = menu.getByRole('group', { name: 'Members' }).getByRole('menuitemradio')   // (REG-705) the menu also holds the Studio plan group
   ok((await items.count()) === 9, `menu lists ${await items.count()} members (9 expected, Hui Min, Priya Tan · Accounting and Nurul Huda · Marketing included)`) /* (parity map, FB-114; S44O — call C6, R164's Marketing member: deliberate changes of this rule) */
-  ok(await menu.getByText('Demo', { exact: true }).first().isVisible(), 'Demo tag')   // (the consistency round 2026-11-25, a deliberate change) REG-6393: the Studio plan group wears the same "Demo only" tag — the first is View as's here   // (the sales demo 2026-11-30, a deliberate change)
   ok((await items.filter({ hasText: DANE }).getAttribute('aria-checked')) === 'true', 'Dane is ticked')
   ok(await items.filter({ hasText: 'Hui Min' }).getByText('Admin', { exact: true }).isVisible(), 'Hui Min · Admin')
   ok(await items.filter({ hasText: SARAH }).getByText(`Designer · reports to ${JAMES}`).isVisible(), `${SARAH} · Designer · reports to ${JAMES}`)
@@ -90,6 +94,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   console.log('Back to Dane')
   await page.getByRole('button', { name: /^Demo Studio/ }).click()
   await page.getByRole('menu', { name: 'View as' }).waitFor()   // (the restore 2026-10-31, a deliberate change — R-13) no fold
+  await page.getByRole('menu', { name: 'View as' }).getByTestId('demo-viewas-open').click()   // (r19 2026-12-03, a deliberate change — REG-8197) View as's own panel
   await page.getByRole('menu', { name: 'View as' }).getByRole('menuitemradio').filter({ hasText: DANE }).click()
   await page.getByText(`Viewing as ${DANE} · Owner`).waitFor({ timeout: 10000 })
   ok(q(`SELECT id FROM members WHERE is_you = 1`) === 'dane', 'the flag is back on Dane')
@@ -99,9 +104,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   console.log('Phone 390')
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   await phone.goto(`${BASE}/leads`, { waitUntil: 'networkidle' })
-  await phone.getByRole('button', { name: /^More( \(|$)/ }).click()   // REG-805 (UX audit V3): the dock's More names its counts, "More (Tasks …)"
-  const row = phone.getByRole('button', { name: /View as/ })
-  ok(await row.isVisible(), 'More › View as row')
+  /* (r19 2026-12-03, a deliberate change — REG-8208) More holds places; View as lives in the You sheet (the top bar's avatar) */
+  await phone.getByRole('button', { name: /^You — / }).click()
+  const row = phone.getByRole('menu', { name: 'You' }).getByTestId('demo-viewas-open')
+  ok(await row.isVisible(), 'You › View as row (r19 2026-12-03, a deliberate change)')
   ok((await row.innerText()).includes('Dane'), 'the row names Dane')
   await phone.screenshot({ path: `${OUT}/va-07-phone-more.png` })
   await row.click()
@@ -112,8 +118,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   console.log('Overflow at 320')
   const small = await browser.newPage({ viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: true })
   await small.goto(`${BASE}/leads`, { waitUntil: 'networkidle' })
-  await small.getByRole('button', { name: /^More( \(|$)/ }).click()
-  await small.getByRole('button', { name: /View as/ }).click()
+  await small.getByRole('button', { name: /^You — / }).click()   // (r19 2026-12-03, a deliberate change — REG-8208) View as is in You
+  await small.getByTestId('demo-viewas-open').click()
   await small.getByRole('menuitemradio').first().waitFor()
   ok(await small.evaluate(() => document.documentElement.scrollWidth <= 320), 'no sideways scroll at 320')
 

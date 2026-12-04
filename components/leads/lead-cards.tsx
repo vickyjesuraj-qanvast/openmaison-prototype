@@ -11,8 +11,8 @@ import { canReturnLead, projectHoldsDelete } from '@/lib/leads/stage-policy'
 import { highlightMatch, highlightPhone } from '@/components/leads/highlight'
 import type { LeadRow } from '@/lib/leads/queries'
 import { StageChip } from './stage-chip'   // (Vicky's fixes 2026-11-26, F3 · F4) the one stage chip
-import { daysSince, displayDateNear, isOverdue, phoneDisplay, phoneLocal } from '@/lib/format'
-import { agoWords, budgetCard } from '@/lib/leads/row-text'
+import { daysSince, displayDateNear, isOverdue, moneyCard, phoneDisplay, phoneLocal } from '@/lib/format'
+import { agoWords } from '@/lib/leads/row-text'
 import { cardLines, parked, waHref } from './lead-card-words'
 import { useLongPress } from '@/components/leads/quotes/use-long-press'   // (UAT round 2026-11-02 — row 458) hold to select, the Quotes / Tasks cards' way
 import styles from './lead-cards.module.css'
@@ -211,8 +211,8 @@ function LeadCard({ row, now, query, stageOpen, unseen, onSeen, onOpen, onStageC
             </a>
           ) : null}
         </span>
-        <span className={styles.dot} aria-hidden>·</span>
-        <span>{budgetCard(row.budgetMinor)}</span>   {/* (UX audit L8) no budget known reads "--", never S$0 */}
+        {/* (UX audit L8) no budget known: nothing — (round 19 · LD-21 · LD-20) not a "· — ·" inside the sentence, and the money in `moneyCard`'s words as the rows and tiles print it */}
+        {row.budgetMinor > 0 ? <><span className={styles.dot} aria-hidden>·</span><span>{moneyCard(row.budgetMinor)}</span></> : null}
         <span className={styles.dot} aria-hidden>·</span>
         <span>{highlightMatch(sourceWords(row.source), query)}</span>
       </p>

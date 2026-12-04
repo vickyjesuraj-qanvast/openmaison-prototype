@@ -33,9 +33,9 @@ export function SignBar({ state }: { state: SignBarState }) {
           <span className={ph.barPrimary}><Button size="lg" isDisabled={!!state.busy} onPress={state.onPress} data-testid="sign-bar-primary">{state.label}</Button></span>
         </div>
       ) : (
-        <div className={ph.barRow}>
+        <div className={`${ph.barRow} ${ph.barSigned}`} data-signed="">   {/* (Round 19, DOC-29 — REG-8100) the line above, a full-width verb under it: at 390 the words wrapped to three lines beside a half-width button */}
           <button type="button" className={ph.barState} onClick={state.onLine} data-testid="sign-bar-signed"><Icon name="check_circle" size={24} /><span className={ph.barStateText}>{state.line}</span></button>
-          <Button variant="secondary" appearance="outlined" size="lg" iconStart={<Icon name="share" size={20} />} onPress={state.onSave} data-testid="sign-bar-save">Download a copy</Button>   {/* (the calm UI build 2026-10-27, 4-09 · W-351) the desk's verb — on a phone it still opens the share sheet */}
+          <Button variant="secondary" appearance="outlined" size="lg" iconStart={<Icon name="download" size={20} />} onPress={state.onSave} data-testid="sign-bar-save">Download a copy</Button>   {/* (the calm UI build 2026-10-27, 4-09 · W-351) the desk's verb — on a phone it still opens the share sheet */}
         </div>
       )}
     </div>

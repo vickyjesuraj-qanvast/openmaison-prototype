@@ -101,7 +101,7 @@ const nextInvoiceNo = () => {
     await go('/projects')
     ok(/S\$ ?81,355/.test(await p.locator('[data-kb-row]').filter({ hasText: 'Ryan' }).first().innerText()), 'the listing’s Contract value includes the approved VO')   /* (the calm UI build 2026-10-27, a deliberate change) T-01 words; the reports' door is the ⋮'s "Reports" row (1-30); rows say money as cards do, "S$ 81,355" (T-11) */
     const act = await (async () => { await go(`/projects/${ryan}/activity`); for (let i = 0; i < 20 && await p.getByTestId('activity-popup-older').count(); i++) { await p.getByTestId('activity-popup-older').click(); await p.waitForTimeout(300) }; return p.locator('[data-testid="activity-feed"]').innerText() })()   /* (the standard page 2026-11-25, a deliberate change) /activity opens the ⋮'s popup over the Overview, opened to the start */
-    ok(/approved the variation order “VO-1” on its confirmation link — the contract went from S\$77,900\.12 to S\$81,355\.42/.test(act) && /re-sized to the S\$81,355\.42 contract/.test(act), 'Activity: the approval and the rebalance')
+    ok(/approved the variation order “VO-1” on its confirmation link — the contract went from S\$ 77,900 to S\$ 81,355(?!\.?\d)/.test(act) && /re-sized to the S\$ 81,355 contract/.test(act), 'Activity: the approval and the rebalance')   // (r19 2026-12-03, a deliberate change — REG-8433: Activity says a stored sum as a card does, "S$ 81,355")
     ok(/sent the Deposit invoice “INV-2026-001”/.test(act) && /submitted the Deposit invoice/.test(act), 'Activity: a Designer’s invoice submitted, then sent by the Owner')
 
     // ── Who sees money (F-17) ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -110,7 +110,8 @@ const nextInvoiceNo = () => {
     await go(`/projects/${ben}`)
     ok(await p.locator('a').filter({ hasText: /^(Payments|Money)$/ }) /* (the calm UI build 2026-10-27, a deliberate change) 3-02 */.count() === 0 && await p.locator('[data-card="money"]').count() === 0, 'she sees the project, but no Money tab and no Money card')
     await go(`/projects/${ben}/money`)
-    ok(await p.locator('[data-testid="money-hidden"]').isVisible() && await p.locator('[data-testid="money-tiles"]').count() === 0, 'the Money address answers with the rule, and no figures')
+    /* (r19 2026-12-03, a deliberate change — PRJ-31) the Money address lands on her own tab with the lock card's words in one snackbar, as Client and Design do */
+    ok(!/\/money$/.test(new URL(p.url()).pathname) && await p.locator('[data-testid="money-tiles"]').count() === 0 && await p.getByText(/^Payments are the project team’s — opened /).count() > 0, 'the Money address answers with the rule, and no figures')
     await shot('money-hidden-1440')
     as('dane')
 

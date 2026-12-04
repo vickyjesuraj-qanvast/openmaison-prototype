@@ -1,5 +1,6 @@
 'use client'
 
+import { scrollBehavior } from '@/lib/motion'
 import { useRef, useState, type CSSProperties } from 'react'
 import { Button, TextArea } from '@/components/ds'
 import { Chips } from '@/components/om/chips'
@@ -59,7 +60,7 @@ export function ChoiceBoard({ choice, mode, contact, clientName, onConfirm, onAn
       if (!el) return
       const r = el.getBoundingClientRect()
       const dock = document.querySelector<HTMLElement>('[data-testid="portal-dock"]')?.getBoundingClientRect().height ?? 0
-      if (r.bottom > window.innerHeight - dock - 16 || r.top < 0) el.scrollIntoView({ block: 'end', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+      if (r.bottom > window.innerHeight - dock - 16 || r.top < 0) el.scrollIntoView({ block: 'end', behavior: scrollBehavior() })
     }))
   }
   const day = (ms: number) => clientDay(ms, now ?? ms)

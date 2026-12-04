@@ -15,7 +15,7 @@
 .main {
   flex: 1; min-width: 0;
   padding: var(--om-spacing-6);
-  padding-bottom: var(--fab-clearance, 96px);
+  padding-bottom: var(--om-page-end);   /* (round 19, F-1) the editor route group has no shell column, so the page ends on the one token itself */
   display: flex; flex-direction: column; gap: var(--om-spacing-6);
 }
 /* The five movable sections (motion Reorder.Group) keep the column's rhythm. */
@@ -53,6 +53,9 @@
   .page[data-strip] { --bulk-bar-shift: 0px; }
   .stickyTabs.stickyTabs { top: 0; }   /* the header leaves the sticky stack ≤767 (editor-header.module.css) */
   .page { --editor-sticky: 48px; }
-  .main { padding: var(--om-spacing-4); padding-bottom: var(--fab-clearance, 96px); gap: var(--om-spacing-4); }
+  .main { padding: var(--om-spacing-4); padding-bottom: var(--om-page-end); gap: var(--om-spacing-4); }
   .group { gap: var(--om-spacing-4); }
 }
+
+/* (Round 19, ASK-C — REG-8076) the status pill while the quote waits for approval: the tone's ink, its outline in the same ink */
+.pillWaiting.pillWaiting { border-color: currentColor; }

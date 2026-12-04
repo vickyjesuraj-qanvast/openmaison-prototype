@@ -234,7 +234,8 @@ const cleanup = () => {
         sql(`update projects set on_hold_at = ${Date.now()}, on_hold_reason = '', on_hold_until = null, on_hold_by = 'dane' where id = '${PROJ[0]}'`)
         await o.goto(`${BASE}/projects/${PROJ[0]}`, { waitUntil: 'networkidle' })
         const bp = await brief()   // (the standard page 2026-11-25, a deliberate change) the demo's Overview and its brief card again
-        ok(/On hold since/.test(bp) && !/reads the reason/.test(bp), '436 · a project on hold with no reason never says the client "reads the reason"')   // (the standard page 2026-11-25, a deliberate change)
+        /* (r19 2026-12-03, a deliberate change — REG-8257: say it once on the first screen) the hold's own Needs row says its day: the brief names the hold once and speaks to what is next */
+        ok(/On hold/.test(bp) && !/reads the reason/.test(bp), '436 · a project on hold with no reason never says the client "reads the reason" (r19 2026-12-03, a deliberate change)')   // (the standard page 2026-11-25, a deliberate change)
         await o.screenshot({ path: path.join(dir, '436-project-hold-no-reason-1440.png') })
       }
       await c3.close()

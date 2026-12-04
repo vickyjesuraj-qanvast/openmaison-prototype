@@ -10,6 +10,8 @@ import { Drawer } from '@/components/om/drawer'
 import { ChipRail } from '@/components/om/chip-rail'
 import { Icon } from '@/components/om/icon'
 import { useSheetLayout } from '@/components/om/sheet'
+import { useMediaQuery } from '@/lib/breakpoint'
+import { approvalTone } from '@/components/om/approval-mark'
 import { Row } from '@/components/projects/overview/row'
 import { useAfterCall } from '@/components/dashboard/after-call'
 import { duration, ease } from '@/lib/motion'
@@ -55,7 +57,8 @@ export function revealInboxRow(key: string): boolean {
  * every action are as they were.
  */
 export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxData; next?: InboxNext }) {
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the card's phone row count is a ≤767 layout
+  const narrow = useMediaQuery('(max-width: 1024px)')   // (Round 19 — SH-29, REG-8205) at ≤1024 the chips take their own row under the card's title, as a phone's
   const router = useRouter()
   const pathname = usePathname()
   const search = useSearchParams()
@@ -82,7 +85,9 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
   if (!chipLive) setChip('all')
   const listed = live.filter((r) => inChip(r, chipLive ? chip : 'all'))
   const limit = phone ? INBOX_SHOWN_PHONE : INBOX_SHOWN
-  const shown = listed.slice(0, limit)
+  /* (Round 19 — ASK-C, REG-8191) the Approvals band never folds: every approval shows, and the limit counts only what comes after them */
+  const okCount = listed.filter((r) => r.ok).length
+  const shown = listed.slice(0, Math.max(limit, okCount))
   const hidden = listed.length - shown.length
   /* (the restore 2026-10-31 — R-04) the tabs and their counts show whenever they narrow the list, as the calm pass had them (the calm UI build
      had kept them for lists of eight rows or more, 1-01) */
@@ -208,9 +213,9 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
       {/* the grid's one card head (lane C3's CardFrame): the title, its count, the tabs at its right — on a phone the tabs take the body's
           first line instead, the card's whole width (the first pass's phone: the head is too narrow for four) */}
       {/* (the calm UI build 2026-10-27 — the audit's T-01 · 1-02) "Needs your attention" (was "Needs you") — the one word for what waits on you */}
-      <CardFrame card="needs" title={CARD_LABEL.needs} meta={live.length ? String(live.length) : undefined} legend={phone ? undefined : tabs} testId="needs">
+      <CardFrame card="needs" title={CARD_LABEL.needs} meta={live.length ? String(live.length) : undefined} legend={narrow ? undefined : tabs} testId="needs">
         <div className={`${overview.body} ${styles.body}`}>
-          {phone && tabs ? <div className={styles.tabsLine}>{tabs}</div> : null}
+          {narrow && tabs ? <div className={styles.tabsLine}>{tabs}</div> : null}
           {!live.length ? (
             <div className={styles.caught} data-testid="needs-empty">
               <span className={styles.glyph} data-tone="done" aria-hidden data-testid="needs-caught-mark"><Icon name="check" size={18} weight={300} /></span>
@@ -220,7 +225,16 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
               </div>
             </div>
           ) : (
-            <div className={`${overview.group} ${styles.list}`} data-kb-list="item" data-testid="needs-list">{rowsOf(shown)}</div>
+            <div className={`${overview.group} ${styles.list}`} data-kb-list="item" data-testid="needs-list">
+              {okCount && (chipLive ? chip : 'all') === 'all' ? (
+                <>
+                  <p className={styles.bandHead} data-testid="needs-approvals-head"><span className={approvalTone.ink}>{`Approvals · ${okCount}`}</span></p>
+                  {rowsOf(shown.filter((r) => r.ok))}
+                  {shown.length > okCount ? <div className={styles.bandRule} role="separator" /> : null}
+                  {rowsOf(shown.filter((r) => !r.ok))}
+                </>
+              ) : rowsOf(shown)}
+            </div>
           )}
           {hidden > 0 || set.length ? (
             <div className={styles.foot}>

@@ -8,7 +8,7 @@
 .headActions { display: flex; align-items: center; gap: 0; flex-shrink: 0; margin-right: calc(-1 * var(--om-spacing-2)); }
 .body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--om-spacing-4); display: flex; flex-direction: column; gap: var(--om-spacing-4); }
 /* (Dane UAT, Figma b-fab) The Maison AI button sits over this pane's bottom-right corner (REG-507): the end of the list scrolls clear of it — More options, Reset this block. */
-.body { padding-bottom: var(--fab-clearance); }
+.body { padding-bottom: var(--om-page-end); }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--om-spacing-3); }
 .field { display: flex; flex-direction: column; gap: var(--om-spacing-1); min-width: 0; }
 .field[data-wide] { grid-column: 1 / -1; }
@@ -40,7 +40,7 @@
 .toggles { display: flex; gap: 2px; }
 .style { grid-column: 1 / -1; border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-1); }
 .styleHead { display: flex; align-items: center; gap: var(--om-spacing-2); width: 100%; min-height: 40px; padding: var(--om-spacing-2) var(--om-spacing-3); border: 0; background: none; cursor: pointer; text-align: left; color: var(--om-color-on-surface-default); }
-.styleHead:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .styleHead:hover { background: var(--om-color-hover-04p); } }
 .styleTitle { font: var(--om-type-subtitle-m); flex-shrink: 0; }
 .styleSummary { flex: 1; min-width: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .style .grid { padding: var(--om-spacing-2) var(--om-spacing-3) var(--om-spacing-3); }
@@ -61,7 +61,7 @@
 .rowNarrow { width: 72px; flex-shrink: 0; }
 .rowMm { width: 72px; flex-shrink: 0; }   /* the "mm" label needs the box the old row gave it; 60 cut it to "m…" */
 .rowBtn { display: flex; align-items: center; gap: var(--om-spacing-2); width: 100%; min-height: 36px; padding: 0 var(--om-spacing-2); border: 0; border-radius: var(--om-radius-1); background: none; cursor: pointer; text-align: left; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
-.rowBtn:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .rowBtn:hover { background: var(--om-color-hover-04p); } }
 .rowBtn[data-on] { background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); }
 .rowBtn .rowLabel { color: inherit; }
 .rowMeta { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
@@ -94,7 +94,7 @@
    a pressable row as the inspector's other lists (36 at rest, 44 on touch). */
 .looks { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--om-spacing-1); }
 .look { display: flex; align-items: center; gap: var(--om-spacing-3); width: 100%; min-height: 44px; padding: var(--om-spacing-1) var(--om-spacing-2); border: 0; border-radius: var(--om-radius-1); background: none; cursor: pointer; text-align: left; color: var(--om-color-on-surface-default); }
-.look:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .look:hover { background: var(--om-color-hover-04p); } }
 .look:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 1px; }
 .lookThumb { flex-shrink: 0; display: inline-flex; border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-1); overflow: hidden; background: var(--om-color-surface-default); }
 .lookText { display: flex; flex-direction: column; gap: 1px; min-width: 0; }

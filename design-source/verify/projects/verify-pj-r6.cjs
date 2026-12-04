@@ -149,7 +149,8 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     await s.getByRole('button', { name: /^Notifications/ }).first().click(); await settle(s, 1200)
     /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-20) what is due rests under the bell's last line, "Due · n · Show": opened first */
     { const fold = s.getByTestId('notifications-due-fold'); if (await fold.count() && (await fold.getAttribute('aria-expanded')) !== 'true') { await fold.click(); await settle(s, 400) } }
-    ok(/(Late|Overdue): INV-2026-006 · S\$20,784\.94/.test(await s.locator('[data-testid="notifications-panel"]').innerText()), 'the bell: "Overdue: INV-2026-006 · S$20,784.94" for the team (derived from the date)')   // (the consistency round 2026-11-25, a deliberate change) the bell's row says "Late" (either word until the landing's build carries it)   // (Overdue again 2026-11-25, a deliberate change)
+    { const row = s.locator('[data-testid="notifications-panel"] [data-testid="notification-row"]').filter({ hasText: 'INV-2026-006' }).first()
+      ok(await row.count() === 1 && /INV-2026-006 · S\$ 20,785(?!\.?\d)/.test(await row.innerText()) && /overdue/i.test(await row.innerText()), 'the bell: "INV-2026-006 · S$ 20,785", overdue, for the team (derived from the date)') }   // (r19 2026-12-03, a deliberate change — REG-8192 · SH-05: the bell's money is the Dashboard's, "overdue" said once, in the row's red meta)   // (the consistency round 2026-11-25, a deliberate change) the bell's row says "Late" (either word until the landing's build carries it)   // (Overdue again 2026-11-25, a deliberate change)
     await s.keyboard.press('Escape'); await settle(s, 400)
     // Ryan: a proof waiting for Michelle; Aisha: the reversed cheque
     await go(s, `/projects/${ryan}/money`)
@@ -195,7 +196,7 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     ok(reOf(`Your mid-project payment is ${MID_LATE > 0 ? 'overdue' : 'due'}`).test(await c.locator('[data-testid="portal-needs"]').innerText()) && reOf(`S$20,784.94 · ${MID_LATE > 0 ? 'was due' : 'due'} ${dayMonthOf(MID_DUE)}`).test(await c.locator('[data-testid="portal-needs"]').innerText()), `What needs you: "Your mid-project payment is ${MID_LATE > 0 ? 'overdue' : 'due'} · S$20,784.94 · ${MID_LATE > 0 ? 'was due' : 'due'} ${dayMonthOf(MID_DUE)}" (board 1 — "was due" once that day has passed)`)
     ok(await c.locator('[data-testid="portal-nav"] a[data-key="money"]').count() === 1, 'the portal’s sections: Money after Updates')
     await go(c, '/my/demo-studio/money')
-    ok(/S\$27,713\.25 of S\$69,283\.13/.test(await c.locator('[data-testid="portal-paid"]').innerText()), 'Paid so far: S$27,713.25 of S$69,283.13')
+    ok(/S\$ 27,713(?!\.?\d)[\s\S]*of S\$ 69,283(?!\.?\d)/.test(await c.locator('[data-testid="portal-paid"]').innerText()), 'Paid so far: S$ 27,713 of S$ 69,283')   // (r19 2026-12-03, a deliberate change — REG-8251: the portal's paid-of-contract is said as a card does; the due amount keeps its cents)
     const due = c.locator('[data-testid="portal-pay-due"]')
     ok(/Mid-project · 30%/.test(await due.innerText()) && /Due now/.test(await due.innerText()), 'the payment due: "Mid-project · 30% · Due now" (the client’s one case, fix-F F-32)')
     const payload = await due.locator('[data-testid="paynow-qr"]').getAttribute('data-payload')
@@ -333,9 +334,9 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     // ── Activity, Files, the Overview and the listing ───────────────────────────────────────────────────────────────────────
     console.log('Activity, Files, Overview, listing')
     const act = await s.locator('[data-testid="activity-feed"]').innerText()
-    ok(/Benjamin Han said they paid S\$20,784\.94 by bank transfer for the Mid-Project invoice/.test(act) && /marked Benjamin Han’s payment of S\$20,784\.94 for the Mid-Project invoice “INV-2026-006” as not received/.test(act), 'Activity: the client’s payment and Not received')
-    ok(new RegExp(`confirmed Benjamin Han’s payment of S\\$20,784\\.94 .* receipt “${esc(rct2)}”`).test(act) && /reversed the payment of S\$20,784\.94/.test(act) && /reminded Benjamin Han on WhatsApp/.test(act), 'Activity: confirmed, reversed, reminded')
-    ok(/recorded Benjamin Han’s payment of S\$6,928\.31 by bank transfer for the Deposit invoice/.test(act), 'Activity: the seeded payments carry their trail')
+    ok(/Benjamin Han said they paid S\$ 20,785 by bank transfer for the Mid-Project invoice/.test(act) && /marked Benjamin Han’s payment of S\$ 20,785 for the Mid-Project invoice “INV-2026-006” as not received/.test(act), 'Activity: the client’s payment and Not received')   // (r19 2026-12-03, a deliberate change — REG-8433: Activity says a stored sum as a card does)
+    ok(new RegExp(`confirmed Benjamin Han’s payment of S\\$ 20,785 .* receipt “${esc(rct2)}”`).test(act) && /reversed the payment of S\$ 20,785/.test(act) && /reminded Benjamin Han on WhatsApp/.test(act), 'Activity: confirmed, reversed, reminded')   // (r19 2026-12-03, a deliberate change — REG-8433)
+    ok(/recorded Benjamin Han’s payment of S\$ 6,928 by bank transfer for the Deposit invoice/.test(act), 'Activity: the seeded payments carry their trail')   // (r19 2026-12-03, a deliberate change — REG-8433)
     /* (the standard page 2026-11-25, a deliberate change) the Overview's Needs you again, as before 24 Nov */
     await go(s, `/projects/${ryan}`)
     /* (simplify S-01 · P3 §6.6, a deliberate change of this rule) Payment to confirm moved to Needs you — a row with its Confirm, the amount in whole dollars */
@@ -361,7 +362,7 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     as('sarah')
     const W = await desk(); const w = await W.newPage(); watch(w, 'outsider')
     const r1 = await w.goto(`${BASE}/projects/${ben}/money`, { waitUntil: 'networkidle' }); await settle(w)
-    ok(r1.status() === 404 || await w.locator('[data-testid="money-hidden"]').count() === 1, 'a Designer off the team sees no money (hidden, or the project not found)')
+    ok(r1.status() === 404 || (!/\/money$/.test(new URL(w.url()).pathname) && await w.locator('[data-testid="money-tiles"]').count() === 0 && await w.getByText(/^Payments are the project team’s — opened /).count() > 0), 'a Designer off the team sees no money (the project not found, or her own tab with the rule)')   // (r19 2026-12-03, a deliberate change — PRJ-31: the Money address lands on her own tab with the lock card's words, as Client and Design do)
     ok(!new RegExp(`${esc(receiptPattern().prefix)}-\\d`).test(await w.locator('body').innerText()), '…and no receipt')
     const rcpt = sql(`select x.id from project_payments x join project_invoices i on i.id = x.invoice_id where i.project_id='${ben}' and i.stage_name='Deposit' and x.status='confirmed' limit 1`)
     await w.goto(`${BASE}/projects/${ben}/receipts/${rcpt}`, { waitUntil: 'networkidle' }); await settle(w)

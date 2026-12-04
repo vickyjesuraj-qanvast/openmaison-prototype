@@ -54,7 +54,7 @@ const cells = (page) => canvas(page).evaluate((root) => [...root.querySelectorAl
     ok('b-newquotes the sample starts on the template’s split — the studio default 10/30/30/30, not a fixed 10/40/40/10', /10%/.test(pay0) && (pay0.match(/30%/g) || []).length === 3 && !/40%/.test(pay0), pay0.replace(/\s+/g, ' ').slice(0, 120))
     ok('b-newquotes the sample’s Terms read the template’s validity (30 days)', /valid for 30 days/.test(await canvasText(page)))
     ok('b-newquotes GST prints while the switch is on', /gst/i.test(await blockText(page, 'Totals')))
-    await tab(page, 'Quote settings')   // (the calm UI build 2026-10-27, a deliberate change) W-274: the New quotes tab reads Quote settings
+    await tab(page, 'New quotes')   // (the calm UI build 2026-10-27, a deliberate change) W-274: the New quotes tab reads Quote settings · (r19 2026-12-03, a deliberate change — REG-8351: it reads New quotes again, on one line)
     ok('b-newquotes the New quotes tab names the Page tab (REG-569)', /Items table on the Page tab/.test(await left(page).innerText()) && !/Structure tab/.test(await left(page).innerText()))
     await choose(left(page), 'Payment schedule', '50/50')
     const pay1 = await blockText(page, 'Payment schedule')
@@ -138,11 +138,13 @@ const cells = (page) => canvas(page).evaluate((root) => [...root.querySelectorAl
   /* ── b-fab · the inspector's end scrolls clear of the Maison AI button ── */
   await step('b-fab', async () => {
     const body = page.getByTestId('inspector').locator(':scope > div').nth(1)
-    ok('b-fab the inspector keeps 88 px under its last control', (await body.evaluate((el) => getComputedStyle(el).paddingBottom)) === '88px')
+    /* (r19 2026-12-03, a deliberate change — REG-8012: one page end, --om-page-end (48 at a desk), in place of the pane's own 88; the Maison AI
+       button tucks where it would cover a control) */
+    ok('b-fab the inspector ends on the one page end under its last control (r19 2026-12-03, a deliberate change)', (await body.evaluate((el) => getComputedStyle(el).paddingBottom === getComputedStyle(document.documentElement).getPropertyValue('--om-page-end').trim())))
     await body.evaluate((el) => { el.scrollTop = el.scrollHeight }); await page.waitForTimeout(300)
     const reset = await right(page).getByRole('button', { name: 'Reset this block' }).boundingBox()
     const fab = await page.getByRole('button', { name: 'Maison AI' }).boundingBox()
-    ok('b-fab “Reset this block” at the scroll end sits clear of the button', !!reset && !!fab && reset.y + reset.height <= fab.y - 8, `reset ${reset && Math.round(reset.y + reset.height)} · fab ${fab && Math.round(fab.y)}`)
+    ok('b-fab “Reset this block” at the scroll end sits clear of the button — never under it (r19 2026-12-03, a deliberate change: beside it on the last row)', !!reset && !!fab && (reset.y + reset.height <= fab.y - 8 || reset.x + reset.width <= fab.x - 8 || fab.x + fab.width <= reset.x - 8), `reset ${reset && Math.round(reset.x + reset.width)},${reset && Math.round(reset.y + reset.height)} · fab ${fab && Math.round(fab.x)},${fab && Math.round(fab.y)}`)
     await shot(page, 'b-fab-clearance', { x: 1040, y: 560, width: 400, height: 464 })
   })
 
@@ -228,8 +230,10 @@ const cells = (page) => canvas(page).evaluate((root) => [...root.querySelectorAl
   /* ── b-approve · one place to decide ── */
   await step('b-approve', async () => {
     await openEditor(page, SHOWFLAT)
-    const primary = page.locator('header').getByRole('button', { name: 'Waiting for approval' })   // (the calm UI build 2026-10-27, a deliberate change) T-01
-    ok('b-approve the top bar’s primary steps back to a disabled “Awaiting approval”', (await primary.count()) === 1 && (await primary.isDisabled()))
+    /* (r19 2026-12-03, a deliberate change — REG-8322: while a submission waits the primary slot is the approval mark, never a disabled filled
+       button — "Waiting for you" for the approver; the decision stays in the review bar) */
+    const primary = page.locator('header').getByTestId('editor-approval')
+    ok('b-approve the top bar’s primary slot is the approval mark — “Waiting for you”, no button (r19 2026-12-03, a deliberate change)', (await primary.count()) === 1 && /Waiting for you/i.test(await primary.textContent()) && (await primary.getByRole('button').count()) === 0, await primary.innerText().catch(() => ''))
     ok('b-approve “Approve and publish” appears once — in the review bar', (await page.getByRole('button', { name: 'Approve and publish' }).count()) === 1 && (await page.getByTestId('review-bar').getByRole('button', { name: 'Approve and publish' }).count()) === 1 && (await page.getByTestId('review-bar').getByRole('button', { name: 'Request changes' }).count()) === 1)
     await shot(page, 'b-approve-review-bar', { x: 0, y: 0, width: 1440, height: 200 })
     await page.getByTestId('review-bar').getByRole('button', { name: 'Approve and publish' }).click(); await page.waitForTimeout(600)

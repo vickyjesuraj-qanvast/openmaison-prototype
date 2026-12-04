@@ -1,13 +1,14 @@
 'use client'
 
 import { openNotifications } from '@/components/shell/notifications-panel'
+import { useBellBadges } from '@/components/shell/bell-count'
 import { useCallback, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Icon } from '@/components/om/icon'
 import { ToolsPopover, onToolsPage, recordHome } from './tools-popover'
 import { readFrom } from '@/lib/nav'
-import { BadgeMark, SOON, badgeHref, badgeLabel, badgeLook, railItemOpens } from './app-rail'   // (pending modules S46C · H2) the rail's badge rule, one for both — (the calm UI build 2026-10-27) its looks too
+import { ApprovalsBadge, BadgeMark, SOON, badgeHref, badgeLabel, badgeLook, railItemOpens } from './app-rail'   // (pending modules S46C · H2) the rail's badge rule, one for both — (the calm UI build 2026-10-27) its looks too
 import { homeOfRole, isAccounting, isMarketing } from '@/lib/settings/roles'
 import { Tooltip } from '@/components/om/tooltip'
 import { ViewAsPopover } from './view-as-popover'
@@ -20,6 +21,7 @@ import { useComingSoon } from '@/components/om/snackbar'
 import { Sheet } from '@/components/om/sheet'
 import { openGlobalSearch } from './global-search'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
+import { useApprovalsWaiting } from '@/components/shell/approvals-count'
 import { badgeCount } from '@/lib/format'   // (pending modules S16) 99+, as 1.0's dock
 import { openMaisonAi, useFabHidden, useFabMounted } from '@/lib/maison-ai'   // (Projects on the move 2026-11-02, P-01)
 import { PLACES, currentMenu, dotOn, footPlaces, isPlaceKey, menuRows, phoneDock, placeOfPath, placeShows, settingsInStudioMenu, studioMenuPlaces, wordsFor, type MenuState, type Place } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…) · (the menu default, 2026-11-23) `phoneDock`
@@ -77,7 +79,7 @@ const MARKETING_DOCK: readonly NavRow[] = [
  * Nothing here renders ≥768 (CSS) so tablet and desktop are untouched. The sheet keeps the dialog contract
  * (REG-286: focus in, Tab cycles, focus back on close), the scroll lock (REG-287) and the Esc layer.
  */
-export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_CHROME, menu = null }: { team?: SessionMember[]; credits?: CreditsChrome | null
+export function MobileChrome({ team = [], credits = null, badges: railBadgeCounts, studio = DEMO_CHROME, menu = null }: { team?: SessionMember[]; credits?: CreditsChrome | null
   /** (the menu, 2026-11-19 — REG-5460…) the studio's menu: the dock is its first four places, More the rest and Tools */
   menu?: MenuState | null
   /** (UX audit V3) The rail's counts (`railBadges`): the bell's unread, the Tasks overdue, Company's waiting asks — a phone shows them too. */
@@ -87,8 +89,9 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   const comingSoon = useComingSoon()
+  const badges = useBellBadges(railBadgeCounts)   // (Round 19, SH-11) no keyboard on touch: the shortcuts note is no count
   const [toolsOpen, setToolsOpen] = useState(false)   // (REG-422) Tools › the tile sheet
-  const [viewAsOpen, setViewAsOpen] = useState(false)   // (REG-667) More › View as — Demo Studio's menu as a bottom sheet
+  const approvals = useApprovalsWaiting()   // (Round 19, ASK-C) what waits on you: the bell's and the dock's Dashboard slot's count
   const [youOpen, setYouOpen] = useState(false)   // (pending modules S01) the top bar's avatar — you, Your profile, View as
   const [creditsOpen, setCreditsOpen] = useState(false)   // (REG-701, Q-39) More › the credits card as a sheet
   const viewer = team.find((m) => m.isYou) ?? null
@@ -136,11 +139,18 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
   const settingsShown = settingsHeld && placeShows(state, 'company', role) && dotOn(state, 'company')
   const moreTop: readonly NavRow[] = !books ? studioMore : (MORE_TOP as readonly NavRow[]).filter((it) => railItemOpens(role, it.key === 'company' ? { ...it, door: 'settings' } : it) && !(books && dock.some((d) => d.href === it.href)) && !studioPlaces.some((p) => p.label === it.label) && !(it.key === 'company' && settingsHeld))
   const pathname = usePathname()
+  /* (Round 19 — the audit's SH-15, REG-8208) More holds PLACES only (View as moved to the You sheet, which holds the person and the studio): when it would be
+     empty the dock has no More at all, and when it would hold one place alone that place takes the dock's fifth slot instead of a sheet of one row. */
+  const creditsRow = !!credits && !books && placeShows(state, 'credits', role)
   /* (Projects on the move 2026-11-02, P-01 — row 628) while the member has hidden the Maison AI button for the session, More carries Maison AI
      (after Settings) — the page's own sheet, as the button's press opens it. Only where there is a button to stand in for (the Dashboard docks
      Maison AI at its foot). */
   const fabGone = useFabHidden(), fabHere = useFabMounted()
   const fabHidden = fabGone && fabHere
+  const moreAlone = moreTop.length === 1 && !creditsRow && !fabHidden
+  const moreEmpty = moreTop.length === 0 && !creditsRow && !fabHidden
+  const dockRows: readonly NavRow[] = moreAlone ? [...dock, moreTop[0]!] : dock   // the one place More would hold takes the dock's last slot
+  const showMore = !moreAlone && !moreEmpty
   /* (REG-287) The sheet only exists ≤767 — leaving mobile closes it (render-phase adjust on the house hook). */
   const mobile = useMediaQuery(MOBILE)
   if (open && !mobile) setOpen(false)
@@ -215,9 +225,10 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
             <Icon name="chat" size={24} weight={300} />
             {badges?.['/chat'] ? <span className={`${styles.barBadge} ${styles.barDot}`} data-badge="dot" aria-hidden /> : null}   {/* (REG-5475) a dot, as the rail */}
           </Link>}
-          <button type="button" className={styles.barIcon} aria-label={unread ? `Notifications (${unread} unread)` : 'Notifications'} onClick={openNotifications}>   {/* (REG-604) */}
+          <button type="button" className={styles.barIcon} aria-label={unread || approvals ? `Notifications (${[approvals ? `${approvals} waiting for your approval` : '', unread ? `${unread} unread` : ''].filter(Boolean).join(', ')})` : 'Notifications'} onClick={openNotifications}>   {/* (REG-604) */}
             <Icon name="notifications" size={24} weight={300} />
-            {unread ? <span className={`${styles.barBadge} ${styles.barDot}`} data-badge="dot" aria-hidden /> : null}   {/* (UX audit V3) the rail's bell count */}
+            <ApprovalsBadge n={approvals} className={styles.barApproval} />   {/* (Round 19, ASK-C) what waits on you, as a count */}
+            {unread && !approvals ? <span className={`${styles.barBadge} ${styles.barDot}`} data-badge="dot" aria-hidden /> : null}   {/* (UX audit V3) the rail's bell count */}
           </button>
           {/* (pending modules S01 — the held "Coming soon" avatar; 1.0's profile menu) the member you are, as every avatar draws them (their own photo,
               else their tinted initial); it opens the studio block's menu as a sheet: Your profile, then View as */}
@@ -235,7 +246,7 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
       </header>
 
       <nav className={styles.dock} aria-label="Primary">
-        {dock.map((it) => {
+        {dockRows.map((it) => {
           /* (UX audit V7) Tools lights on its own pages, as it does on the rail */
           const on = home ? it.href === home : it.href ? active(it.href) : it.key === 'tools' && onToolsPage(pathname)   // (S42 audit C-24)
           const bk = it.badgeKey === null ? undefined : it.badgeKey ?? it.href   // (the menu) Quotes wears the approvals waiting on you · (One Settings) null: the studio turned the dot off
@@ -244,7 +255,7 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
             <>
               {/* (the calm UI build 2026-10-27 — the audit's 1-04) the rail's looks on the dock — (Vicky 2026-10-29: brought back) Projects', Leads' and
                   Tasks' counts each a red dot */}
-              <span className={styles.dockIcon}><Icon name={it.icon} size={24} weight={300} fill={on} />{bk ? <BadgeMark look={badgeLook(bk)} n={n} className={styles.dockBadge} dotClass={styles.dockDot} /> : null}</span>
+              <span className={styles.dockIcon}><Icon name={it.icon} size={24} weight={300} fill={on} />{bk ? <BadgeMark look={badgeLook(bk)} n={n} className={styles.dockBadge} dotClass={styles.dockDot} /> : null}{it.href === '/dashboard' ? <ApprovalsBadge n={approvals} className={styles.dockApproval} /> : null}</span>
               <span className={styles.dockLabel}>{it.label}</span>
             </>
           )
@@ -252,7 +263,7 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
             /* (pending modules S46C · H2) the rail's own landing and words for every counted item — Leads' "2 new" lands on the Unseen scope;
                the Accounting and Marketing docks' Tasks said "need attention" and opened every task */
             <Link key={it.label} href={badgeHref(it.href, n)} className={styles.dockItem} data-active={on || undefined}
-                  aria-current={on ? 'page' : undefined} aria-label={it.badgeKey === 'tools' && n ? `${it.label} (${n} waiting for your approval)` : badgeLabel(it.label, bk ?? it.href, n)}>
+                  aria-current={on ? 'page' : undefined} aria-label={it.href === '/dashboard' && approvals > 0 ? `${it.label} (${approvals} waiting for your approval)` : it.badgeKey === 'tools' && n ? `${it.label} (${n} waiting for your approval)` : badgeLabel(it.label, bk ?? it.href, n)}>
               {inner}
             </Link>
           ) : it.key === 'tools' ? (
@@ -268,15 +279,14 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
         <ToolsPopover open={toolsOpen} anchor={null} onClose={() => setToolsOpen(false)} />
         {/* (REG-899, Dane UAT 12.04) a sheet opened from More leads back to it — (One Settings 2026-11-27) Company's sheet went: More's Settings
             opens Settings' list, whose rows replace the sheet's */}
-        <ViewAsPopover open={viewAsOpen} anchor={null} onClose={() => setViewAsOpen(false)} onBack={() => { setViewAsOpen(false); setOpen(true) }} team={team} studios={studio.studios} />
         <ViewAsPopover open={youOpen} anchor={null} onClose={() => setYouOpen(false)} team={team} profile studios={studio.studios}
                        places={studioPlaces.map((p) => ({ place: p }))} settingsNote={settingsWaits ? approvalWords(settingsWaits) : null} />
         {credits && !books ? <CreditsSheet initial={credits.summary} gstLine={credits.gstLine} open={creditsOpen} onClose={() => setCreditsOpen(false)} onBack={() => { setCreditsOpen(false); setOpen(true) }} /> : null}
-        <button type="button" className={styles.dockItem} data-active={open || undefined}
+        {showMore ? <button type="button" className={styles.dockItem} data-active={open || undefined}
                 aria-label={moreHas ? `More (${moreCounted.map((r) => (r.key === 'tools' ? appsWaiting(rowCount(r)) : `${r.label} ${countWords(r, rowCount(r))}`)).join(', ')})` : 'More'} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
           <span className={styles.dockIcon}><Icon name="more_horiz" size={24} weight={300} />{moreHas ? <span className={styles.moreDot} aria-hidden /> : null}</span>   {/* (UX audit V3) something inside counts */}
           <span className={styles.dockLabel}>More</span>
-        </button>
+        </button> : null}
       </nav>
 
       <MoreSheet open={open} onClose={close}>
@@ -287,9 +297,9 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
                          rowClass={styles.sheetItem} iconClass={styles.sheetIcon} labelClass={styles.sheetLabel} metaClass={styles.sheetMeta} />
           </div>
         ) : null}
-        <div className={styles.sheetGroup}>{moreTop.map(moreItem)}</div>
+        {moreTop.length ? <div className={styles.sheetGroup}>{moreTop.map(moreItem)}</div> : null}
         {/* (REG-5476) Settings moved to the You sheet, above Sign out — this group keeps Maison AI while its button is hidden */}
-        {fabHidden ? <hr className={styles.sheetRule} /> : null}
+        {fabHidden && (moreTop.length || creditsRow) ? <hr className={styles.sheetRule} /> : null}
         {fabHidden ? <div className={styles.sheetGroup}>
           {fabHidden ? (
             <button type="button" className={styles.sheetItem} onClick={() => { close(); openMaisonAi() }} data-testid="more-maison-ai">
@@ -299,15 +309,7 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
             </button>
           ) : null}
         </div> : null}
-        {/* (REG-667) Demo Studio › View as — the rail's block has no phone form, so its menu lives here. */}
-        <hr className={styles.sheetRule} />
-        <div className={styles.sheetGroup}>
-          <button type="button" className={styles.sheetItem} aria-haspopup="menu" onClick={() => { close(); setViewAsOpen(true) }}>
-            <span className={styles.sheetIcon}><Icon name="swap_horiz" size={20} /></span>
-            <span className={styles.sheetLabel}>View as</span>
-            {viewer ? <span className={styles.sheetMeta}>{viewer.name}</span> : null}
-          </button>
-        </div>
+        {/* (Round 19 — SH-15, REG-8208) View as left More: the You sheet (the top bar's avatar) holds it with the person and the studio */}
       </MoreSheet>
     </>
   )

@@ -14,3 +14,9 @@
 .summaryNotes { margin-top: var(--om-spacing-2); font: var(--om-type-body-l); color: var(--om-color-on-surface-default); white-space: pre-line; overflow-wrap: anywhere; }
 .edit { composes: link from '../../om/text-link.module.css'; flex-shrink: 0; display: inline-flex; align-items: center; gap: var(--om-spacing-1); min-height: 44px; }
 .addLog { composes: link from '../../om/text-link.module.css'; align-self: flex-start; display: inline-flex; align-items: center; gap: var(--om-spacing-1); min-height: 44px; }
+
+/* (round 19, LD-15) A completed log read at a desk: label · value rows (the Notes tab's view rows' scale — labels 104, 14 secondary). "—" for the empty. */
+.readout { margin: 0; display: flex; flex-direction: column; gap: var(--om-spacing-4); }
+.readoutRow { display: flex; gap: var(--om-spacing-4); align-items: baseline; min-width: 0; }
+.readoutLabel { flex: 0 0 104px; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.readoutValue { flex: 1; min-width: 0; margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); white-space: pre-line; overflow-wrap: anywhere; }

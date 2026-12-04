@@ -8,7 +8,7 @@ import { runsStudio } from '@/lib/leads/assign-policy'
 import { fetchContactedLeadIds } from '@/lib/leads/queries'
 import { isUntouchedLead } from '@/lib/leads/filters'
 import { runsLeads, runsMoney } from '@/lib/settings/roles'
-import { displayDateNear, isOverdue, startOfDay, titleCaseName, daysFromToday, studioDayNumber, stampOn } from '@/lib/format'
+import { displayDateNear, isOverdue, relativeTime, startOfDay, titleCaseName, daysFromToday, studioDayNumber, stampOn } from '@/lib/format'
 
 /* (REG-604) Notifications: the rules and messages (settings), the feed (stored rows + the follow-ups derived now). */
 
@@ -48,8 +48,7 @@ export async function derivedDue(memberId: string, role: string, rules: Notifica
       if (rules.stopWhenClosed && CLOSED.has(l.stage)) continue
       const mine = links.filter((x) => x.leadId === l.id).map((x) => x.memberId)
       if (!(mine.includes(memberId) || (mine.length === 0 && runsLeads(role)))) continue   // (S44O — C6) an unassigned lead's: the lead desk's too
-      const ago = Math.round((now - l.createdAt.getTime()) / 60_000)
-      out.push({ id: `untouched-${l.id}`, kind: 'untouched', title: `${l.name} has had no contact yet`, body: ago >= 1440 ? `Arrived ${Math.floor(ago / 1440)} day${Math.floor(ago / 1440) === 1 ? '' : 's'} ago, nothing logged` : ago >= 60 ? `Arrived ${Math.floor(ago / 60)} h ago, nothing logged` : `Arrived ${ago} min ago, nothing logged`, href: `/leads/${l.id}`, at: l.createdAt.getTime() + rules.untouchedMinutes * 60_000, readAt: null, channels: channelsOf(rules, 'untouched'), derived: true })
+      out.push({ id: `untouched-${l.id}`, kind: 'untouched', title: `${l.name} has had no contact yet`, body: `Came in ${relativeTime(l.createdAt, new Date(now))} — nothing logged`, href: `/leads/${l.id}`, at: l.createdAt.getTime() + rules.untouchedMinutes * 60_000, readAt: null, channels: channelsOf(rules, 'untouched'), derived: true })
     }
   }
   /* (REG-608, parity Q-23) Two rows from one pass over the open tasks: overdue (past due) and due soon (within 30 minutes) — the
@@ -220,6 +219,7 @@ export async function fetchFeed(memberId: string, role: string): Promise<{ rows:
     ...(muted?.size ? due.filter((r) => !muted.has(r.kind)) : due).map(derivedRow),
   ].sort((a, b) => b.at - a.at)
   await approvalActs(rows, memberId, role)   // (simplify round 2 · P2 §6.7)
+  await moreApprovalActs(rows, memberId, role).catch((e: unknown) => { console.error('[bell] the other approvals could not be read —', e instanceof Error ? e.message : e) })   // (Round 19 — ASK-A, SH-04)
   /* (the consistency round 2026-11-25 — REG-6382, A2-02) an approval's words open the Dashboard's Review pane — only where the member's menu opens
      the Dashboard; else its own record, where that opens (`closeMenuDoors` reads it like any row) */
   if (rows.some((r) => r.act)) {
@@ -261,8 +261,13 @@ async function closeUnreachable(rows: FeedRow[], leadOf: Map<string, string | nu
      theirs to open (the checks above read the record's own address) */
   for (const [r, to] of moved) if (r.href && !r.closed) r.href = to
 }
+/** (r19 regression 2026-12-03, a bug fix) the acts `moreApprovalActs` gives without asking who reaches the record — a door (`review`) and a bill asked of
+    a member (`bill_check`, taken off the team since): their rows are checked like any row, and a closed one loses its act */
+const RECHECKED = new Set(['review', 'bill_check'])
 async function closeRecordDoors(rows: FeedRow[], leadOf: Map<string, string | null>, memberId: string): Promise<void> {
-  const aimed = rows.flatMap((r) => { const m = !r.act && !r.closed && r.href ? recordOf(r.href) : null; return m ? [{ r, ...m }] : [] })
+  /* (r19 regression 2026-12-03, a bug fix) a `review` act (a countersign, a held send …) is only a door to the row's own address — it is checked like any
+     row, so a record out of reach closes it instead of opening a 404 (the approval rows' rule, REG-656: an approval bell row never 404s) */
+  const aimed = rows.flatMap((r) => { const m = (!r.act || RECHECKED.has(r.act.kind)) && !r.closed && r.href ? recordOf(r.href) : null; return m ? [{ r, ...m }] : [] })
   if (!aimed.length) return
   const { quotes, contracts } = await import('@/lib/db/schema')
   const { viewerOfMember, visibleLeadIds } = await import('@/lib/leads/visibility')
@@ -300,7 +305,7 @@ async function closeRecordDoors(rows: FeedRow[], leadOf: Map<string, string | nu
         if (open && (closed || !seesMoney(viewer, team)) && dashboardOpens) { r.href = `/dashboard?review=${encodeURIComponent(open)}`; closed = undefined }
       }
     } else closed = sees(leadOf.get(r.id)) ? undefined : 'reach'   // a meeting, a design, a layout: their pages ask the record's lead
-    if (closed) { r.closed = closed; r.href = null }
+    if (closed) { r.closed = closed; r.href = null; if (r.act && RECHECKED.has(r.act.kind)) r.act = undefined }
   }
 }
 
@@ -311,7 +316,7 @@ async function closeRecordDoors(rows: FeedRow[], leadOf: Map<string, string | nu
    it moves there, returned, take their new address once the record checks have passed. */
 async function closeMenuDoors(rows: FeedRow[], memberId: string): Promise<Map<FeedRow, string>> {
   const moved = new Map<FeedRow, string>()
-  const open = rows.filter((r) => r.href && !r.closed && (!r.act || r.act.pane === false))   // (REG-6382) an approval whose pane is closed opens its record — if that opens
+  const open = rows.filter((r) => r.href && !r.closed && (!r.act || r.act.pane === false || RECHECKED.has(r.act.kind)))   // (REG-6382) an approval whose pane is closed opens its record — if that opens
   if (!open.length) return moved
   const { viewerOfMember } = await import('@/lib/leads/visibility')
   const [viewer] = await Promise.all([viewerOfMember(memberId), (await import('@/lib/menu/queries')).loadMenu()])
@@ -333,7 +338,7 @@ async function closeMenuDoors(rows: FeedRow[], memberId: string): Promise<Map<Fe
   }
   for (const r of open) {
     const to = doors.get(r.href!) ?? null
-    if (to === null) { r.closed = 'menu'; r.href = null; r.menuNote = await noteOf() }
+    if (to === null) { r.closed = 'menu'; r.href = null; r.menuNote = await noteOf(); if (r.act && RECHECKED.has(r.act.kind)) r.act = undefined }
     else if (to !== r.href) moved.set(r, to)
   }
   return moved
@@ -439,6 +444,79 @@ async function approvalActs(rows: FeedRow[], memberId: string, role: string): Pr
       const pid = pidOf(a)
       const p = live(pid)
       if (pid && p && a.path.length === 2 && p.stage === 'in_progress' && p.handoverRequestedAt) act = { kind: 'handover', id: pid, projectId: pid, title: p.name, by: nameOf(p.handoverRequestedBy), client: client(pid) }
+    }
+    if (act) r.act = act
+  }
+}
+
+/**
+ * (Round 19 — the whole-app audit 2026-12-03, ASK-A · SH-04; REG-8191) **The other approvals answer in their row too.** The Dashboard answered a quote
+ * waiting on its approver, a supplier bill, a Price book proposal, a payment-schedule ask and a client's payment to confirm; the bell only linked them
+ * (and a commission ask, a bill someone asked this member to check). Each stored row of those kinds whose record STILL waits on this member gets its
+ * `act` — the record's id and the words its Send back names; an approval whose answer is a screen of its own (a countersign, an AI credits ask, a held
+ * send, a request to add a member) gets a `review` act whose verb is its door. One read per kind; who may answer is the record's own rule, asked
+ * again by the action when pressed.
+ */
+const MORE_KINDS = new Set<string>(['quote_approval', 'bill_review', 'price_book_proposed', 'commission_asked', 'payment_change_asked', 'payment_to_confirm', 'bill_check', 'credit_request', 'countersign_due', 'send_held', 'invite_requested'])
+const DOOR_LABEL: Record<string, string> = { countersign_due: 'Countersign', credit_request: 'Review', send_held: 'Review', invite_requested: 'Review' }
+async function moreApprovalActs(rows: FeedRow[], memberId: string, role: string): Promise<void> {
+  const mine = rows.filter((r) => !r.derived && !r.act && !r.offer && r.href && MORE_KINDS.has(r.kind))
+  if (!mine.length) return
+  const runs = runsStudio(role)
+  const none = ['-']
+  const parsed = new Map(mine.map((r) => [r.id, addressOf(r.href!)]))
+  const idsOf = (kind: string, pick: (a: NonNullable<ReturnType<typeof addressOf>>) => string | null | undefined) => [...new Set(mine.filter((r) => r.kind === kind).map((r) => { const a = parsed.get(r.id); return a ? pick(a) ?? null : null }).filter((v): v is string => !!v))]
+  const open = (a: NonNullable<ReturnType<typeof addressOf>>) => a.open
+  const quoteOf = (a: NonNullable<ReturnType<typeof addressOf>>) => (a.path[0] === 'quotes' ? a.path[1] : null)
+  const { supplierBills, priceBookItems, commissionRequests, quotePaymentChanges, projectPayments, quotes } = await import('@/lib/db/schema')
+  const team = await db.select({ id: members.id, name: members.name }).from(members)
+  const nameOf = (id: string | null | undefined) => (id ? team.find((m) => m.id === id)?.name ?? null : null)
+  const [{ fetchViewer }, { fetchQuoteApproval }, { waitingOn, approvalViewerOf }] = await Promise.all([
+    import('@/lib/leads/visibility'), import('@/lib/settings/queries'), import('@/lib/quotes/approval-route-server'),
+  ])
+  const viewer = await fetchViewer()
+  const waitsOn = (await fetchQuoteApproval()) === 'required' ? waitingOn(await approvalViewerOf(viewer)) : null
+  const quoteIds = idsOf('quote_approval', quoteOf), askQuoteIds = idsOf('payment_change_asked', quoteOf)
+  const [quoteRows, billRows, itemRows, askRows, payRows, checkRows, commissionRows] = await Promise.all([
+    waitsOn && quoteIds.length ? db.select({ id: quotes.id, number: quotes.number, submittedBy: quotes.submittedBy, leadName: leads.name }).from(quotes).innerJoin(leads, eq(leads.id, quotes.leadId))
+      .where(and(waitsOn, eq(quotes.kind, 'quote'), isNull(quotes.archivedAt), isNull(quotes.deletedAt), isNull(leads.deletedAt), inArray(quotes.id, quoteIds))) : [],
+    runs ? db.select({ id: supplierBills.id, reference: supplierBills.reference, createdBy: supplierBills.createdBy, why: supplierBills.approvalWhy, approvedAt: supplierBills.approvedAt, deletedAt: supplierBills.deletedAt }).from(supplierBills).where(inArray(supplierBills.id, idsOf('bill_review', open).length ? idsOf('bill_review', open) : none)) : [],
+    runs ? db.select({ id: priceBookItems.id, name: priceBookItems.name, createdBy: priceBookItems.createdBy, status: priceBookItems.status, deletedAt: priceBookItems.deletedAt }).from(priceBookItems).where(inArray(priceBookItems.id, idsOf('price_book_proposed', open).length ? idsOf('price_book_proposed', open) : none)) : [],
+    runs && askQuoteIds.length ? db.select({ id: quotePaymentChanges.id, quoteId: quotePaymentChanges.quoteId, byId: quotePaymentChanges.byId, number: quotes.number }).from(quotePaymentChanges).innerJoin(quotes, eq(quotes.id, quotePaymentChanges.quoteId))
+      .where(and(inArray(quotePaymentChanges.quoteId, askQuoteIds), eq(quotePaymentChanges.kind, 'ask'), eq(quotePaymentChanges.status, 'pending'))) : [],
+    runs ? db.select({ id: projectPayments.id, projectId: projectPayments.projectId, status: projectPayments.status, amountMinor: projectPayments.amountMinor }).from(projectPayments).where(inArray(projectPayments.id, idsOf('payment_to_confirm', open).length ? idsOf('payment_to_confirm', open) : none)) : [],
+    db.select({ id: supplierBills.id, reference: supplierBills.reference, checkState: supplierBills.checkState, checkOf: supplierBills.checkOf, askedBy: supplierBills.checkAskedBy, deletedAt: supplierBills.deletedAt }).from(supplierBills).where(inArray(supplierBills.id, idsOf('bill_check', open).length ? idsOf('bill_check', open) : none)),
+    runs ? db.select({ id: commissionRequests.id, projectId: commissionRequests.projectId, memberId: commissionRequests.memberId, status: commissionRequests.status }).from(commissionRequests).where(inArray(commissionRequests.id, idsOf('commission_asked', open).length ? idsOf('commission_asked', open) : none)) : [],
+  ])
+  let runsBook = false
+  if (itemRows.length) runsBook = (await import('@/lib/company/price-book-rules')).runsBook(viewer)
+  for (const r of mine) {
+    const a = parsed.get(r.id)
+    if (!a) continue
+    let act: FeedAct | null = null
+    if (r.kind === 'quote_approval') {
+      const q = quoteRows.find((x) => x.id === quoteOf(a))
+      if (q) act = { kind: 'quote', id: q.id, projectId: null, title: q.number, by: nameOf(q.submittedBy), client: q.leadName ? (titleCaseName(q.leadName).split(/\s+/)[0] ?? null) : null }
+    } else if (r.kind === 'bill_review') {
+      const b = billRows.find((x) => x.id === a.open)
+      if (b && !b.deletedAt && b.why && !b.approvedAt) act = { kind: 'bill', id: b.id, projectId: null, title: b.reference, by: nameOf(b.createdBy), client: null }
+    } else if (r.kind === 'price_book_proposed') {
+      const i = itemRows.find((x) => x.id === a.open)
+      if (i && runsBook && !i.deletedAt && i.status === 'proposed') act = { kind: 'price_book', id: i.id, projectId: null, title: i.name, by: nameOf(i.createdBy), client: null }
+    } else if (r.kind === 'payment_change_asked') {
+      const c = askRows.find((x) => x.quoteId === quoteOf(a))
+      if (c) act = { kind: 'payment_ask', id: c.id, projectId: null, title: c.number, by: nameOf(c.byId), client: null }
+    } else if (r.kind === 'payment_to_confirm') {
+      const p = payRows.find((x) => x.id === a.open)
+      if (p && p.status === 'to_confirm') act = { kind: 'payment', id: p.id, projectId: p.projectId, title: r.title, by: null, client: null }
+    } else if (r.kind === 'bill_check') {
+      const b = checkRows.find((x) => x.id === a.open)
+      if (b && !b.deletedAt && b.checkState === 'asked' && b.checkOf === memberId) act = { kind: 'bill_check', id: b.id, projectId: null, title: b.reference, by: nameOf(b.askedBy), client: null }
+    } else if (r.kind === 'commission_asked') {
+      const c = commissionRows.find((x) => x.id === a.open)
+      if (c && c.status === 'open') act = { kind: 'commission', id: c.id, projectId: c.projectId, title: r.title, by: nameOf(c.memberId), client: null }
+    } else if (DOOR_LABEL[r.kind] && r.readAt === null && !r.closed) {
+      act = { kind: 'review', id: r.id, projectId: null, door: r.href!, doorLabel: DOOR_LABEL[r.kind]!, title: r.title, by: null, client: null }
     }
     if (act) r.act = act
   }

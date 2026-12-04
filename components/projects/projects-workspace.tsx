@@ -26,7 +26,7 @@ import { useShortcut } from '@/lib/keys/store'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import { lateMilestones } from '@/app/projects/maison-actions'   // (gaps build I)
 import { answerQuestion } from '@/lib/maison-ai/answer'   // (parity map, PR-059)
-import { MOBILE, TABLET_LANDSCAPE, TOUCH_TABLET, usableViewportHeight, useMediaQuery } from '@/lib/breakpoint'
+import { MOBILE, PHONE_SIDEWAYS, TABLET_LANDSCAPE, TOUCH_TABLET, usableViewportHeight, useMediaQuery } from '@/lib/breakpoint'
 import { isOursLate } from '@/lib/projects/attention'   // (the consistency round 2026-11-25, REG-6352) red only for ours-and-late
 import { studioDay } from '@/lib/dashboard/since'   // (the consistency round 2026-11-25 — A4-25, REG-6359) today is the studio's day
 import { ChipRail } from '@/components/om/chip-rail'   // (Projects on the move 2026-11-02, P-11) the phone's summary as one row of chips
@@ -105,7 +105,9 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
   const pathname = usePathname()
   const snackbar = useSnackbar()
   const { run } = useRun()
-  const phone = useMediaQuery(MOBILE)
+  /* (Round 19, PRJ-10 · M4) a phone held sideways takes the phone's model too — the chips' row and the cards — so a project is on its first screen */
+  const phoneUp = useMediaQuery(MOBILE), phoneSide = useMediaQuery(PHONE_SIDEWAYS)
+  const phone = phoneUp || phoneSide
   useRememberShape('projects', data.rows.length === 0)
 
   /* ── the view, read from the address once, written back as it changes ── */
@@ -410,7 +412,7 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
           {!first && phone ? (   /* (the restore 2026-10-31, R-103) on every view */
             <div className={styles.phoneTiles} data-testid="project-tiles">
               {/* (the Projects polish 2026-11-26) the view switch first on this line: in the toolbar it took a line of its own at 390, alone at the right */}
-              <ProjectsViewSwitch view={viewSwitch} className={styles.phoneView} />
+              <ProjectsViewSwitch view={viewSwitch} className={styles.phoneView} pill />
               <ChipRail label="Projects at a glance" className={styles.phoneRail}>
                 {/* (the phone pass 2026-11-29 — REG-7321) every tile the desk shows is a chip here, its figure 0 too — Completing this month (and In
                     progress) went missing on a phone whenever it held none, while the desk's tile said 0 */}

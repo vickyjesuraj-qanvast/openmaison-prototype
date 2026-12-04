@@ -190,7 +190,7 @@ const SAMPLE_PLAN = path.join(REPO, 'public/planner/demo/floor-plan-photo-waterw
     })
     await step('632 · a studio’s own plan: straightened, said plainly — and the same door', async () => {
       await go(d, '/floorplan-3d')
-      await d.locator('[data-testid="fp3d-idle"] input[type="file"]').setInputFiles(SAMPLE_PLAN)
+      await d.locator('[data-testid="fp3d-idle"] input[type="file"]').first().setInputFiles(SAMPLE_PLAN)   // (r19 2026-12-03, a deliberate change — PRJ-28: under a finger "Take a photo · Choose a file" bring two inputs of their own; the desk's drop box is the first)
       await d.waitForSelector('[data-testid="fp3d-held"]', { timeout: 30000 }); await d.waitForTimeout(400)
       ok(!(await d.locator('[data-testid="fp3d-colours"]').count()), 'no colours to pick for a plan the prototype doesn’t draw')
       await d.locator('[data-testid="fp3d-planner-open"]').click()

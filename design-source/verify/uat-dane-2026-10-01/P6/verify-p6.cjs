@@ -56,6 +56,9 @@ const openDemo = async (page) => {
   await m.waitFor({ timeout: 8000 }).catch(() => {})
   const f = m.getByTestId('demo-fold')
   if (await f.count() && (await f.getAttribute('aria-expanded')) !== 'true') { await f.click(); await page.waitForTimeout(300) }
+  /* (r19 2026-12-03, a deliberate change — REG-8197) View as is one row, "View as · {name} ›", opening the members in its own panel */
+  const v = page.getByTestId('demo-viewas-open').first()
+  if (await v.count() && await v.isVisible().catch(() => false)) { await v.click(); await page.waitForTimeout(350) }
 }
 const viewAs = async (page, who) => {
   await page.getByRole('button', { name: /Demo Studio.*View as/ }).click()
@@ -344,24 +347,27 @@ const viewAs = async (page, who) => {
     const more = () => p.getByRole('dialog', { name: 'More' })
     const openMore = async () => { await p.locator('nav[aria-label="Primary"] button[aria-haspopup="dialog"]').tap(); await more().waitFor(); await p.waitForTimeout(450) }
     /* (One Settings 2026-11-27, a deliberate change) Company's sheet went — More's Settings is a link to Settings' list, not a sheet with a Back;
-       View as keeps its sheet and its Back */
-    for (const [row, title] of [[/^View as/, 'View as']]) {
-      await openMore()
-      await more().getByRole('button', { name: row }).first().tap()
-      const sheet = p.getByRole(title === 'Company' ? 'menu' : 'menu', { name: title }).last(); await sheet.waitFor(); await p.waitForTimeout(450)
+       View as keeps its sheet and its Back — (r19 2026-12-03, a deliberate change — REG-8208 · 8197) More holds places: View as is a row of the You sheet
+       (the top bar's avatar), its panel's Back returns to You */
+    const you = () => p.getByRole('menu', { name: 'You' })
+    for (const [row, title] of [['demo-viewas-open', 'View as']]) {
+      await p.getByTestId('phone-avatar').tap(); await you().waitFor(); await p.waitForTimeout(450)
+      await p.getByTestId(row).tap()
+      const sheet = p.getByRole('menu', { name: title }).last(); await sheet.waitFor(); await p.waitForTimeout(450)
       const back = sheet.getByRole('button', { name: 'Back' })
-      ok(`g-back-more ${title} carries Back`, (await back.count()) === 1)
-      await p.screenshot({ path: path.join(OUT, `g-back-more-${title === 'Company' ? 'company' : 'view-as'}-390.png`) })
+      ok(`g-back-more ${title} carries Back (r19 2026-12-03, a deliberate change)`, (await back.count()) === 1)
+      await p.screenshot({ path: path.join(OUT, 'g-back-more-view-as-390.png') })
       await back.tap(); await p.waitForTimeout(600)
-      ok(`g-back-more ${title} › Back returns to More`, (await more().count()) === 1 && (await sheet.count()) === 0)
-      await p.screenshot({ path: path.join(OUT, `g-back-more-${title === 'Company' ? 'company' : 'view-as'}-back-390.png`) })
-      await more().getByRole('button', { name: 'Close', exact: true }).tap(); await p.waitForTimeout(500)
+      ok(`g-back-more ${title} › Back returns to You (r19 2026-12-03, a deliberate change)`, (await you().count()) === 1 && (await p.getByRole('menu', { name: title }).count()) === 0)
+      await p.screenshot({ path: path.join(OUT, 'g-back-more-view-as-back-390.png') })
+      await p.keyboard.press('Escape'); await p.waitForTimeout(500)
+      if (await you().count()) { await you().getByRole('button', { name: 'Close', exact: true }).tap().catch(() => {}); await p.waitForTimeout(500) }
       ok(`g-back-more after ${title} › Back › Close the page scrolls again`, (await p.evaluate(() => document.body.style.overflow)) === '')
     }
-    /* AI credits: the studio on Pro (View as › Studio plan · demo only), then More › the credits row */
-    await openMore()
-    await more().getByRole('button', { name: /^View as/ }).first().tap()
-    const va = p.getByRole('menu', { name: 'View as' }).last(); await va.waitFor(); await p.waitForTimeout(400)
+    /* AI credits: the studio on Pro (You › Studio plan · demo only — r19 2026-12-03, a deliberate change), then More › the credits row */
+    await p.getByTestId('phone-avatar').tap(); await you().waitFor(); await p.waitForTimeout(400)
+    await p.getByTestId('demo-plan-open').tap()
+    const va = p.getByRole('menu', { name: 'Studio plan' }).last(); await va.waitFor(); await p.waitForTimeout(400)
     await va.getByRole('menuitemradio', { name: /^Pro — Studio\b/ }).first().tap()
     await snack(p, /Studio plan: /); await p.waitForTimeout(1200)
     await openMore()

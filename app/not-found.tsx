@@ -6,6 +6,9 @@ import { PortalNotice } from '@/components/portal/portal-notice'
 import { PATH_HEADER, isPublicPath } from '@/lib/auth/paths'
 import { backLabel, notFoundSection, readFrom } from '@/lib/nav'
 import { railBadges } from '@/lib/leads/tasks'
+import { fetchViewer } from '@/lib/leads/visibility'
+import { readMenu } from '@/lib/menu/queries'
+import { homeName, homeOfRole } from '@/lib/settings/roles'
 import { portalGate } from '@/lib/portal/session'
 import { portalPath } from '@/lib/portal/model'
 import { fetchPortalLook } from '@/lib/portal/queries'
@@ -56,7 +59,10 @@ export default async function NotFound() {
     }
     return <PortalNotice look={null} kind="not-found" back={back ? { href: back, label: 'Go back' } : undefined} />
   }
-  const way = back ? { label: backLabel(back, { fallback: 'Back to where you were' }), href: back } : { label: 'Go to the Dashboard', href: '/dashboard' }
+  /* (Round 19 — SH-M3, REG-8196) with no page to go back to, the door is the role's own home (`homeOfRole`) — a Designer at Urban Home Design lands on Leads, never the Dashboard by name */
+  let home = '/dashboard'
+  if (!back) { try { home = homeOfRole((await fetchViewer()).role, await readMenu()) } catch { /* signed out: the shell sends the visit to sign-in */ } }
+  const way = back ? { label: backLabel(back, { fallback: 'Back to where you were' }), href: back } : { label: `Go to ${homeName(home)}`, href: home }
   return (
     <AppShell railBadges={await railBadges()} ungated>
       <PageNotFound section={notFoundSection(pathname)} way={way} />   {/* (S42 audit A-14) a header only where the address can be that part's */}

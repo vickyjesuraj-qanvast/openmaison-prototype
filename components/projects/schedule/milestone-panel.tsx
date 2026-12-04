@@ -1,5 +1,6 @@
 'use client'
 
+import { scrollBehavior } from '@/lib/motion'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import NextLink from 'next/link'
 import { Button, Checkbox, Link, SegmentedButton, SegmentedButtonItem, Switch, TextArea } from '@/components/ds'
@@ -237,7 +238,7 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
       requestAnimationFrame(() => {
         const el = todosRef.current
         if (!el) return
-        el.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+        el.scrollIntoView({ block: 'start', behavior: scrollBehavior() })
         el.focus({ preventScroll: true })
       })
     }
@@ -326,7 +327,7 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
     setTried(true)
     if (Object.values(found).some(Boolean)) {
       /* the first wrong field comes into view */
-      requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+      requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }))
       return
     }
     /* (simplify Q-18) the extension rule restrains: a Designer's or a Manager's later end on a running milestone is the ask for more time —

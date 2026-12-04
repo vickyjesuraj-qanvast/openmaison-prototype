@@ -13,7 +13,7 @@
 /* (the calm UI build 2026-10-27, 4-08) the template and the page count as quiet words after the status chip */
 .templateWords { display: inline-flex; align-items: center; gap: var(--om-spacing-1); min-width: 0; max-width: 100%; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chipBtn.templateWords { padding: 0 var(--om-spacing-1); }
-.chipBtn.templateWords:hover { background: var(--om-color-hover-04p); color: var(--om-color-on-surface-default); }
+@media (hover: hover) { .chipBtn.templateWords:hover { background: var(--om-color-hover-04p); color: var(--om-color-on-surface-default); } }
 .pageWords { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 .chips { display: flex; align-items: center; gap: var(--om-spacing-2); flex-wrap: wrap; min-width: 0; flex: 1 1 auto; }   /* min-width 0: beside the title, its automatic minimum was its widest chip — a long template name pushed a 320 phone 57px wide */
 .actions { display: flex; align-items: center; gap: var(--om-spacing-3); flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
@@ -88,7 +88,8 @@
 /* the document inside the house viewer (components/quotes/confirm/paper-viewer.tsx) */
 .viewerDoc { display: block; }
 /* the phone's foot: the one filled button at 48, above the home indicator (REG-308) */
-.foot { position: sticky; bottom: 0; z-index: 9; display: flex; padding: var(--om-spacing-4); padding-bottom: calc(var(--om-spacing-4) + env(safe-area-inset-bottom, 0px)); background: var(--om-color-surface-default); box-shadow: var(--om-shadow-modal-footer); flex-shrink: 0; }
+.foot { position: sticky; bottom: 0; z-index: 9; display: flex; padding: var(--om-spacing-4); padding-bottom: calc(var(--om-spacing-4) + env(safe-area-inset-bottom, 0px)); background: var(--om-color-surface-default); flex-shrink: 0; }
+:global(:root:not([data-at-end])) .foot { box-shadow: var(--om-shadow-modal-footer); }   /* (round 19, F-1) the foot's shadow only while the page runs on under it (scroll-edges.ts writes the page's end on <html>) */
 .foot > * { flex: 1; display: flex; }
 .foot button { flex: 1; width: 100%; min-height: 48px; }
 @media (max-width: 1024px) {

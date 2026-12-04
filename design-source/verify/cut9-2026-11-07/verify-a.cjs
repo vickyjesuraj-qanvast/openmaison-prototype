@@ -231,7 +231,7 @@ const WAITER = 'michelle', SENDER = 'sarah', STRANGER = 'germaine'
       ok(await p.locator('[data-testid="quote-saved"][data-state="refused"]').count() === 0, 'the header never says Not saved')
       ok(!/Couldn’t/.test(await snack(p)), 'no refusal in a snackbar', await snack(p))
       { const names = [...new Set(posted.map((id) => MANIFEST[id]?.exportedName ?? id))]
-        const READS = new Set(['commentTasks', 'fetchFeedAction', 'fetchCreditSummaryAction', 'readCredits', 'listQuoteItems', 'vendorDirectory'])   // reads: the vendor names the Items table's own menus list
+        const READS = new Set(['commentTasks', 'fetchFeedAction', 'fetchCreditSummaryAction', 'readCredits', 'listQuoteItems', 'vendorDirectory', 'approvalsWaitingAction'])   // (r19 2026-12-03, a deliberate change — REG-8200) the one count of approvals waiting, read on mount   // reads: the vendor names the Items table's own menus list
         const writes = names.filter((n) => !READS.has(n) && !/^(read|fetch|list|load|get)/.test(n))
         ok(writes.length === 0, 'the whole visit sent no write', writes.join(', ')) }
       // Preview
@@ -456,8 +456,12 @@ const WAITER = 'michelle', SENDER = 'sarah', STRANGER = 'germaine'
       const url0 = p.url()
       await closedRow.locator('button').first().click(); await p.waitForTimeout(700)
       ok(p.url() === url0 && await p.getByTestId('notifications-panel').count() >= 1, '…a press goes nowhere; the panel stays')
-      await p.locator('[data-testid="notification-row"]', { hasText: 'OM-10008' }).first().locator('button').first().click(); await settle(p, 1400)
-      ok(new RegExp(`/quotes/${Q}`).test(p.url()) && await p.locator('[data-testid="quote-editor"][data-review]').count() === 1, 'the waiting row opens the quote', p.url())
+      /* (r19 2026-12-03, a deliberate change — REG-8190 · REG-6382) the waiting row answers in its row (Approve · Send back), and its words open the
+         Dashboard's Review pane on the quote — where the member's menu opens the Dashboard */
+      const wRow = p.locator('[data-testid="notification-row"]', { hasText: 'OM-10008' }).first()
+      ok(await wRow.getByTestId('notification-approve').count() === 1, 'the waiting row answers in its row (r19 2026-12-03, a deliberate change)')
+      await wRow.locator('[data-bell-row]').click(); await settle(p, 1400)
+      ok((new RegExp(`/quotes/${Q}`).test(p.url()) && await p.locator('[data-testid="quote-editor"][data-review]').count() === 1) || (new URL(p.url()).pathname === '/dashboard' && await p.getByTestId('review-pane').count() >= 1), 'the waiting row opens the quote’s review (r19 2026-12-03, a deliberate change)', p.url())
       await c.close()
       sql(`delete from notifications where id like 'c9a-%'`)
     })

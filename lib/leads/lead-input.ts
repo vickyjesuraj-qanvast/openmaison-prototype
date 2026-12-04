@@ -1,6 +1,7 @@
 import { BUDGET_MAX, BUDGET_MIN, EMAIL_RE, MSG, type FieldErrors } from '@/lib/forms'
-import { digitsOnly, isNric, isSgPhone, isUen, parseInputDate, phoneDigits, titleCaseName } from '@/lib/format'
+import { digitsOnly, isNric, isSgPhone, isUen, parseInputDate, phoneDigits } from '@/lib/format'
 import { DISTRICTS, isCommercialType } from '@/lib/leads/enums'
+import { leadNameOf } from '@/lib/leads/lead-name'   // (round 19 · LD-23) a name typed by hand is kept as typed
 
 /*
  * A lead's details as the Create New Lead form holds them, the form's one validation, and the columns a lead row keeps — pure and client-safe,
@@ -116,7 +117,7 @@ export function leadColumns(input: LeadFormInput) {
   // (REG-287) One phone rule (`phoneDigits`) and one date parser (`parseInputDate`, strict) — the hand-written
   // `digits(input.phone)` and the lax inline d/m/yyyy regex that stood here were two more copies of both.
   return {
-    name: titleCaseName(input.name),   // (REG-329) typed in any case, saved as "Farah Ahmad"
+    name: leadNameOf(input.name),   // (REG-329) typed in any case, saved as "Farah Ahmad"
     phone: phoneDigits(input.phone),
     source: input.source || 'Others',
     propertyType: input.propertyType || 'Others',
@@ -140,7 +141,7 @@ export function leadColumns(input: LeadFormInput) {
     /* (pending modules S05 — testers' L-3 · L-4) only what the caller sent: a caller with no such field leaves the stored value alone */
     ...(input.companyName !== undefined ? { companyName: input.companyName.trim().replace(/\s+/g, ' ').slice(0, 120) || null } : {}),
     ...(input.companyUen !== undefined ? { companyUen: input.companyUen.replace(/\s+/g, '').toUpperCase().slice(0, 12) || null } : {}),
-    ...(input.client2Name !== undefined ? { client2Name: input.client2Name.trim() ? titleCaseName(input.client2Name).slice(0, 120) : null } : {}),
+    ...(input.client2Name !== undefined ? { client2Name: input.client2Name.trim() ? leadNameOf(input.client2Name).slice(0, 120) : null } : {}),
     ...(input.client2Nric !== undefined ? { client2Nric: input.client2Nric.replace(/\s+/g, '').toUpperCase().slice(0, 12) || null } : {}),
     ...(input.client2Phone !== undefined ? { client2Phone: phoneDigits(input.client2Phone).slice(-8) || null } : {}),
   }

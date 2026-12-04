@@ -102,7 +102,7 @@ export function PortalMessagesView({ data, homes: initial, meId }: { data: Porta
                   </div>
                 )}
               </div>
-              <div className={m.foot}>
+              <div className={`${m.foot} ${p.chatFoot}`} data-page-foot="" data-testid="portal-composer-foot">   {/* (Round 19, PRJ-27 · M7) the client's box is pinned above the dock and the keyboard on a phone; declared to the shell's foot rule */}
                 <ThreadComposer label="Write a message" maxPhotos={MESSAGE_PHOTOS_MAX} onSend={send} disabled={visitor.preview} testId="portal-composer" emoji
                                 attach={visitor.preview ? undefined : { voice: true, file: (f, onProgress) => sendInPieces(f, (piece) => uploadClientMessageFile(data.slug, { ...whereOf(home), piece }), onProgress) }}
                                 hint={visitor.preview ? 'A preview — nothing here is sent' : team ? `${team} ${home.team.length > 1 ? 'read' : 'reads'} this` : undefined} />

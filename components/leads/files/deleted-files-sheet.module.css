@@ -1,34 +1,10 @@
 /* Deleted Files modal — 931:40211 (1200×928 xl). Shell classes copied from components/leads/deleted-sheet.module.css
    (Deleted Leads 779:26316); table measured in design-source/context/lead-files/04-dialogs-move-deleted.txt.
-   (REG-725) The panel's look and the head are the house's (surfaceClasses.panel · SurfaceHead, components/om/dialog.tsx): r12 at
+   (REG-725) The panel's look and the head are the house's (the Dialog, components/om/dialog.tsx): r12 at
    level 5, the 80 crumb head with its rule inside — the mock's heading shadow is gone. What stays here is the sheet's own — its
    size, its body, its phone layout. Moves in step with its twins (Deleted Leads, and the libraries' deleted-templates-sheet). */
-.overlay {
-  overscroll-behavior: contain;
-  position: fixed; inset: 0; z-index: 110;   /* (REG-725) the dialogs' layer; the nested confirms open above it (120) */
-  background: var(--om-color-overlay-60p);
-  display: flex; align-items: safe center; justify-content: center;
-  padding: 48px 0; overflow-y: auto;
-}
-.panel {
-  position: relative;   /* the inset bulk bar's anchor */
-  /* xl width as mocked; the height follows the trash (the modal rule: height to content, viewport-capped). The mock's
-     ~13 rows still measure 928 (heading 80 + body p48 + head 56 + n × 60); an empty or 3-row trash hugs instead of
-     standing 928 tall, and .body keeps scrolling once the cap bites. */
-  width: var(--om-modal-xl); height: auto; min-height: min(480px, calc(100dvh - 96px)); max-height: calc(100dvh - 96px);   /* (REG-513) a floor of 480 — head + room for five rows — so a one-row trash is not a strip; the three Deleted sheets share it.
-     (responsive audit 2026-10-23, W2-17) …never past the screen: on a phone held sideways (390 tall) the floor beat the 294 cap, the sheet stood 480
-     tall and its head scrolled away with the overlay; the floor gives way where the screen is under 576, the body scrolls inside */
-}
-
-/* modal-body "Filter content" V g24 p24 */
-.body {
-  flex: 1; min-height: 0;
-  display: flex; flex-direction: column; gap: var(--om-spacing-6);
-  padding: var(--om-spacing-6);
-  overflow-y: auto; overscroll-behavior: contain;
-}
-/* Reserve the floating bar's band so the last row stays reachable while a selection exists. */
-.body[data-bulk] { padding-bottom: 96px; }
+/* (round 19, F-6) The overlay, the panel (1200 wide, a floor of 480, the viewport less 96, the full screen on a phone), the body and its 96 band are the house
+   Dialog's (components/om/dialog.tsx: `capped` · `band` · `tight` · `phoneFull`); this sheet keeps what it puts inside. */
 
 /* Table 1152: fill #fff, 1px #e5e5e5 inside (Figma inside stroke → inset shadow), r8 — one grid, subgrid rows (REG-180).
    Selection 40 · Title 210 · Owner 152 · Updated 116 · File type 119 · File size 114 · File Location 149 · Actions 252
@@ -97,26 +73,11 @@
 .confirmText { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
 
 /* ── Responsive (REG-269) ─────────────────────────────────────────────────────────────────────────────
-   The xl panel carries its own shell, so it repeats the shared Dialog clamp (components/om/dialog.module.css):
-   ≤1024 it clamps to the viewport minus 48 and the all-fixed 1152 table scrolls sideways inside its card
-   instead of being clipped by the card's `overflow: hidden`; ≤767 it is a full-screen sheet, the crumb head
-   may wrap (Empty Trash + close never clip) and the body takes the mobile content padding. */
+   (round 19, F-6) The panel's clamp and the phone's full screen are the house Dialog's; the all-fixed 1152 table scrolls sideways inside its card
+   instead of being clipped by the card's `overflow: hidden`. */
 @media (max-width: 1024px) {
-  .overlay { padding: var(--om-spacing-12) var(--om-spacing-6); }
-  .panel { width: min(var(--om-modal-xl), calc(100vw - 48px)); }
   .card { -webkit-overflow-scrolling: touch; }   /* the sideways scroll itself is the core's .scroller */
   .head, .row { width: max-content; min-width: 100%; }
-}
-@media (max-width: 767px) {
-  .overlay { padding: 0; }
-  .panel { width: 100vw; height: 100dvh; max-height: 100dvh; }
-  /* Qualified, so they hold over the house panel and head (components/om/dialog.module.css) whichever stylesheet loads first. */
-  .overlay .panel { border-radius: 0; }
-  .panel .heading { flex-wrap: wrap; row-gap: var(--om-spacing-3); padding: var(--om-spacing-5) var(--om-spacing-4); }
-  .body { padding: var(--om-spacing-4); }
-  /* (REG-308) No footer here: the scroll end and the floating bar's band clear the home indicator (viewport-fit=cover); env() is 0 elsewhere. */
-  .body { padding-bottom: calc(var(--om-spacing-4) + env(safe-area-inset-bottom, 0px)); }
-  .body[data-bulk] { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* (REG-307) Touch ergonomics (REG-273) — also on a touch pointer up to 1024, so an iPad gets the same boxes. */
@@ -164,18 +125,10 @@
 /* (sweep S5 #28 · REG-727) From 768 up the table scrolls inside itself, both ways, so its head holds at the top as the rows go by (it
    scrolled away with them); on a phone the rows are cards and the body scrolls, as before. Deleted Templates' rule — the twins in step. */
 @media (min-width: 768px) {
-  .body { overflow: hidden; }
+  .body.body { overflow: hidden; }   /* the Dialog's body (bodyProps): the card is the scroller */
   .card { overflow: auto; min-height: 0; flex-shrink: 1; }
   .head { position: sticky; top: 0; z-index: 4; background: var(--om-color-surface-default); }
 }
 /* (REG-820) The first column after the selection box starts where the listing's does — 16 in, the 24 box, 12 — at 52 (REG-614); with its
    own 16 it sat at 56, so a thumbnail here stood 4px right of every other table's. Whichever column the member put first. */
 @media (min-width: 768px) { .cell.colTitle, .hCell.colTitle { padding-left: var(--om-spacing-3); } }
-
-/* (responsive audit 2026-10-23, W6 — a bug fix, W1's hand-off) A phone held sideways (844 × 390, PHONE_SIDEWAYS): the 48 above and below
-   left a 294 panel — a head, a foot and two lines of body. There it spends 8 above and below, as the house Dialog does (W1-10), off a notched
-   phone's home indicator (env() is 0 everywhere else); its sides keep their margins. */
-@media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
-  .overlay { padding: var(--om-spacing-2) calc(var(--om-spacing-6) + env(safe-area-inset-right, 0px)) calc(var(--om-spacing-2) + env(safe-area-inset-bottom, 0px)) calc(var(--om-spacing-6) + env(safe-area-inset-left, 0px)); }
-  .panel { min-height: min(480px, calc(100dvh - 16px - env(safe-area-inset-bottom, 0px))); max-height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); }
-}

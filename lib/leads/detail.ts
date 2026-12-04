@@ -20,7 +20,6 @@ import { summarise } from '@/lib/leads/question-model'
 import { fetchReturnDetail, type ReturnDetail } from '@/lib/leads/returns'
 import { currentJourney, studioStageOf } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { fetchLeadRow, type LeadRow } from '@/lib/leads/queries'
-import { isWizardPayload } from '@/lib/leads/stage-data'
 import { fetchQuoteApproval, fetchStageMovement, fetchLeadSources, fetchLeadReasons, isApprover } from '@/lib/settings/queries'
 import { waitsOn } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
 import type { LeadTabCounts } from '@/lib/leads/stage-policy'
@@ -29,8 +28,8 @@ import { liveSourceNames } from '@/lib/settings/types'
 import { calendarDaysBetween, displayDateNear, parseInputDateTime, daysSince } from '@/lib/format'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
+import { fetchLeadActivity } from '@/lib/leads/activity'   // (round 19, LD-01) the Activity tab's feed — the Overview card's first four rows
 import { activityGlyph } from '@/lib/leads/activity-glyph'   // (activity by date 2026-10-24)
-import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
 import { loadMenu } from '@/lib/menu/queries'   // (round 18 lane F, REG-7980) the studio's knobs, in place for this request
 import { isPartner, partnerText } from '@/lib/studios/partner-words'
 
@@ -207,23 +206,12 @@ async function fetchLeadDetailUncached(id: string): Promise<LeadDetail | null> {
      Return Lead the same way) */
   const ret = partner ? retRows : null
   const quote = quoteRows.at(-1) ?? null
-  /* (activity by date 2026-10-24) each line wears the Activity tab's glyph for the same line: the lead's creation its own (person), a stage move,
-     a hold, a loss, a contact log's correction and the project's creation the Stage kind's, a quote its docs, a return its undo */
-  const stageGlyph = activityGlyph({ icon: 'swap_horiz', group: 'stage' })
-  const activity: ActivityItem[] = [{ at: lead.createdAt, text: partnerText(`Lead created from ${lead.source}`), icon: activityGlyph({ icon: 'person' }) }]
-  for (const log of logs) {
-    // "Updated contact log" is a correction (fromStage === toStage, written by updateStageDetails) — the same test the
-    // Activity tab makes. Without it a real New → Contacted move read as an edit here and the move itself never showed.
-    const text = isWizardPayload(log.payload) && log.fromStage === log.toStage && log.toStage === 'Contacted' ? 'Updated contact log'
-      : log.toStage === 'On Hold' ? 'Put on hold'
-      : log.toStage === 'Lost' ? 'Marked as lost'
-      : `Moved to ${stageLabel(log.toStage)}`
-    activity.push({ at: log.createdAt, text, icon: stageGlyph })
-  }
-  if (quote) activity.push({ at: quote.createdAt, text: 'Quote created', icon: activityGlyph({ icon: 'docs' }) })
-  if (ret) activity.push({ at: ret.returnedAt, text: 'Lead returned', icon: activityGlyph({ icon: 'undo' }) })
-  if (projectRow) activity.push({ at: new Date(projectRow.createdAt.getTime() + 1000), text: `Project ${projectRow.number} created`, icon: activityGlyph({ icon: 'business_center', group: 'stage' }) })   /* (REG-911) the next chapter, after the Won move */
-  activity.sort((a, b) => b.at.getTime() - a.at.getTime())
+  /* (Round 19 — the whole-app audit 2026-12-03, LD-M2 · LD-01) The card is the Activity tab's own first four rows: it was built from five record kinds
+     only (the lead's creation, stage moves, the first quote, a return, the project), so a lead worked last week read as untouched since October while
+     its Activity tab, one press away, opened on this week. One fact, one list — the feed the tab reads (`fetchLeadActivity`: under All a twin line steps
+     back, the tab's own filter), newest first, each row wearing the tab's glyph (`activityGlyph`, the same for the same line). */
+  const feed = await fetchLeadActivity(id)
+  const activity: ActivityItem[] = feed.events.filter((e) => !e.twin).slice(0, 4).map((e) => ({ at: e.at, text: e.text, icon: activityGlyph(e) }))
 
   /* (parity P-06 · Q-01) The strip's counts — what waits on you there. Quotes count for an approver only, while the studio asks for approval
      (the rail's Tools badge, `countQuotesToApprove`, counts the same quotes studio-wide). */

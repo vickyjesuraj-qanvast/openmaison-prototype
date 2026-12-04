@@ -54,7 +54,7 @@ export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey 
   const box = useRef<HTMLDivElement>(null)
   /* (Dane's Tasks review, 2026-10-27) a phone: the docked bar is the way in, and the add happens in a bottom sheet over the dock — the
      title focused, the due presets, who and the lead under it, Add at its foot. The touch tablet (no dock) keeps the inline row. */
-  const sheet = useSheetLayout()
+  const sheet = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the docked quick add is a ≤767 stylesheet; held sideways the inline row has the width
   const [sheetOpen, setSheetOpen] = useState(false)
   /* (Dane's Tasks review, merged 2026-10-28 — a fix on the way) an arrival with `?add=1` (a saved log's "Add tasks", the Dashboard's Your day)
      opens the sheet too, as it landed the caret in the docked row before the sheet: the arrival's key counts as unseen. Read once, at mount —
@@ -110,7 +110,9 @@ export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey 
   if (sheet) return (
     <>
       {/* (the phone pass 2026-11-29 — B3 · B7, REG-7268) a pinned foot: lane A's Maison AI rule rides the button above it (`data-page-foot`) */}
-      <div className={styles.quick} data-testid="task-quick-add" data-page-foot="">
+      {/* (r19 regression 2026-12-04 — Dane's Tasks review 2026-10-27, kept) the docked bar is the page's end: `data-page-foot-ends` tells the
+          shell to keep no end room under it (app-shell.module.css), so at the page's end it rests on the screen's foot, no band below */}
+      <div className={styles.quick} data-testid="task-quick-add" data-page-foot="" data-page-foot-ends="">
         <button type="button" className={styles.rest} onClick={() => setSheetOpen(true)} aria-haspopup="dialog" data-testid="task-quick-open">
           <Icon name="add" size={24} className={styles.lead} />
           <span className={styles.restWords}>{`Add ${T.a}…`}</span>
@@ -127,7 +129,7 @@ export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey 
     </>
   )
   return (
-    <div ref={box} className={styles.quick} data-open={open || undefined} data-testid="task-quick-add" data-page-foot=""
+    <div ref={box} className={styles.quick} data-open={open || undefined} data-testid="task-quick-add" data-page-foot="" data-page-foot-ends=""
          onFocus={() => setActive(true)}
          onBlur={(e) => {
            if (e.relatedTarget instanceof Node && box.current?.contains(e.relatedTarget)) return

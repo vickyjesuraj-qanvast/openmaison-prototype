@@ -904,6 +904,13 @@
       "when": 1794027757344,
       "tag": "0128_cut9_optional_figure",
       "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "6",
+      "when": 1796287917490,
+      "tag": "0129_r19_vo_from_quote",
+      "breakpoints": true
     }
   ]
 }

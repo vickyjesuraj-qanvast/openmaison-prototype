@@ -8,7 +8,7 @@ import { Avatar } from '@/components/om/avatar'
 import { anchoredSurface } from '@/lib/motion'
 import { Sheet, useSheetLayout } from '@/components/om/sheet'
 import { FootStart, SurfaceFoot, SurfaceHead } from '@/components/om/dialog'
-import { useOverflow } from '@/components/om/use-overflow'
+import { useScrollEdgesRef } from '@/components/om/scroll-edges'
 import type { Member } from '@/lib/db/schema'
 import { pickable } from '@/lib/leads/assign-policy'
 import type { Suggestion } from '@/lib/leads/suggest'
@@ -44,13 +44,14 @@ export function AssignPopover({
   onApply: (memberIds: string[]) => void
   /** Past New a lead must keep an owner (user 2026-08-29): saving with nobody assigned is blocked with a message. */
   requireOne?: boolean
-  position: { top: number; left: number } | null
+  /** `maxHeight`: a caller that anchors the card ABOVE something (the bulk bar) caps it there; otherwise the card grows to the window's room below its top. */
+  position: { top: number; left: number; maxHeight?: number } | null
 }) {
   const [picked, setPicked] = useState<Set<string>>(new Set(value))
   const [wasOpen, setWasOpen] = useState(open)
   const sheet = useSheetLayout()
   const ref = useRef<HTMLDivElement>(null)
-  const [scrollRef, bodyScrolls] = useOverflow()   // (REG-725) the foot's shadow only while the member list scrolls under it
+  const scrollRef = useScrollEdgesRef()   // (REG-725 · round 19 F-1) the foot's shadow only while the member list scrolls under it: the body writes its edges, the house foot reads them
 
   // React's adjust-state-during-render pattern: re-seed the draft on open.
   if (open !== wasOpen) {
@@ -131,7 +132,7 @@ export function AssignPopover({
           className={styles.card}
           variants={anchoredSurface}
           initial="initial" animate="animate" exit="exit"
-          style={{ top: position.top, left: position.left, transformOrigin: 'top left' }}
+          style={{ top: position.top, left: position.left, transformOrigin: 'top left', maxHeight: position.maxHeight ?? `calc(100dvh - ${Math.round(position.top)}px - 16px)` }}   /* (r19 triage — a bug fix) LD-38 let the card grow to the window, but every caller places it for 440: it now grows only into the room below its own top, never past the window's foot or over the bulk bar */
           role="dialog"
           aria-label="Assign members"
         >
@@ -141,7 +142,7 @@ export function AssignPopover({
           <div ref={scrollRef} className={styles.body}>
             {tip}{rows}
           </div>
-          <SurfaceFoot shadow={bodyScrolls}>
+          <SurfaceFoot>
             {foot}
           </SurfaceFoot>
         </motion.div>

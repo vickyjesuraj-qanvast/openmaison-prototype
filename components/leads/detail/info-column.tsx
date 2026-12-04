@@ -24,6 +24,7 @@ import styles from './info-column.module.css'
 import Link from 'next/link'
 import textLink from '@/components/om/text-link.module.css'   // (simplify S-01) the project's document rows link as the house text link
 import { partnerText, sourceWords } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) a non-partner studio's words
+import { scrollBehavior } from '@/lib/motion'
 
 /**
  * Lead Details › Overview — the lead-info column (858:24787, frame 155; collapsed / assigned states from
@@ -188,7 +189,8 @@ export function InfoColumn({
   ))
   const projectRows: InfoRow[] = project ? [
     { k: 'Number', value: project.number, testId: 'info-project-number' },
-    { k: 'Stage', value: project.stage, testId: 'info-project-stage' },
+    /* (round 19, lane M — PRJ-13, "say a fact once per screen") a project's stage is said by its Stage pill and the Progress card; Project info no longer
+       repeats it (the row moved there; Lead info's Stage row stays — the restore's R-45). `project.stage` still rides in the data. */
     { k: 'Project type', value: project.projectType ?? null, field: 'project', testId: 'info-project-type' },
     { k: 'Scope', value: project.scope ?? null, field: 'project', testId: 'info-project-scope' },
     { k: 'Start date', value: project.start ? (project.now !== undefined ? displayDateNear(project.start, project.now) : displayDate(project.start)) : null, field: 'project', testId: 'info-project-start' },
@@ -257,7 +259,7 @@ export function InfoColumn({
     write('expanded')
     requestAnimationFrame(() => {
       const el = section ? document.getElementById(sectionId(section)) : null
-      el?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      el?.scrollIntoView({ block: 'start', behavior: scrollBehavior() })
     })
   }
 

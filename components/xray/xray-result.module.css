@@ -5,7 +5,7 @@
 /* (Dane UAT 8.11) The editors' banner went full width; this one stays the card in the column it was (doubled class: it outranks the shared rule wherever the sheets land). */
 .banner.banner { margin: var(--om-spacing-6) auto 0; padding: var(--om-spacing-3) var(--om-spacing-4); border-radius: var(--om-radius-2); }
 .banner.banner[data-tone='changes'] { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-surface-variant); }
-.column { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6) var(--om-spacing-6) var(--fab-clearance); max-width: 960px; width: 100%; margin: 0 auto; box-sizing: border-box; }   /* (REG-639) clear of the FAB */
+.column { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); max-width: 960px; width: 100%; margin: 0 auto; box-sizing: border-box; }   /* (REG-639) clear of the FAB */
 .card { display: flex; flex-direction: column; gap: var(--om-spacing-4); padding: var(--om-spacing-6); background: var(--om-color-surface-default); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); }
 .cardHead { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-4); }
 /* (the calm UI build 2026-10-27, 6-23) the card head's tools: one "Say it as a question" for every point, then the card's own button */
@@ -64,7 +64,7 @@
 }
 @media (max-width: 767px) {
   .banner.banner { width: auto; margin: var(--om-spacing-4) var(--om-spacing-4) 0; }
-  .column { padding: var(--om-spacing-4) var(--om-spacing-4) var(--fab-clearance); gap: var(--om-spacing-4); }
+  .column { padding: var(--om-spacing-4); gap: var(--om-spacing-4); }
   .card { padding: var(--om-spacing-4); }
   .tiles { grid-template-columns: 1fr; }
   .cardHead { flex-wrap: wrap; }

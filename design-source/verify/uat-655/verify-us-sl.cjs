@@ -179,7 +179,11 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
     await row.getByRole('checkbox', { name: /^Select / }).click({ force: true }); await settle(d, 400)
     await go(d, '/leads?view=kanban')
     const kAdd = d.locator('button[aria-label^="New to-do for"]').first()   // (the consistency round 2026-11-25, a deliberate change) the Kanban card says it too
-    ok(await kAdd.count() === 1 && await opacityOf(kAdd) === 1, 'the kanban keeps its "+ Add a to-do" at rest')
+    /* (r19 2026-12-03, a deliberate change — REG-8145: a board card's tools rest) with a mouse "+ New to-do" waits for the pointer; under it, it shows */
+    await d.mouse.move(2, 2); await settle(d, 300)
+    const restOp = await opacityOf(kAdd)
+    await kAdd.locator('xpath=ancestor::*[@data-lead-card or @data-kb-row or contains(@class, "card")][1]').hover().catch(() => {}); await settle(d, 300)
+    ok(await kAdd.count() === 1 && restOp === 0 && await opacityOf(kAdd) === 1, 'the kanban card\'s "+ New to-do" rests with a mouse and shows under the pointer (r19 2026-12-03, a deliberate change)', `${restOp} → ${await opacityOf(kAdd)}`)
     await d.screenshot({ path: path.join(dir, '3-kanban-1440.png') })
     await go(d, '/leads?view=table')
 

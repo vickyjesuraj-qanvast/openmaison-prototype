@@ -168,7 +168,7 @@ const sig0 = sig()
     await step('the lead’s Overview — the Open to-dos head on the studio’s day, Late, "n late", the follow-up in the to-dos’ words, the figure’s name', async () => {
       await go(p, `/leads/${VIVIEN}`)
       const head = await words(p.getByTestId('my-work-date'))
-      ok(head === `· ${STUDIO_DAY}`, `the head says the studio’s day: "· ${STUDIO_DAY}"`, head)
+      ok(head === '' && await p.getByTestId('my-work-count').count() === 1, `the head names no date — it is "Open to-dos · n" (LD-12) (r19 2026-12-03, a deliberate change)`, head)
       const card = await words(p.locator('[data-card="my-work"]'))
       ok(!/\blate\b/i.test(card), 'the card says "overdue", never "late"', card.slice(0, 160))   // (Overdue again 2026-11-25, a deliberate change)
       const fu = p.getByTestId('next-follow-up')

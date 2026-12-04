@@ -349,7 +349,8 @@ const STRIP = `
         await go(p, '/tasks', 1800)
         /* (the restore 2026-10-31, a deliberate change — R-89) whose tasks is the segment beside the scope pill again at a desk (`task-source`), as
            before the calm UI build (which had moved it into the pill's menu) — count its Projects radio */
-        const pill = p.getByRole('button', { name: /^All to-dos · \d+/ }).first()   // (the menu 2026-11-19, a deliberate change) REG-5473: All to-dos
+        /* (r19 2026-12-03, a deliberate change — REG-8152) the team's scope opens on the studio's reading: Demo Studio's "Open to-dos · n" (All to-dos one press away) */
+        const pill = p.getByRole('button', { name: /^(Open|All) to-dos · \d+/ }).first()   // (the menu 2026-11-19, a deliberate change) REG-5473: All to-dos
         ok(await pill.count() === 1, `${who}: the To-dos page's scope pill`)
         /* (the calm round's landing 2026-11-21, a deliberate change — To-dos round 2's D6) whose to-dos is Filters › Lead or project now, offered
            only to a role that opens projects */

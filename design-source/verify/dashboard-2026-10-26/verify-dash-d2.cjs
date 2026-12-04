@@ -222,7 +222,9 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
     /* (the calm pass 2026-10-26, a deliberate change — at the landing with lane C3's frame) the count sits beside the title in the frame's own
        head (`needs-count`); `__meta` is now a row's amount */
     const total = Number((await card(p).getByTestId('needs-count').first().innerText().catch(() => '0')).replace(/[^0-9]/g, '') || 0)
-    ok(await rows(p).count() === Math.min(5, total), `five rows at a desk before "See all" (${await rows(p).count()} of ${total})`)
+    /* (r19 2026-12-03, a deliberate change — REG-8191) the Approvals band never folds: every approval shows, the five counting only what follows */
+    const okRows = await rows(p).evaluateAll((els) => els.filter((e) => e.hasAttribute('data-ok')).length)
+    ok(await rows(p).count() === Math.min(Math.max(5, okRows), total), `five rows at a desk before "See all" — or every approval (${await rows(p).count()} of ${total}, ${okRows} approvals) (r19 2026-12-03, a deliberate change)`)
     if (total > 5) {
       const more1 = card(p).locator('[data-testid="needs-more"]')
       ok((await more1.innerText()).trim() === 'See all', `"See all" — a text link, its number on the head (${(await more1.innerText()).trim()})`)   /* (the consistency round 2026-11-25, a deliberate change) A4-05 */   // (the calm UI build 2026-10-27, a deliberate change) it opens the drawer
@@ -231,7 +233,7 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
     ok(await card(p).locator('[data-testid="needs-ring"], [data-testid="needs-caught-ring"]').count() === 0, 'no cleared ring (his correction 4 — the head’s count says it)')
     const lines = await rows(p).evaluateAll((els) => els.map((e) => {
       const t = e.querySelector('[class*="__title"]'), c = e.querySelector('[class*="__caption"]')
-      const one = (x) => !x || (getComputedStyle(x).whiteSpace === 'nowrap' && x.getBoundingClientRect().height <= 22)
+      const one = (x) => !x || (getComputedStyle(x).whiteSpace === 'nowrap' && x.getBoundingClientRect().height <= (x.querySelector('[data-testid="need-approval-mark"]') ? 26 : 22))   // (r19 2026-12-03, a deliberate change — REG-8191) an approval's caption leads with its 24 mark, still one line
       return { key: e.getAttribute('data-inbox-row'), one: one(t) && one(c), cap: c ? c.innerText.trim() : '', rule: getComputedStyle(e, '::before').content }
     }))
     ok(lines.every((l) => l.one), 'ONE title line and ONE caption line on every row at a desk', lines.filter((l) => !l.one).map((l) => l.key).join(' '))
@@ -239,16 +241,19 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
     await expand(p)
     /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-01) the whole list is the house Drawer now, a narrow card: there the
        amount leads the caption (`__capAmount`, the list's own narrow rule) — the caption's words are read without it */
-    const capRows = await rows(p).evaluateAll((els) => els.map((e) => { const c = e.querySelector('[class*="__caption"]'); if (!c) return { key: e.getAttribute('data-inbox-row'), cap: '' }; const x = c.cloneNode(true); x.querySelectorAll('[class*="__capAmount"]').forEach((n) => n.remove()); return { key: e.getAttribute('data-inbox-row'), cap: (x.textContent ?? '').trim() } }))
+    const capRows = await rows(p).evaluateAll((els) => els.map((e) => { const c = e.querySelector('[class*="__caption"]'); if (!c) return { key: e.getAttribute('data-inbox-row'), cap: '' }; const x = c.cloneNode(true); x.querySelectorAll('[class*="__capAmount"], [data-testid="need-approval-mark"]').forEach((n) => n.remove()); return { key: e.getAttribute('data-inbox-row'), cap: (x.textContent ?? '').trim() } }))
     const caps = capRows.map((r) => r.cap)
     ok(caps.every((c) => c.length <= 60), `every caption is one short line — ≤ 60 characters (longest ${Math.max(...caps.map((c) => c.length))})`, caps.filter((c) => c.length > 60).slice(0, 2).join(' | '))
     /* (the restore 2026-10-31, a deliberate change — R-05) no project row is a fold: every project row reads by the rule below */
     ok(!capRows.some((r) => /^project:[^:]+:to-do$/.test(r.key)), 'no folded "n things to do" row — a project’s to-dos are rows of their own')
     const projCaps = capRows.filter((r) => r.key.startsWith('project:')).map((r) => r.cap)
     const names = new Set(json(`select l.name from projects p join leads l on l.id = p.lead_id where p.deleted_at is null`).map((r) => r.name))
-    ok(projCaps.length > 0 && projCaps.every((c) => names.has(c.split(' · ')[0]) && !/ — /.test(c)), `a project row's caption starts with its client — never the project's whole name (${projCaps.length} rows)`, projCaps.filter((c) => !names.has(c.split(' · ')[0])).slice(0, 2).join(' | '))
-    const tints = await rows(p).evaluateAll((els) => [...new Set(els.map((e) => getComputedStyle(e.querySelector('[class*="__glyph"]')).backgroundColor))])
-    ok(tints.length <= 2, `the glyphs wear one quiet tint (red only for late and ours): ${tints.join(' · ')}`)
+    /* (r19 2026-12-03, a deliberate change — REG-8191) an approval may lead with its age ("waiting n days ·"): the client comes next */
+    const byClient = (c) => c.replace(/^waiting [^·]+ · /, '')
+    ok(projCaps.length > 0 && projCaps.every((c) => names.has(byClient(c).split(' · ')[0]) && !/ — /.test(c)), `a project row's caption starts with its client — never the project's whole name (${projCaps.length} rows)`, projCaps.filter((c) => !names.has(c.split(' · ')[0])).slice(0, 2).join(' | '))
+    /* (r19 2026-12-03, a deliberate change — REG-8191) an approval's glyph wears the approval tone's disc: one quiet tint, red for late and ours, and the approval yellow */
+    const tints = await rows(p).evaluateAll((els) => [...new Set(els.map((e) => { const g = e.querySelector('[class*="__glyph"]') ?? e.querySelector('[aria-hidden][data-tone]'); return g ? getComputedStyle(g).backgroundColor : 'none' }))])
+    ok(tints.length <= 3 && !tints.includes('none'), `the glyphs wear one quiet tint (red only for late and ours; the approvals' yellow): ${tints.join(' · ')} (r19 2026-12-03, a deliberate change)`)
     await go(p, '/dashboard', 1500)
     /* the ⋮ waits for the row's hover or focus at a desk */
     const r0 = rows(p).first()
@@ -293,6 +298,7 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
       ok(r1 && ring0 && r1.cleared === ring0.cleared + 1, `the ring reads the record: cleared ${ring0?.cleared} → ${r1?.cleared}`)
       await undoLast(p); await settle(p, 1600)
       ok(json(`select status from expenses where id = '${id}'`)[0]?.status === 'pending', 'Undo: it waits for approval again')
+      for (let i = 0; i < 30 && await card(p).locator(`[data-inbox-row="${key}"]`).count() === 0; i++) await settle(p, 200)   // (r19 regression 2026-12-03) the row returns with the page's refresh — wait for it, as ringAt does (under four workers it took over 1.6 s)
       ok(await card(p).locator(`[data-inbox-row="${key}"]`).count() === 1, 'the row is back')
       const r2 = await ringAt(p, ring0?.cleared ?? 0)
       ok(r2 && ring0 && r2.cleared === ring0.cleared, `…and the ring with it (${r2?.cleared})`)
@@ -497,7 +503,7 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
     /* (Vicky 2026-10-29: brought back) the Tasks page points to them again, in one line with the Dashboard's own number — "n approvals wait for you on the Dashboard" */
     await go(p, '/tasks', 1500)
     const tasksLine = (await p.locator('[data-testid="tasks-approvals"]').innerText().catch(() => '')).replace(/\s+/g, ' ')
-    ok(okStudio > 0 && new RegExp(`(^|\\s)${okStudio === 1 ? '1 approval waits' : `${okStudio} approvals wait`} for you on the Dashboard`).test(tasksLine), `the Tasks page’s line says the Dashboard’s ${okStudio} approvals`, tasksLine)   // (Vicky 2026-10-29: brought back)
+    ok(okStudio > 0 && new RegExp(`Approvals\\s*·\\s*${okStudio}$`).test(tasksLine), `the Tasks page’s Approvals pill says the Dashboard’s ${okStudio} approvals (r19 2026-12-03, a deliberate change) LD-06`, tasksLine)   // (Vicky 2026-10-29: brought back)
     for (const [who, rule] of [['germaine', 'designer'], ['priya', 'books'], ['nurul', 'desk'], ['huimin', 'admin'], ['james', 'manager']]) {
       as(who)
       await go(p, '/dashboard', 1600); await expand(p)
@@ -581,11 +587,15 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
       console.log('     its tabs:', JSON.stringify(tabs))
       fs.writeFileSync(path.join(dir, 'busy-needs-1440.json'), JSON.stringify({ whole, body, tabs }, null, 1))
       const b2 = { ...body, words: body.words + (tabs?.words ?? 0), controls: body.controls + (tabs?.controls ?? 0), boxed: body.boxed + (tabs?.boxed ?? 0) }
-      ok(b2.words <= 90, `Needs you's rows and tabs: ${b2.words} words (≤ 90 — five rows of a title and one short caption)`)
-      ok(b2.boxed <= 12, `${b2.boxed} boxes — the glyphs, the verbs, the selected tab (≤ 12)`)
-      ok(b2.controls <= 16, `${b2.controls} controls in reach at rest — 4 tabs, 5 rows' words and verbs, Show all (≤ 16; the ⋮ waits for a hover)`)
-      ok(body.sizes.length <= 4, `${body.sizes.length} type sizes in the rows (${body.sizes.join(' · ')})`)
-      ok(body.colours.length <= 3, `${body.colours.length} text colours in the rows (${body.colours.join(' · ')})`)
+      /* (r19 2026-12-03, a deliberate change — REG-8191) the Approvals band never folds: the budgets are per row shown (five rows were 90 words and 16
+         controls), and the band's head "Approvals · n" adds one size and one ink (the approval tone's) */
+      const shownRows = await card(p).locator('[data-inbox-row]').count(), extra = Math.max(0, shownRows - 5)
+      const bandHead = await card(p).getByTestId('needs-approvals-head').count()
+      ok(b2.words <= 90 + 18 * extra, `Needs you's rows and tabs: ${b2.words} words (≤ ${90 + 18 * extra} — ${shownRows} rows of a title and one short caption) (r19 2026-12-03, a deliberate change)`)
+      ok(b2.boxed <= 12 + 2 * extra, `${b2.boxed} boxes — the glyphs, the verbs, the selected tab (≤ ${12 + 2 * extra})`)
+      ok(b2.controls <= 16 + 2 * extra, `${b2.controls} controls in reach at rest — 4 tabs, ${shownRows} rows' words and verbs, Show all (≤ ${16 + 2 * extra}; the ⋮ waits for a hover) (r19 2026-12-03, a deliberate change)`)
+      ok(body.sizes.length <= 4 + bandHead, `${body.sizes.length} type sizes in the rows (${body.sizes.join(' · ')}) (r19 2026-12-03, a deliberate change — the band's head)`)
+      ok(body.colours.length <= 3 + bandHead, `${body.colours.length} text colours in the rows (${body.colours.join(' · ')}) (r19 2026-12-03, a deliberate change — the band's head in the approval ink)`)
       ok(body.tints.length <= 2 && (tabs?.tints.length ?? 0) <= 1, `${body.tints.length} tint${body.tints.length === 1 ? '' : 's'} in the rows, one on the tabs (${[...body.tints, ...(tabs?.tints ?? [])].join(' · ')})`)
       ok(body.upper === 0 && (tabs?.upper ?? 0) === 0, 'no uppercase in the rows or the tabs')
       await card(p).screenshot({ path: path.join(dir, 'd2-1440-calm.png') })

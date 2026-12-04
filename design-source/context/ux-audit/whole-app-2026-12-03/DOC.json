@@ -1,0 +1,805 @@
+[
+ {
+  "id": "DOC-01",
+  "module": "Projects › variation orders",
+  "surface": "Quote editor opened on a declined VO (/quotes/bb630242…, VO-2 'Study lighting')",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "bug",
+  "severity": "blocker",
+  "title": "A VO the client declined reads \"With client\" in its editor",
+  "what": "Ryan declined VO-2 on 24 Nov (\"We'd rather keep the study lights we have for now…\"; his confirm page says \"Declined on 24 Nov '26 — Michelle will be in touch\"). The studio's editor for the same VO shows the tag WITH CLIENT, the status pill \"With client\", and the banner \"Sent to the client on 22 Nov — they have version 1. Edits here change what they see on their link\". Nothing in the editor says it was declined or shows the client's reason. The project's Payments tab does say \"Declined\".",
+  "why": "The designer who opens the VO from a bell row or a link believes the client is still deciding and waits, or edits a document the client already refused. That is wrong data on a money document.",
+  "fix": "Pass `declinedAt` into `variationLabel` in the header and the status pill, and add the declined state to `SentBanner`: \"Ryan declined this on 24 Nov — “We'd rather keep…”. Revise it or archive it.\" (Only a VO can be declined on its link — app/quotes/decline-actions.ts:29 — so this is the VO path alone.)",
+  "rule": "DESIGN-PRINCIPLES › honest data; lib/projects/money.ts:367 \"a declined order … is back with the studio: never 'with the client'\"",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/vo-editor.jpg",
+   "$AUD/shots/DOC/phone-confirm-vo.jpg"
+  ],
+  "code": "components/quotes/editor/editor-header.tsx:142 (variationLabel({ status }) without declinedAt); components/quotes/editor/quote-editor.tsx:920"
+ },
+ {
+  "id": "DOC-02",
+  "module": "Quotes › VO from a signed quote",
+  "surface": "A signed quote on a lead with no project (AUDIT-DOC lead, OM-10010)",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "usability",
+  "severity": "major",
+  "title": "A studio that doesn't use Projects has no way to add a change to a signed quote except re-signing the whole quote",
+  "what": "On a signed quote with no project, the editor ⋮ offers Revise — new version · Duplicate and edit · Create contract…; the lead's Quotes row ⋮ offers Preview and share · Copy link · Download · Print · Compare · Create contract · Archive. No variation order anywhere. Revise (\"Start version 2?\") turns the whole quote back into a Draft: afterwards the lead's Quotes card reads \"Draft — not sent yet · Only your studio can see it\" and the signed S$5,395.50 survives only in Version history. A VO can be started only from a project's Payments › New ▾ (\"Variation order\", \"Variation order from a contractor's quote\").",
+  "why": "Dyel's exact complaint: an extra project just to add a change, or a re-sign of the full quote that hides what was agreed from the lead. The client re-reads and re-signs everything for a S$500 change.",
+  "fix": "See DOC-proposal.md › \"VO from a signed quote\": a \"Variation order\" row on the signed quote's ⋮ (editor, lead row, phone sheet) that starts a VO hanging off the signed quote (from_quote_id), numbered from it (OM-10010-VO1), carried into the project when one is made later. The standard for every studio, no knob.",
+  "rule": "Lose nothing (the signed version must stay visible); Frequency decides place (⋮); 1.0 f26869294 answered Dyel with Create revision / Create revision (VO)",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/dyel-signed-kebab.jpg",
+   "$AUD/shots/DOC/dyel-revise-dialog.jpg",
+   "$AUD/shots/DOC/dyel-lead-overview-after-revise.jpg",
+   "$AUD/shots/DOC/vo-project-new-menu.jpg"
+  ],
+  "code": "app/quotes/actions.ts:335 reviseQuote; components/projects/money/project-money.tsx:213; lib/projects/draft-variation.ts"
+ },
+ {
+  "id": "DOC-03",
+  "module": "Approvals (ask c)",
+  "surface": "Quote editor header status tag while waiting",
+  "widths": [
+   "desk",
+   "desk1025"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "major",
+  "title": "\"Waiting for approval\" is grey in the editor header but yellow on every list",
+  "what": "In the editor the tag beside the title reads WAITING FOR APPROVAL in rgb(102,102,102) on white with a grey outline (a plain MetaChip, 10px uppercase). The same state is a yellow outlined tag on /quotes, the lead's Quotes tab and the phone cards (rgb(193,126,34) on rgb(254,245,234)). The status pill next to it (\"Waiting for approval ▾\") is grey too.",
+  "why": "This is the team's complaint in one place: on the record itself, the state that needs someone reads as the quietest grey on the screen.",
+  "fix": "Give the header tag the tone map: `<MetaChip tone={quoteStatusTone(status)}>` (and `variationTone` for a VO). Keep R-185's tag; only its colour changes.",
+  "rule": "CLAUDE.md › Standing rules › CSS and tables: \"A state on every list is the DS outlined Tag with its tone map\"; R10-1 chips everywhere",
+  "decided": "REG R-185 (restore 2026-10-31) brought the tag back beside the pill; its tone was never set",
+  "shots": [
+   "$AUD/shots/DOC/sarah-editor-waiting.jpg",
+   "$AUD/shots/DOC/dane-editor-waiting.jpg",
+   "$AUD/shots/DOC/dane-quotes-list.jpg"
+  ],
+  "code": "components/quotes/editor/editor-header.tsx:142"
+ },
+ {
+  "id": "DOC-04",
+  "module": "Approvals (ask c)",
+  "surface": "Status tag 'Waiting for approval' — contrast",
+  "widths": [
+   "desk",
+   "tablet",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "accessibility",
+  "severity": "major",
+  "title": "The yellow approval tag fails contrast: 3.1 : 1 at 10px",
+  "what": "On /quotes and the lead's Quotes tab the tag is rgb(193,126,34) text on rgb(254,245,234) at 10px uppercase — a contrast ratio of 3.1:1 (WCAG asks 4.5:1 for text this small). On the phone card it is larger (16px) with a lock glyph, which reads better, but the colour pair is the same.",
+  "why": "The one tag that asks someone to act is the hardest to read on the row; the testers called it 'subtle'.",
+  "fix": "Darken the yellow tone's text (≈ #8A5A00 on the same fill, ≥4.5:1) in the DS Tag's yellow tone, so every yellow state gains at once; on desk add the same leading glyph the phone card uses.",
+  "rule": "DESIGN-PRINCIPLES › reach for everyone",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/dane-quotes-list.jpg",
+   "$AUD/shots/DOC/phone-dane-quotes.jpg"
+  ],
+  "code": "lib/quotes/status-words.ts:46 (QUOTE_STATUS_TONE)"
+ },
+ {
+  "id": "DOC-05",
+  "module": "Approvals (ask c)",
+  "surface": "Bell panel — a quote approval row",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "cognitive-load",
+  "severity": "major",
+  "title": "In the bell, a quote waiting on you sits below ten Due rows, with a grey icon",
+  "what": "As Dane, the bell opens on \"Due · 10\" (bills, meetings, to-dos). The row \"Quote OM-10010 needs your approval\" is the first row of the second group \"Notifications · 37\", reached only after scrolling past all ten. Its icon is the approval glyph in a grey circle — while \"New lead: Audit-Doc Tan\" right under it has a purple circle. The panel is 640 tall from y=376, not full height.",
+  "why": "The thing only Dane can unblock looks less important than a new lead and is below the fold; the designer waits.",
+  "fix": "Give approvals their own first bucket (\"Waiting on you · n\") above Due, in the house treatment of the proposal (yellow tone icon disc, Approve as the row's text button). This also answers ask (a)'s chip buckets.",
+  "rule": "Every page answers What needs me → What's next → Where it stands",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/dane-bell.jpg",
+   "$AUD/shots/DOC/dane-bell-approval-row.jpg"
+  ],
+  "code": "components/shell/notifications-panel.tsx:413; lib/notifications/model.ts:62"
+ },
+ {
+  "id": "DOC-06",
+  "module": "Approvals (ask c)",
+  "surface": "Dashboard › Needs your attention › Approvals and its See all drawer",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "cognitive-load",
+  "severity": "major",
+  "title": "On the Dashboard the quote approval is 7th of 9, behind See all, and its title is cut in the drawer",
+  "what": "Approvals · 9 shows five rows (a site update, a PO, an expense, a bill, a time ask); the quote approval \"OM-10010 is waiting for your approval\" is 7th, so it appears only after See all. In the 480 drawer every title is cut at ~25 characters: \"OM-10010 is waiting for …\", \"1 template waits for your …\", \"Sarah wants “Skirting, PV…\" — the key word (approval / review) is the part cut. Every row has the same grey glyph in a grey square.",
+  "why": "The quote is what a client is waiting for; burying it under a S$39 Grab expense inverts priority. The truncation hides what each row is.",
+  "fix": "Order Approvals by what blocks a client first (quotes, VOs, payment-schedule asks), then money out (POs, bills, expenses), then house items (templates, Price book). In the drawer let the title wrap to two lines (FoldText not needed: two lines max) instead of an ellipsis.",
+  "rule": "Every page answers What needs me → What's next; Rows that overflow (page-checklist)",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/dane-dashboard-approvals.jpg",
+   "$AUD/shots/DOC/dane-dashboard-approvals-all.jpg"
+  ],
+  "code": "components/dashboard/inbox/needs-inbox.tsx"
+ },
+ {
+  "id": "DOC-07",
+  "module": "Approvals (ask c)",
+  "surface": "Every 'waits for approval' surface, side by side",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "major",
+  "title": "One state, six looks: \"waiting for approval\" is drawn six different ways",
+  "what": "Quote list: yellow outlined tag, 10px caps, no icon. Phone card: yellow tag with a lock glyph + \"since 3 Dec\". Editor header: grey tag + grey pill. Editor bar: light-purple banner (#EEE5FF, text #4400CC) — the same purple as the Signed lock banner and the VO banner. Price book page Status column: purple link-coloured text \"Waiting for approval / by Sarah Chua\". Price book modal: yellow tag. Settings list: grey \"1 approval\" beside Templates and Price book. Toolbar to-do chips: purple-tinted \"1 approval\" button. /tasks: purple info strip. The contract Send dialog: grey info box \"OM-10001 is still a Draft — sending this approves it\".",
+  "why": "No one learns a single signal for 'this waits on me'; the purple uses also blur purple's job (the action, the place, what's on).",
+  "fix": "One house treatment (proposal move 1): the yellow tone for the state everywhere; a 'waits on you' variant = yellow tag + approval glyph + the verb as a text button; 'waits on someone else' = the same tag, no verb, the name in the meta line. Retire purple banners for waiting.",
+  "rule": "One system; Calm screens: purple only for the action, the place and what's on",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/dane-quotes-list.jpg",
+   "$AUD/shots/DOC/phone-dane-quotes.jpg",
+   "$AUD/shots/DOC/dane-editor-waiting.jpg",
+   "$AUD/shots/DOC/pricebook-page.jpg",
+   "$AUD/shots/DOC/s-pricebook-modal-end.jpg",
+   "$AUD/shots/DOC/demo-templates-gallery.jpg",
+   "$AUD/shots/DOC/dane-tasks.jpg",
+   "$AUD/shots/DOC/contract-send.jpg"
+  ],
+  "code": "lib/quotes/status-words.ts; components/quotes/editor/quote-bars.tsx:39; components/tasks/approvals-line.tsx"
+ },
+ {
+  "id": "DOC-08",
+  "module": "Quotes › editor (phone, tablet)",
+  "surface": "Approver's Next line on the quote's phone/tablet screen",
+  "widths": [
+   "phone",
+   "tabletUp",
+   "tablet",
+   "phoneSide"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "copy",
+  "severity": "major",
+  "title": "On touch the approver reads \"request changes from ⁝.\" and never sees the sender's note",
+  "what": "At ≤1024 the editor's touch summary says \"Next: Sarah Chua sent it for approval 4 min ago. Approve it, or request changes from ⋮.\" — the ⋮ renders as a thin glyph and reads \"from ⁝.\" (tablet: \"from ⁝.\" at the end of the line). The note Sarah wrote for the approver (\"AUDIT-DOC — please check the margin\") shows in the desk bar but on no touch width, for the approver or the sender. The approval bar itself (data-testid approval-bar) is not rendered at 1024, 768, 390, 844×390 or 320.",
+  "why": "The approver on a phone loses the one sentence written for them, and is pointed at a symbol instead of a control.",
+  "fix": "Show the note as a quoted second line in the Next card; put \"Request changes\" in the foot beside Approve (outlined, the house SavePair), and drop \"from ⋮\".",
+  "rule": "Every desk control has a home on a phone (phone standard); lose nothing",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/phone-dane-editor-waiting.jpg",
+   "$AUD/shots/DOC/tablet-dane-editor-waiting.jpg",
+   "$AUD/shots/DOC/phone-sarah-editor-waiting.jpg"
+  ],
+  "code": "lib/quotes/next-step.ts:96"
+ },
+ {
+  "id": "DOC-09",
+  "module": "Quotes › editor",
+  "surface": "Editor ⋮ › Share a view-only link while the quote waits",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Designer",
+  "category": "copy",
+  "severity": "minor",
+  "title": "The refusal tells Sarah to \"send it for approval\" after she already has",
+  "what": "With OM-10010 already Waiting for approval, Sarah's ⋮ greys \"Share a view-only link\" with \"It needs an approver’s OK first — send it for approval\". The same words come from the status menu's block.",
+  "why": "The refusal names a step she already took, so it reads as if her send didn't land.",
+  "fix": "Split the words: Draft → \"…send it for approval\"; Sent for Approval → \"Waiting for Dane or Hui Min's OK — it opens once it's approved\" (the hold's own `holdWords`).",
+  "rule": "Messages and refusals: a refusal says why",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/sarah-editor-kebab-waiting.jpg"
+  ],
+  "code": "lib/quotes/view-link.ts:33; lib/quotes/policy.ts:109"
+ },
+ {
+  "id": "DOC-10",
+  "module": "Contracts › Send for signature",
+  "surface": "Send for signature dialog on a contract whose quote is a Draft",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "usability",
+  "severity": "major",
+  "title": "Sending a contract silently approves its Draft quote, said in a grey box",
+  "what": "The dialog's first block, a grey info strip titled \"Before it goes\", says \"OM-10001 is still a Draft — sending this approves it\". The primary button is \"Send on WhatsApp\"; nothing else marks that this send also skips the quote's approval checks (margin floor, unpriced lines).",
+  "why": "An approval with consequences happens as a side effect, in the house's quietest style — the opposite of ask (c).",
+  "fix": "Make it a decision: the yellow approval treatment, the checks summary (\"2 checks to look at\"), and a tick \"Approve OM-10001 and send\" that must be on for the primary to enable; a non-approver gets the hold words instead.",
+  "rule": "Say why; one system for approvals",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/contract-send.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "DOC-11",
+  "module": "Quotes › editor",
+  "surface": "Items table row ⋮",
+  "widths": [
+   "desk",
+   "desk1025"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "major",
+  "title": "Every Items row shows a purple ⋮ at rest",
+  "what": "Each line's ⋮ in the Items table is an IconButton with variant=\"primary\" — purple dots on every row, at rest, signed or not (OM-10005 has 19 purple kebabs down the right edge).",
+  "why": "Nineteen purple marks on a calm screen compete with the one filled button and with the place; the rule says a ⋮ is never purple.",
+  "fix": "variant=\"bare\" (as item-cards.tsx:221 already does on the phone) and the calm rest (`.restTool`) under a mouse; visible under a finger.",
+  "rule": "Standing rules › CSS and tables: \"A ⋮ is never purple\"; a row's tools rest at a desk",
+  "decided": "REG-570…576 asked for 'the faint kebab' — faint, not purple",
+  "shots": [
+   "$AUD/shots/DOC/d-editor-signed.jpg",
+   "$AUD/shots/DOC/dane-editor-waiting.jpg"
+  ],
+  "code": "components/quotes/editor/items/item-row.tsx:666"
+ },
+ {
+  "id": "DOC-12",
+  "module": "Quotes › editor",
+  "surface": "Signed / Confirmed quote header and banners",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "A signed quote says \"Signed\" four times and offers Revise twice",
+  "what": "OM-10005: SIGNED tag, \"Signed ▾\" pill, the purple banner \"Signed — version 1 is the agreed quote. Its details, lines, Terms and Notes stay as Benjamin signed them; to change them, revise — this version stays as signed.\" with \"Revise — new version\", then inside Items a second lock line \"Signed — these lines stay as Benjamin signed them. To change a line, revise.\" with a second \"Revise — new version\".",
+  "why": "Four statements of one fact and two doors to one action; the 33-word banner is the longest sentence on the page.",
+  "fix": "Keep the banner (one sentence: \"Signed by Benjamin on 27 Sep — locked. Revise to change it.\") and its one Revise; in Items show only the lock glyph in the head with a tooltip.",
+  "rule": "Say a fact once per screen; one door, not two",
+  "decided": "REG R-185 restored the tag beside the pill; card c06 wrote the lock banner",
+  "shots": [
+   "$AUD/shots/DOC/d-editor-signed.jpg",
+   "$AUD/shots/DOC/dane-after-signed.jpg"
+  ],
+  "code": "components/quotes/editor/quote-bars.tsx:72-113"
+ },
+ {
+  "id": "DOC-13",
+  "module": "Quotes › editor",
+  "surface": "Header 'Saved …' stamp, General info summary, VO editor, contract header",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "minor",
+  "title": "Dates on the documents' screens carry this year's year",
+  "what": "\"Saved 27 Sep ’26\" (OM-10005 header), \"Saved 24 Nov ’26\" (VO-2), \"Saved 14 Oct ’26\" (contract), \"Valid until 19 Oct 2026\" / \"17 Dec 2026\" in General info's folded summary, \"valid until 17 Dec ’26\" on the phone summary, \"Contract date 14 Oct ’26\" on the phone contract, X-Ray recents \"2 Dec ’26 · 7 Nov ’26\", the signing page \"Signed by Benjamin Han on Sun, 27 Sep ’26\" (weekday comma too). Today is 3 Dec 2026.",
+  "why": "Noise on every record; the house rule exists to remove it.",
+  "fix": "Route these through the `…Near` helpers / `shortDay`; papers (Preview, PDF) keep the year.",
+  "rule": "Words and dates: \"Dates on screen never carry this year's year or a weekday comma\"",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/d-editor-signed.jpg",
+   "$AUD/shots/DOC/vo-editor.jpg",
+   "$AUD/shots/DOC/phone-dane-editor-waiting.jpg",
+   "$AUD/shots/DOC/d-xray.jpg",
+   "$AUD/shots/DOC/phone-sign-signed.jpg",
+   "$AUD/shots/DOC/phone-contract-editor.jpg"
+  ],
+  "code": "components/quotes/editor/editor-header.tsx:150"
+ },
+ {
+  "id": "DOC-14",
+  "module": "Quotes › Create Quote modal",
+  "surface": "New quote for … (from a lead's empty Quotes tab)",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Designer",
+  "category": "layout",
+  "severity": "minor",
+  "title": "The Create Quote modal is 928 tall with a third of it empty",
+  "what": "The xl dialog measures 1200×928 (radius 12). Its content (four template tiles + two 'More ways to start' rows) ends at y≈630; the remaining ~340px is blank white down to the bottom edge.",
+  "why": "A tall empty dialog reads as unfinished and pushes the eye to look for something missing.",
+  "fix": "Height to content (the modal scale's default); keep `height=\"xl\"` only when the gallery is open (\"View all\").",
+  "rule": "CLAUDE.md › Modal scale: height to content (viewport-capped)",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/s-create-quote-modal.jpg"
+  ],
+  "code": "components/quotes/create-quote-modal.tsx:243"
+ },
+ {
+  "id": "DOC-15",
+  "module": "Quotes › Price book",
+  "surface": "Price book counts in the Create Quote modal vs the Price book modal",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Designer",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "The Price book has 106 items in one place and 107 in the next",
+  "what": "Create Quote › Draft with Maison AI: \"we draft a quote by trade from your 106-item Price book\". The editor's Price book modal: \"Items · 107\". (The 107th is \"Skirting, PVC 80 mm\", waiting for approval.)",
+  "why": "One fact, two numbers; an owner who notices loses trust in every count.",
+  "fix": "Count the same set in both (or say \"106 approved items\").",
+  "rule": "One fact, one number",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/s-create-quote-modal.jpg",
+   "$AUD/shots/DOC/s-pricebook-modal.jpg"
+  ],
+  "code": "components/quotes/create-quote-modal.tsx"
+ },
+ {
+  "id": "DOC-16",
+  "module": "Quotes › Price book modal",
+  "surface": "Price book modal list end (ask d)",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Designer",
+  "category": "layout",
+  "severity": "minor",
+  "title": "The Price book modal's list ends flush: 0px after the last item",
+  "what": "Scrolled to its end, the list scroller (price-book-dialog …__list) has padding-bottom 0; the last row's bottom is at 758 and the box's at 759. The foot (Cancel · Add) has no shadow, so nothing marks the end except the box border.",
+  "why": "The end doesn't read as the end — ask (d).",
+  "fix": "Add the house end gap (16) inside every dialog scroller; if a foot shadow is used, drop it at the end (the page-foot rule).",
+  "rule": "Team ask (d)",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/s-pricebook-modal-end.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "DOC-17",
+  "module": "Quotes › Apps › Quotes list",
+  "surface": "Follow up column",
+  "widths": [
+   "desk",
+   "desk1025"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "The Follow up column is blank on every row, not \"—\"",
+  "what": "/quotes at 1440: FOLLOW UP head, all eight cells empty at rest (the calendar_add_on tool appears only on hover). The lead's Quotes tab has the same blank column beside VALID UNTIL.",
+  "why": "A blank column reads as broken data, and a whole column earns no place at rest for a Designer.",
+  "fix": "Show \"—\" at rest (the tool still appears under the pointer), or rest the column for roles that don't set follow-ups via `deskHidden`.",
+  "rule": "Show \"—\" for an empty value; columns earn their place per role",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/d-quotes.jpg",
+   "$AUD/shots/DOC/dane-lead-quotes.jpg"
+  ],
+  "code": "components/leads/quotes/quotes-table.tsx"
+ },
+ {
+  "id": "DOC-18",
+  "module": "Quotes › Apps › Quotes list",
+  "surface": "To-do chips in the toolbar",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "The to-do chips look switched on when they aren't",
+  "what": "\"With client · 3\" and \"1 approval\" are purple-tinted, purple-bordered buttons (#EEE5FF / #5500FF) while the list beneath shows all 8 quotes — the same look the house uses for a pressed filter. On the phone the Price book's chip drops its word: an approval glyph and \"1\".",
+  "why": "Users read them as an active filter and wonder why Signed rows show; purple is spent on something that is not on.",
+  "fix": "Rest the chips outlined (as Filters), tinted only once pressed; keep the word on the phone (\"1 approval\").",
+  "rule": "Purple only for the action, the place and what's on",
+  "decided": "T-01 · W-428 named the chips; R10-1 their words",
+  "shots": [
+   "$AUD/shots/DOC/dane-quotes-list.jpg",
+   "$AUD/shots/DOC/phone-pricebook.jpg"
+  ],
+  "code": "lib/quotes/status-words.ts:26"
+ },
+ {
+  "id": "DOC-19",
+  "module": "Contracts › list",
+  "surface": "Search field placeholder at 1440",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "layout",
+  "severity": "polish",
+  "title": "The Contracts search placeholder is cut mid-word at the mock width",
+  "what": "\"Search client, title, quote numbe\" — the placeholder runs under the \"/\" key hint at 1440.",
+  "why": "Looks unfinished at the one width the mock owns.",
+  "fix": "Shorten to \"Search contracts\" (as Quotes' list reads \"Search title, number, client…\") or widen the field.",
+  "rule": "Rows that overflow (page-checklist)",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/d-contracts.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "DOC-20",
+  "module": "Contracts › list",
+  "surface": "Signed copy column",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "layout",
+  "severity": "polish",
+  "title": "The Signed copy column cuts every file name to \"Interior Desig…\"",
+  "what": "SIGNED COPY cells read \"Interior Desig...\", \"Signed agree...\" — the part that differs between rows is the part cut.",
+  "why": "The column says nothing at rest; it costs a 140px track.",
+  "fix": "Show a file glyph + \"PDF\" (or the signer and day), with the full name in the tooltip; or rest the column (Column settings).",
+  "rule": "Tables › each track sized to its longest real value",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/d-contracts.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "DOC-21",
+  "module": "Quote X-Ray",
+  "surface": "Recent comparisons rows",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "X-Ray's recents show a trash and a ⋮ on every row at rest",
+  "what": "Each of the four Recent comparisons rows shows a trash icon and a ⋮ side by side, at rest under a mouse.",
+  "why": "Two doors to delete, and row tools at rest on a desk.",
+  "fix": "Keep the ⋮ (Delete inside it), rest it until hover / focus (`.restTool`).",
+  "rule": "A row's tools rest at a desk; one door, not two",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/d-xray.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "DOC-22",
+  "module": "Quotes › editor",
+  "surface": "Locked Items 'Export…' link",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "layout",
+  "severity": "polish",
+  "title": "On a signed quote the Items 'Export…' link sits flush on the card's left edge",
+  "what": "Once locked, the add row is gone and \"Export...\" moves to x=25, 0px from the card's inner edge (open quotes show it at x=652 beside Price book). It also uses three dots.",
+  "why": "A stray link on the edge looks broken.",
+  "fix": "Keep it in the Items head's ⋮ (where Export already is) or give it the row's 16 inset; use \"Export\" without dots.",
+  "rule": "Every screen is whole",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/dane-after-signed.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "DOC-23",
+  "module": "Quotes › editor",
+  "surface": "Desk vs phone after signing",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "After a quote is signed the phone offers \"Move to Won\" and the desk doesn't",
+  "what": "Marked Signed on a lead in New: the phone summary's foot shows Edit · Move to Won (filled). The desk editor shows only the lock banner and Revise; nothing offers the lead's next step. The lead page still says Move to Contacted, and its Maison AI card still says \"No contact yet. Call or WhatsApp within 24h\".",
+  "why": "Two widths answer What's next differently; on desk a signed lead is left in New with an AI line that contradicts the record.",
+  "fix": "Give the desk SentBanner the same `onMove` the phone uses (\"Move to Won\"); the brief should read the signed quote.",
+  "rule": "Every desk control has a home on a phone (and back); Maison AI says only what the records hold",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/dane-after-signed.jpg",
+   "$AUD/shots/DOC/phone-editor-signed-end.jpg",
+   "$AUD/shots/DOC/dyel-lead-overview-signed.jpg"
+  ],
+  "code": "components/quotes/editor/quote-bars.tsx:113"
+ },
+ {
+  "id": "DOC-24",
+  "module": "Quotes › editor (touch)",
+  "surface": "Touch header and summary controls",
+  "widths": [
+   "phone",
+   "tabletUp",
+   "tablet",
+   "phoneSide",
+   "narrow"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "responsive",
+  "severity": "minor",
+  "title": "The quote's touch header and contact buttons are 36px, under the 44 rule",
+  "what": "facts() at 390, 768, 1024 touch, 844×390 and 320: Back (36×36), More options (36×36), the status pill \"Waiting for approval ▾\" (192×36), Call and WhatsApp (36×36). Same on the contract's phone screen plus \"More about this state\" at 24×24.",
+  "why": "Missed taps on the screen's main controls.",
+  "fix": "44 hit areas at ≤1024 (grow by min-height, never ::after inset).",
+  "rule": "Layout, widths and touch: 44 targets",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/phone-dane-editor-waiting.jpg",
+   "$AUD/shots/DOC/phone-contract-editor.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "DOC-25",
+  "module": "Price book (Settings › Price book)",
+  "surface": "Phone list selection boxes",
+  "widths": [
+   "phone"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "responsive",
+  "severity": "minor",
+  "title": "The Price book's checkboxes are 13×13 under a finger",
+  "what": "facts() at 390: \"Select all folders · 8\" 13×13, \"Select Carpentry\" 13×13 and every folder's box.",
+  "why": "Selecting on a phone misses the box and opens the folder instead.",
+  "fix": "Wrap each box in a 44 hit area (the listing's `.selBox`), or select by long press on touch.",
+  "rule": "44 targets",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/phone-pricebook.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "DOC-26",
+  "module": "Price book (Settings › Price book)",
+  "surface": "Status column",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "The Price book's Status column is plain text, its waiting state purple text",
+  "what": "Status reads \"Approved\" in body text and \"Waiting for approval / by Sarah Chua\" in purple link colour — not the outlined Tag every other list uses (the editor's own Price book modal draws the same state as a yellow tag).",
+  "why": "Purple reads as a link; the state doesn't match the modal one click away.",
+  "fix": "The DS outlined Tag with the tone map (Approved = plain or green, Waiting = yellow); keep \"by Sarah\" as the meta line.",
+  "rule": "A state on every list is the DS outlined Tag with its tone map",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/pricebook-page.jpg",
+   "$AUD/shots/DOC/s-pricebook-modal-end.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "DOC-27",
+  "module": "Contracts › phone",
+  "surface": "Contract summary's quote line",
+  "widths": [
+   "phone"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "A Draft quote is a yellow tag on the contract screen and a plain one on the quote list",
+  "what": "Phone contract screen: \"OM-10001 · S$20,086.52  DRAFT\" with DRAFT in the yellow tone; /quotes draws DRAFT plain grey.",
+  "why": "Yellow means 'waits on the studio'; a Draft waits on no one. The tone map is broken in one place.",
+  "fix": "Read the tone from `quoteStatusTone`.",
+  "rule": "Tone map (REG-6540…)",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/phone-contract-editor.jpg",
+   "$AUD/shots/DOC/d-quotes.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "DOC-28",
+  "module": "Templates (REG-501)",
+  "surface": "Settings › Templates › Quotes gallery with a template waiting",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "usability",
+  "severity": "minor",
+  "title": "The template waiting for approval is inside a folder that doesn't say so",
+  "what": "\"1 approval\" chip in the toolbar and \"1 approval\" in grey beside Templates in the Settings list; the waiting template (Showflat Presentation) is inside the \"Show flats\" folder, whose tile says only \"1 template\". The two cards on the root show no waiting mark.",
+  "why": "The Owner sees there's one, but not where — a press into each folder to find it.",
+  "fix": "Folder tiles carry the waiting count (\"1 template · 1 waits\") in the yellow treatment; the Settings list's \"1 approval\" uses it too instead of grey.",
+  "rule": "Nothing hidden without a count",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/demo-templates-gallery.jpg",
+   "$AUD/shots/DOC/pricebook-page.jpg"
+  ],
+  "code": "components/company/templates/quote-templates-gallery.tsx:150"
+ },
+ {
+  "id": "DOC-29",
+  "module": "Client pages",
+  "surface": "/confirm/<token> pinned foot (ask d)",
+  "widths": [
+   "phone"
+  ],
+  "studio": "demo",
+  "role": "both",
+  "category": "layout",
+  "severity": "minor",
+  "title": "The confirm page's foot keeps its shadow when there is nothing under it",
+  "what": "VO-2's confirm page at 390: the pinned bar (140 tall) has box-shadow 0 -12px 24px -12px; the content ends above it and the page doesn't scroll, yet the shadow stays. Same 72-tall bar on OM-10006's page. The signing page's foot (\"Signed by Benjamin · 27 Sep ’26\" + Download a copy) wraps the left text to three lines beside a half-width button.",
+  "why": "A shadow says 'more below'; here there is none — ask (d).",
+  "fix": "Drop the shadow when the scroll is at its end (`components/om/page-foot.ts`), and stack the signing foot's text above a full-width button at 390.",
+  "rule": "Team ask (d); phone standard (one row of chrome)",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/phone-confirm-vo-end.jpg",
+   "$AUD/shots/DOC/phone-sign-signed.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "DOC-30",
+  "module": "Quotes › editor",
+  "surface": "Snackbar placement in the editor",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Designer",
+  "category": "layout",
+  "severity": "polish",
+  "title": "The editor's snackbar covers the Items head",
+  "what": "\"Before you send: No items to price · Show me\" and \"2 items added from the price book · Undo\" sit at x 84–428, y 948–1000, over the Items table's head / By trade row.",
+  "why": "Covers the table it talks about at the moment the user looks for it.",
+  "fix": "Lift the snackbar above the sideways bar when the Items card is under it (the page-foot rule), or anchor it bottom-centre in the editor frame.",
+  "rule": "Snackbar placement (page-foot)",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/s-editor-new.jpg",
+   "$AUD/shots/DOC/s-send-menu2.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "DOC-31",
+  "module": "Quotes › Apps › Quotes list",
+  "surface": "Two-grade totals on rows",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "demo",
+  "role": "both",
+  "category": "copy",
+  "severity": "polish",
+  "title": "The two-grade total reads \"E1 S$68,176 / E0 S$70,863\" with no word for what E1/E0 are",
+  "what": "Vivien Lee's row (desk and phone) shows two stacked totals labelled only E1 and E0; the studio's noun (\"board\") is not shown anywhere on the row.",
+  "why": "A new owner or a sales prospect can't tell these are two board grades.",
+  "fix": "Prefix the studio's noun once: \"Board E1 · S$68,176\" or a tooltip \"Two board grades — the client picks\".",
+  "rule": "Plain words",
+  "decided": "two_grades setting (UAT wave C, item 1)",
+  "shots": [
+   "$AUD/shots/DOC/d-quotes.jpg",
+   "$AUD/shots/DOC/phone-dane-quotes.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "DOC-32",
+  "module": "Quotes › lead's quote card",
+  "surface": "Lead Overview › Quotes card after a manual 'Signed'",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "copy",
+  "severity": "polish",
+  "title": "\"Audit-Doc can see it\" on a quote that was never sent",
+  "what": "OM-10010 was marked Signed from the status menu (\"Nothing reaches the client — no link or WhatsApp goes out from here\"). The Overview card then reads \"OM-10010 · Audit-Doc can see it\".",
+  "why": "Says the client has a link when none was ever sent.",
+  "fix": "Say \"Marked signed by Dane\" when `confirmed_marked_by` is set and no link went out.",
+  "rule": "Honest data",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/dyel-lead-overview-signed.jpg"
+  ],
+  "code": "components/leads/detail/quote-card.tsx"
+ },
+ {
+  "id": "DOC-33",
+  "module": "Approvals (ask c)",
+  "surface": "/tasks approvals line",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "polish",
+  "title": "/tasks sends the Owner away to the Dashboard to approve",
+  "what": "\"9 approvals wait for you on the Dashboard · Open Dashboard\" — a purple strip at the top of To-dos; the 9 cannot be acted on here.",
+  "why": "An extra page hop per approval for an Owner who lives in To-dos.",
+  "fix": "Keep the strip but open the Needs drawer (Approvals tab) in place, the same drawer the Dashboard's See all opens.",
+  "rule": "One door, not two; frequency decides place",
+  "decided": "S46C · M3 (REG-S46C.2) chose the Dashboard as the one home",
+  "shots": [
+   "$AUD/shots/DOC/dane-tasks.jpg"
+  ],
+  "code": "components/tasks/approvals-line.tsx:27"
+ },
+ {
+  "id": "DOC-34",
+  "module": "Quotes › Create Quote modal",
+  "surface": "Template tiles' meta",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Designer",
+  "category": "consistency",
+  "severity": "polish",
+  "title": "Sibling template tiles mix relative and absolute dates",
+  "what": "\"10/30/30/30 · v1 · used 4 days ago\" next to \"10/30/30/30 · v1 · used 20 Nov\".",
+  "why": "Two date styles on one row of tiles.",
+  "fix": "One style (shortDay) for 'used'.",
+  "rule": "Words and dates",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/DOC/s-create-quote-modal.jpg"
+  ],
+  "code": null
+ }
+]

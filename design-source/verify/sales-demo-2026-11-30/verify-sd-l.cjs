@@ -119,7 +119,8 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await go(t, '/leads')
     const kebab = t.getByRole('button', { name: /More actions for/ }).first()
     const bw = await kebab.evaluate((e) => { const s = getComputedStyle(e); return [s.borderTopWidth, s.color] }).catch(() => ['?', '?'])
-    const blk = await t.getByTestId('lead-row-edit').first().evaluate((e) => { const r = e.closest('[class*="rowActions"]').getBoundingClientRect(); return r.width }).catch(() => 999)
+    /* (r19 2026-12-03, a deliberate change — REG-8144: a touch tablet's row keeps one tool) no Edit button beside the ⋮ (Edit is its first row): the block is read from the ⋮ */
+    const blk = await kebab.evaluate((e) => { const r = e.closest('[class*="rowActions"]').getBoundingClientRect(); return r.width }).catch(() => 999)
     ok(bw[0] === '0px' && blk <= 124, `A1-17 at 768 touch the ⋮ is plain (border ${bw[0]}) and the pinned block is ${Math.round(blk)}px`)
     await t.screenshot({ path: `${SHOTS}/sd-l-768t.png` })
     await tab.close()

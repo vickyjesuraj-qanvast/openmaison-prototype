@@ -40,6 +40,8 @@ export type NeedRow = { key: string; kind: string; group: NeedGroup; tab: string
       here — `needsOf` merges them (`oneRowAMilestone`), so one milestone is one row; the step is a text button in the row after its own verbs
       (the restore's way, no ⋮ at a desk), folded into the row's ⋮ on a phone and an upright tablet as rows fold today */
   also?: NeedAction[]
+  /** (Round 19, PRJ-M2 — additive) the moment the thing began to wait on the studio (epoch ms): an approval's ask, a ready invoice — the row says "waiting n days" once, in its own words */
+  since?: number
   /** (simplify round 2 — additive to contract B) an approval answered in place: who asked, what it is about, and (more time) the day it ends
       now — the Send back / Decline dialogs' own words, as the tab says them */
   ask?: NeedAsk }
@@ -149,18 +151,18 @@ export const NEED_PRODUCERS: NeedProducer[] = [
 
   /* ── Needs your OK (S-20): every approval waiting on this viewer, approve in the row ── */
   (f) => (f.handoverAsk
-    ? [{ key: 'review-handover', kind: 'review-handover', group: 'ok', tab: '', tone: 'approve', title: 'The handover', meta: `${f.handoverAsk.by} asked for your review ${agoWords(f.handoverAsk.at, f.now)}`,
+    ? [{ key: 'review-handover', kind: 'review-handover', group: 'ok', tab: '', tone: 'approve', title: 'The handover', since: f.handoverAsk.at, meta: `${f.handoverAsk.by} asked for your review ${agoWords(f.handoverAsk.at, f.now)}`,
         action: { label: 'Review', run: 'review' }, inline: 'review-handover' }]
     : []),
   (f) => f.reviews.map((u): NeedRow => ({
     key: `review-update:${u.id}`, kind: 'review-update', group: 'ok', tab: 'updates', tone: 'approve', ref: u.id, title: `“${stop(u.title)}”`,
-    meta: `${u.author ?? 'The team'} sent it for review ${agoWords(u.at, f.now)} — ${f.client} sees it once you approve`,
+    since: u.at, meta: `${u.author ?? 'The team'} sent it for review ${agoWords(u.at, f.now)} — ${f.client} sees it once you approve`,
     action: { label: 'Review', href: tab(f, 'updates', `open=${enc(u.id)}`) }, secondary: { label: 'Send back', href: tab(f, 'updates', `open=${enc(u.id)}`) }, inline: 'approve-update',
     ask: { who: u.author, title: u.title, change: !!u.change },   // (simplify round 2) the Overview's Send back and Approve say the tab's sentence
   })),
   (f) => f.doneAsks.map((m): NeedRow => ({
     key: `approve-done:${m.id}`, kind: 'approve-done', group: 'ok', tab: 'schedule', tone: 'approve', ref: m.id, title: `${m.title} — done`,
-    meta: `${m.by ?? 'The team'} marked it done${m.at !== null ? ` ${agoWords(m.at, f.now)}` : ''} — waiting for your approval`,
+    since: m.at ?? undefined, meta: `${m.by ?? 'The team'} marked it done${m.at !== null ? ` ${agoWords(m.at, f.now)}` : ''} — waiting for your approval`,
     action: { label: 'Review', href: tab(f, 'schedule', `open=${enc(m.id)}`) }, secondary: { label: 'Send back', href: tab(f, 'schedule', `open=${enc(m.id)}`) }, inline: 'approve-done',
     ask: { who: m.by, title: m.title },
   })),
@@ -168,12 +170,12 @@ export const NEED_PRODUCERS: NeedProducer[] = [
     key: `approve-more-time:${x.id}`, kind: 'approve-more-time', group: 'ok', tab: 'schedule', tone: 'approve', ref: x.id,
     /* (the calm UI build 2026-10-27, 1-08 · W-048) the person and the ask first: "Michelle asks for 7 days more on Carpentry fabrication" (round 6 2026-11-22: days, as the bell's row) */
     title: x.toEnd >= x.fromEnd ? `${x.by} asks for ${extensionWords(x).replace(/ later$/, ' more')} on ${x.title}` : `${x.by} asks to finish ${x.title} ${extensionWords(x)}`,
-    meta: `To end it ${dayLabel(x.toEnd)}`,
+    since: x.at, meta: `To end it ${dayLabel(x.toEnd)} · asked ${agoWords(x.at, f.now)}`,
     action: { label: 'Review', href: tab(f, 'schedule', `open=${enc(x.milestoneId)}`) }, secondary: { label: 'Decline', href: tab(f, 'schedule', `open=${enc(x.milestoneId)}`) }, inline: 'approve-more-time',
     ask: { who: x.by, title: x.title, end: f.milestones.find((m) => m.id === x.milestoneId)?.end ?? x.fromEnd, asked: x.toEnd, milestoneId: x.milestoneId },   // the day it ends now
   })),
   (f) => (f.shareAsk
-    ? [{ key: 'share-ask', kind: 'share-ask', group: 'ok', tab: 'schedule', tone: 'approve', title: `Share ${plural(f.shareAsk.n, 'schedule change')}`, meta: `${f.shareAsk.by} asked ${agoWords(f.shareAsk.at, f.now)} — ${f.client} sees them once you share`,
+    ? [{ key: 'share-ask', kind: 'share-ask', group: 'ok', tab: 'schedule', tone: 'approve', title: `Share ${plural(f.shareAsk.n, 'schedule change')}`, since: f.shareAsk.at, meta: `${f.shareAsk.by} asked ${agoWords(f.shareAsk.at, f.now)} — ${f.client} sees them once you share`,
         action: { label: 'Review', href: tab(f, 'schedule', 'share=1') } }]
     : []),
 

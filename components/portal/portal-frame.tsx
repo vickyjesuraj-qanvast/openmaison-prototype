@@ -8,7 +8,7 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { ScrollPagers } from '@/components/om/scroll-pagers'
 import { signOut } from '@/app/portal/actions'
 import { MoreSheet } from '@/components/shell/mobile-nav'
-import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
+import { MOBILE, PHONE_SIDEWAYS, useMediaQuery } from '@/lib/breakpoint'
 import { PORTAL_TABS, portalBar, portalTabHref, type NeedItem } from '@/lib/portal/model'
 import { NEED_SECTION } from '@/lib/portal/sections'
 import type { PortalLook } from '@/lib/portal/queries'
@@ -47,7 +47,9 @@ export function PortalFrame({ look, slug, tab, visitor, paused = false, needs = 
      so More is there whenever the bar is (and Sign out stays in the header only when there is no bar) */
   const dock = bar.length + more.length > 1
   const [moreOpen, setMoreOpen] = useState(false)
-  const mobile = useMediaQuery(MOBILE)
+  /* (Round 19, PRJ-11 · M4) a phone held sideways takes the phone's bar too — the dock and the studio's name whole, not a tablet's cut rail */
+  const upright = useMediaQuery(MOBILE), sideways = useMediaQuery(PHONE_SIDEWAYS)
+  const mobile = upright || sideways
   if (moreOpen && !mobile) setMoreOpen(false)   // the sheet only exists on a phone, as the studio's More (render-phase adjust)
   /* (responsive audit 2026-10-23, W3-12) at 768–1024 the sections scroll in their own row (fix-F, F-02) — the one the client is on is brought
      to its middle, instead of sitting past the edge ("Mess…" on a phone held sideways, About and Files out of sight upright); again when the

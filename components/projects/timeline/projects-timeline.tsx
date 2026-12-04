@@ -208,7 +208,7 @@ function TimelineRows({ tl, here }: { tl: Timeline; here: string }) {
   return (
     <section className={`${sch.phoneList} ${styles.rows}`} aria-label="Every project on one timeline" data-kb-list="milestone" data-testid="timeline-rows" style={vars} data-ruled="">
       <PhoneRuler span={span} today={tl.today} className={styles.rowsRuler} />
-      {span.today ? <span className={sch.todayLine} aria-hidden data-testid="timeline-today-line" /> : null}
+      {/* (Round 19, PRJ-19 · M6) today's line lives in each row's bar lane, behind the bars — not once through the card over the rows' words */}
       {tl.rows.map((r) => {
         const done = r.bars.filter((b) => b.m.status === 'done')
         const folds = done.length > 0 && done.length < r.bars.length
@@ -233,6 +233,7 @@ function TimelineRows({ tl, here }: { tl: Timeline; here: string }) {
                   <Icon name={open ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} size={20} className={sch.chev} />
                   <span className={sch.line}>{rangeLabel(doneLo, doneHi)}</span>
                   <span className={sch.mini} aria-hidden>
+                    {span.today ? <span className={sch.miniToday} style={{ left: pct(tl.today) }} data-testid="timeline-today-line" /> : null}
                     <span className={sch.miniBar} data-s="done" style={{ left: pct(doneLo), width: `${Math.max(1, ((doneHi - doneLo + 1) / span.n) * 100)}%` }} />
                   </span>
                 </button>
@@ -246,6 +247,7 @@ function TimelineRows({ tl, here }: { tl: Timeline; here: string }) {
                   <Icon name="keyboard_arrow_right" size={20} className={sch.chev} />
                   <span className={sch.line} data-alert={b.alert || undefined}>{b.line}</span>
                   <span className={sch.mini} aria-hidden>
+                    {span.today ? <span className={sch.miniToday} style={{ left: pct(tl.today) }} data-testid="timeline-today-line" /> : null}
                     <span className={`${sch.miniBar} ${styles.miniBar}`} data-s={b.m.status} data-clash={b.clash || undefined} style={{ left: pct(b.m.start), width: `${Math.max(1, ((b.m.end - b.m.start + 1) / span.n) * 100)}%` }} />
                   </span>
                 </NextLink>

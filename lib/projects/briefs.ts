@@ -69,6 +69,8 @@ export type ProjectBriefFacts = {
   schedule: { done: number; total: number; next: { title: string; start: number; end: number; status: string } | null } | null
   /** A completed project's closing summary (money only for whoever sees it). */
   closing: ClosingSummary | null
+  /** (Round 19, PRJ-14) The hold's own Needs row is on the page: the brief never restates its day, its reason or its resume date — it speaks to what is next */
+  holdSaid?: boolean
   /** (simplify S-01) The top Needs you row's header words — the brief's first button acts on it; null when nothing waits on the viewer. */
   top?: string | null
   /** (simplify S-01) The milestone running now, and the schedule's longest wait when it is on the client. (the calm UI build 2026-10-27, 3-30)
@@ -160,6 +162,17 @@ export function projectBriefs(f: ProjectBriefFacts): Brief[] {
     }]
   }
 
+  if (f.hold && f.holdSaid) {
+    return [{
+      tag: 'On hold',
+      text: [
+        { t: 'The works are paused. ' },   // (invented copy, Round 19 PRJ-14)
+        { t: `Line up what starts first when ${possessive(f.client)} project resumes`, bold: true },
+        { t: '.' },
+      ],
+      actions: pair(f.top, BRIEF_ACTIONS.task),
+    }]
+  }
   if (f.hold) {
     const h = f.hold
     return [{

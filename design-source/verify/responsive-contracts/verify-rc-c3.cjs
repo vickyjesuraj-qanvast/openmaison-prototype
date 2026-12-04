@@ -102,7 +102,10 @@ const SENT = 'probec3sent0000000001', EXPIRED = 'probec3expired00000001', BUNDLE
   try {
     // ── 1 · the signing page at 390: paper first, the hero, the bar, the quote in place ────────────────────────────────────────────────
     console.log('1 · /sign/<token> on a phone (390, touch): the hero, the paper first, the bar, the quote in place')
-    const M = await touchCtx(390, 844, () => { Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => { window.__shared = d } }) })
+    /* (r19 2026-12-03, a deliberate change — REG-8015's useCloseOnBack: where the browser has CloseWatcher (Chrome on Android) the system Back
+       is the watcher's, which a history Back can't stand in for; the history marker is iOS Safari's path — the one goBack() exercises here, as
+       r19-a does. r19-a holds the CloseWatcher path.) */
+    const M = await touchCtx(390, 844, () => { Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => { window.__shared = d } }); try { delete window.CloseWatcher } catch { window.CloseWatcher = undefined } })
     const m = await page(M, 'phone')
     await go(m, `/sign/${SENT}`)
     await shot(m, '01-m390-sign-top')

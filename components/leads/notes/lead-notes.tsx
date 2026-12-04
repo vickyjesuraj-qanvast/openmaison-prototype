@@ -22,6 +22,7 @@ import { uploadPicked as uploadPickedFile } from '@/components/leads/files/uploa
 import { moveStageHref } from '@/lib/leads/move-link'
 import { FILL_ORDER, fillWords, readContactFile, type ContactFill } from '@/lib/leads/contact-fill'   // (S43B · F1-01)
 import { withFrom } from '@/lib/nav'
+import { meetingHref } from '@/lib/meetings/model'   // (round 19 · LD-33) a held meeting's row is its record
 import { CREATE_EVENTS, useCreateIntent } from '@/components/leads/tasks/use-create-intent'
 import type { LeadFile } from '@/lib/db/schema'
 import { displayWhenNear, parseInputDateTime } from '@/lib/format'
@@ -141,7 +142,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
      Cancel / Save far below the fold. Notes keep the push (they autosave and have no footer). False at ≥768 by
      construction — the primitive's own query is (max-width: 767px) — so the desktop pane is untouched. */
   /* (Leads on the move, L4 — C-14 · Q-01) a tablet held upright follows the phone: the list, the note and the log in sheets, the composer */
-  const phoneNow = useSheetLayout()
+  const phoneNow = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the Notes card's list + pane stay side by side at 844 (the sheets are ≤767 and a tablet held upright)
   const upright = useMediaQuery(TABLET_UPRIGHT)
   const sheetLayout = phoneNow || upright
   /* (REG-294, user 2026-09-02: "when i start typing within search bar ... it moves to note editor automatically")
@@ -224,7 +225,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
        and not a row: an untitled row above the notes you already have is noise, and the thing being typed is
        already on screen. A contact-log draft still takes a row — it opens as a sheet, not in the composer. */
     ...(draft && !(sheetLayout && draft.kind === 'note') ? [{ id: DRAFT_ID, kind: draft.kind, title: listTitle(draft), secondary: listSecondary(draft), createdAt: new Date(draft.createdAt), at: new Date(draft.createdAt), draft: true }] : []),
-    ...matched.map(({ note, cur }) => ({ id: note.id, kind: cur.kind, title: titleOf(note, cur), secondary: secondaryOf(note, cur), createdAt: note.createdAt, at: shownAt(note, cur), locked: note.origin === 'stage', meeting: isMeetingRow(note), step: note.stageKind ?? null })),
+    ...matched.map(({ note, cur }) => ({ id: note.id, kind: cur.kind, title: titleOf(note, cur), secondary: secondaryOf(note, cur), createdAt: note.createdAt, at: shownAt(note, cur), locked: note.origin === 'stage', meeting: isMeetingRow(note), step: note.stageKind ?? null, meetingHref: note.meetingId ? withFrom(meetingHref(note.meetingId), `${base}/notes`) : undefined })),
   ]
   // 4. Selection follows the visible list: default = the draft, else the top item — the newest.
   if (!(selectedId && items.some((i) => i.id === selectedId))) {

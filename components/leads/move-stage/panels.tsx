@@ -10,12 +10,12 @@ import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { Avatar } from '@/components/om/avatar'
 import { CONTACT_CHANNELS_SHOWN, CONTACT_MODES, OUTCOMES, SCHEDULE, channelLabel } from '@/lib/leads/enums'
-import { displayDate, displayDue, moneySGD, parseInputDateTime, possessive } from '@/lib/format'
+import { displayDate, displayWhenNear, moneyCard, moneySGD, parseInputDateTime, possessive } from '@/lib/format'
 import { clientStageName } from '@/lib/portal/model'
 import type { StageDocuments } from '@/app/leads/quotes-actions'
 import type { LeadFile, Member } from '@/lib/db/schema'
 import { AutoFillNote, ChoiceChips, DateTimeField, Divider, FieldError, FileTile, LinkButton, NotesArea, SectionRow, Dropzone, TextField, useUploadSim } from './fields'
-import { amountMinor, attachLabel, defaultMilestones, SYSTEM_CONTRACT } from '@/lib/leads/stage-data'
+import { amountMinor, defaultMilestones, SYSTEM_CONTRACT } from '@/lib/leads/stage-data'
 import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27) the one status map every quote screen reads
 import type { ContactLog, MeetingLog, StageErrors, WizardData } from './types'
 import styles from './wizard.module.css'
@@ -29,8 +29,8 @@ import { isPictureData, NOT_A_CONTRACT_FILE } from '@/lib/contracts/picture'
 import photoStyles from '@/components/contracts/photo-or-file.module.css'
 import { NOT_A_PDF } from '@/lib/contracts/pdf'
 import { useMoveScreen } from './screen-context'
-import { AddLogLine, contactSummary, LogSummary, meetingSummary, MoveContactLog, MoveMeetingLog, logFilesOf, dropFile } from './move-fields'
-import { LogNotes, LogPhotos, WhenRow } from '@/components/leads/log/log-fields'   // (lead stages 2026-11-04) a studio stage's step on the move
+import { AddLogLine, contactPhotosLabel, contactReadout, contactSummary, LogReadout, LogSummary, meetingReadout, meetingSummary, MEETING_PHOTOS_LABEL, MoveContactLog, MoveMeetingLog, logFilesOf, dropFile } from './move-fields'
+import { LogNotes, LogPhotos, WhenRow, WhereChips } from '@/components/leads/log/log-fields'   // (lead stages 2026-11-04) a studio stage's step on the move
 import { emptyStudioStep, type StudioStep } from '@/lib/leads/stage-data'
 import { WonChecklist } from './won-checklist'
 
@@ -67,9 +67,9 @@ function AttachedTiles({ names, ids, fileOf, onRemove }: { names: string[]; ids?
   )
 }
 const dropAt = <T,>(xs: T[] | undefined, j: number): T[] | undefined => (xs ? xs.filter((_, k) => k !== j) : xs)
-/** (the calm UI build 2026-10-27 — T-11 · 2-24) A locked log's moment in the house words, "Fri, 4 Sep ’26 · 1:45 PM" — the field's input form
-    ("4/9/2026, 1:45 PM") reads as 9 April to some; an unparsable value is shown as it is. */
-const shownWhen = (v: string): string => { const d = v ? parseInputDateTime(v) : null; return d ? displayDue(d) : v }
+/** (the calm UI build 2026-10-27 — T-11 · 2-24) A locked moment in the house words — the field's input form ("4/9/2026, 1:45 PM") reads as
+    9 April to some; an unparsable value is shown as it is. (round 19, LD-15) the near words, "Thu 3 Dec · 4:07 PM": no weekday comma, no this year's year. */
+const shownWhen = (v: string, now: number): string => { const d = v ? parseInputDateTime(v) : null; return d ? displayWhenNear(d, now) : v }
 
 /** New = who the lead is assigned to. Read-only inside the stage move (user 2026-08-29): assignment happens from the listing. */
 export function NewPanel({
@@ -197,12 +197,14 @@ function SavedToNotes({ href }: { href?: string }) {
 }
 
 function LogCard({
-  index, count, log, onChange, onAutoFill, onEdit, onDelete, readOnly, errors, today, askNextStep = false, onAttach, fileOf, note = null, readBox = null, notesHref,
+  index, count, log, onChange, onAutoFill, onEdit, onDelete, readOnly, errors, today, now, askNextStep = false, onAttach, fileOf, note = null, readBox = null, notesHref,
 }: {
   /** (UAT round 2026-11-02, row 369) the screenshot box at the top of the open log */
   readBox?: ReactNode
   /** (row 393) the lead's Notes & logs, on this log */
   notesHref?: string
+  /** (round 19, LD-08) the moment the window opened — the log's When reads "Now" on it, and a read-only log's moments say their day from it */
+  now: number
   count: number
   /** (S43B · F1-01) what Auto Fill read for this log */
   note?: string | null
@@ -221,6 +223,17 @@ function LogCard({
   today: Date
 }) {
   const err = (f: string) => errors[`logs.${index}.${f}`]
+  if (readOnly) {
+    /* (round 19, LD-15) a completed log is read, not a greyed-out form: its values, "—" for the empty, the moment in the near words */
+    return (
+      <LogShell index={index} count={count} collapsed={!!log.collapsed} onToggle={() => onChange({ collapsed: !log.collapsed })}
+                readOnly onAutoFill={onAutoFill} onEdit={onEdit} onDelete={onDelete} note={note} readBox={readBox}>
+        {/* (r19 triage — a bug fix) a kept log still links to itself in Notes & logs (UAT row 393): the read-out (LD-15) had dropped the line */}
+        <SavedToNotes href={notesHref} />
+        <LogReadout rows={contactReadout(log, now, logFilesOf(log.files, log.fileIds, fileOf).map((f) => f.name))} testId={`log-readout-${index}`} />
+      </LogShell>
+    )
+  }
   return (
     <LogShell index={index} count={count} collapsed={!!log.collapsed} onToggle={() => onChange({ collapsed: !log.collapsed })}
               readOnly={readOnly} onAutoFill={onAutoFill} onEdit={onEdit} onDelete={onDelete} note={note} readBox={readBox}>
@@ -231,12 +244,9 @@ function LogCard({
           them); the stored values unchanged (`channelLabel`) */}
       <ChoiceChips label="How" required options={CONTACT_CHANNELS_SHOWN} value={log.channel} render={channelLabel}
                    onChange={(v) => onChange({ channel: v })} error={err('channel')} />
-      <div className={styles.fieldPair}>
-        {/* (UX audit 2026-09-30, L9) a day picked without a time takes the time it is now, never a silent 10:00 AM. (2-24) A locked log reads
-            the house date, not the field's input form "4/9/2026, 1:45 PM" — nothing can be typed while it is read-only. */}
-        <DateTimeField label="When" value={readOnly ? shownWhen(log.when) : log.when} required today={today} defaultNow max="now"   /* (UAT 2026-11-02, rows 390 · 433 · 442) never ahead of now */
-                       onChange={(v) => onChange({ when: v })} error={err('when')} />
-      </div>
+      {/* (round 19, LD-08) When opens at now with a Change link — the phone's row, at every width (it was a required field that opened empty);
+          a day picked without a time still takes the time it is now (UX audit L9), never after now (UAT 2026-11-02, rows 390 · 433 · 442) */}
+      <WhenRow value={log.when} onChange={(v) => onChange({ when: v })} now={now} openedAt={now} error={err('when')} />
       <ChoiceChips label="How it went" required options={OUTCOMES} value={log.outcome || null}
                    onChange={(v) => onChange({ outcome: v })} error={err('outcome')} />
       {/* (REG-319 / REG-324, mock 781:58313) The optional schedule block — heading + helper (V g4), then the pair — appears
@@ -249,7 +259,7 @@ function LogCard({
             <span className={fieldStyles.sectionHelper}>{askNextStep && log.outcome !== 'Not interested' ? `Your studio asks for the next call or meeting — ${wordsFor('todo').a} will remind you.` : SCHEDULE.helper}</span>
           </div>
           <div className={styles.fieldPair}>
-            <DateTimeField label="Date and time" value={readOnly ? shownWhen(log.nextStepWhen) : log.nextStepWhen} today={today} required={askNextStep && log.outcome !== 'Not interested'}
+            <DateTimeField label="Date and time" value={log.nextStepWhen} today={today} required={askNextStep && log.outcome !== 'Not interested'}
                            onChange={(v) => onChange({ nextStepWhen: v })} error={err('nextStepWhen')} />
             {/* (2-08 · 2-30) "Preferred mode" → "Call back by", worded by `channelLabel`, the stored mode kept */}
             <TextField label="Call back by" value={channelLabel(log.nextStepMode)} mode="select" options={CONTACT_MODES.map(channelLabel)}
@@ -257,9 +267,10 @@ function LogCard({
           </div>
         </div>
       ) : null}
-      {/* (REG-324, 780:89150) Remarks comes before the rule; the Attach row is the log's last section. */}
+      {/* (REG-324, 780:89150) Notes comes before the rule; the Attach row is the log's last section. (round 19, LD-08) "Notes", the phone's word —
+          it was "Remarks"; the stored field is the same */}
       <div className={styles.stack12}>
-        <span className={fieldStyles.sectionLabel}>Remarks (optional)</span>
+        <span className={fieldStyles.sectionLabel}>Notes (optional)</span>
         <NotesArea value={log.notes} onChange={(v) => onChange({ notes: v })} />
       </div>
       <Divider />
@@ -267,8 +278,10 @@ function LogCard({
         {/* "Attach", not the mock's "Attach Files" (user 2026-09-04, REG-324). (UX audit 2026-09-30, L2 · T3) It names what proves this contact —
             photos from a visit, screenshots of a call or a message. (Leads on the move, Q-02 — his pick 2026-10-23, at every width) optional, as
             the Notes tab's contact log always was: the row loses its required mark and says "(optional)", like the meeting documents' row. */}
-        <SectionRow label={`${attachLabel(log.channel)} (optional)`}
-                    action={<LinkButton icon="attach_file" onClick={() => onAttach?.()}>Attach</LinkButton>} />
+        {/* (round 19, LD-14) one drop: the box at the log's top reads a dropped screenshot into the log AND keeps it with the log; this row is only for
+            more — the lead's own files, or more pictures. The row's words are the phone's photo block's. */}
+        <SectionRow label={contactPhotosLabel(log.channel)}
+                    action={<LinkButton icon="attach_file" onClick={() => onAttach?.()}>Attach more</LinkButton>} />
         <AttachedTiles names={log.files} ids={log.fileIds} fileOf={fileOf} onRemove={(j) => onChange({ files: dropAt(log.files, j) ?? [], fileIds: dropAt(log.fileIds, j) })} />
         <FieldError message={err('files')} />
       </div>
@@ -277,8 +290,10 @@ function LogCard({
 }
 
 export function ContactedPanel({
-  data, update, onAutoFill, onEditLog, onDeleteLog, lockedLog, errors, today, askNextStep = false, onAttach, fileOf, fillNote, move, readBoxFor, notesHrefFor,
+  data, update, onAutoFill, onEditLog, onDeleteLog, lockedLog, errors, today, now, askNextStep = false, onAttach, fileOf, fillNote, move, readBoxFor, notesHrefFor,
 }: {
+  /** (round 19, LD-08 · LD-15) the moment the window opened */
+  now: number
   /** (UAT round 2026-11-02, row 369) log `i`'s screenshot box */
   readBoxFor?: (i: number) => ReactNode
   /** (row 393) log `i` in the lead's Notes & logs */
@@ -308,7 +323,7 @@ export function ContactedPanel({
     return (
       <>
         {data.logs.map((log, i) => lockedLog?.(i)
-          ? <LogSummary key={i} index={i} count={count} {...contactSummary(log)} notes={log.notes} onEdit={onEditLog ? () => onEditLog(i) : undefined} />
+          ? <LogSummary key={i} index={i} count={count} {...contactSummary(log, now)} notes={log.notes} onEdit={onEditLog ? () => onEditLog(i) : undefined} />
           : <MoveContactLog key={i} index={i} count={count} log={log} onChange={(p) => setLog(i, p)} errors={errors} note={fillNote?.(i) ?? null}
                             onAutoFill={() => onAutoFill(i)} onDelete={onDeleteLog && count > 1 ? () => onDeleteLog(i) : undefined}
                             openedAt={move.openedAt} fileOf={fileOf} onPickFile={(f) => move.onPickFile(i, f)} uploading={move.uploadingAt(i)}
@@ -320,7 +335,7 @@ export function ContactedPanel({
   return (
     <>
       {data.logs.map((log, i) => (
-        <LogCard key={i} index={i} count={data.logs.length} log={log} errors={errors} today={today} askNextStep={askNextStep && !lockedLog?.(i)} onAttach={onAttach ? () => onAttach(i) : undefined} fileOf={fileOf} note={fillNote?.(i) ?? null}
+        <LogCard key={i} index={i} count={data.logs.length} log={log} errors={errors} today={today} now={now} askNextStep={askNextStep && !lockedLog?.(i)} onAttach={onAttach ? () => onAttach(i) : undefined} fileOf={fileOf} note={fillNote?.(i) ?? null}
                  readBox={readBoxFor?.(i) ?? null} notesHref={notesHrefFor?.(i)}
                  readOnly={!!lockedLog?.(i)} onEdit={onEditLog ? () => onEditLog(i) : undefined}
                  onDelete={onDeleteLog && data.logs.length > 1 ? () => onDeleteLog(i) : undefined}
@@ -332,8 +347,10 @@ export function ContactedPanel({
 
 /** Met (780:90234, updated 2026-09-04): the same log list — Where · Date & Time / Remarks / rule / meeting documents (REG-325). */
 function MeetingCard({
-  index, count, log, onChange, onAutoFill, onEdit, onDelete, readOnly, errors, today, onAttach, fileOf, note = null, readBox = null, notesHref,
+  index, count, log, onChange, onAutoFill, onEdit, onDelete, readOnly, errors, now, onAttach, fileOf, note = null, readBox = null, notesHref,
 }: {
+  /** (round 19, LD-08 · LD-15) the moment the window opened */
+  now: number
   /** (UAT round 2026-11-02, row 369) the screenshot box at the top of the open log */
   readBox?: ReactNode
   /** (row 393) the lead's Notes & logs, on this meeting log */
@@ -350,29 +367,38 @@ function MeetingCard({
   onDelete?: () => void
   readOnly: boolean
   errors: StageErrors
-  today: Date
 }) {
   const err = (f: string) => errors[`meetings.${index}.${f}`]
+  if (readOnly) {
+    /* (round 19, LD-15) read, not a greyed-out form — as a completed contact log */
+    return (
+      <LogShell index={index} count={count} collapsed={!!log.collapsed} onToggle={() => onChange({ collapsed: !log.collapsed })}
+                readOnly onAutoFill={onAutoFill} onEdit={onEdit} onDelete={onDelete} note={note} readBox={readBox}>
+        {/* (r19 triage — a bug fix) a kept log still links to itself in Notes & logs (UAT row 393): the read-out (LD-15) had dropped the line */}
+        <SavedToNotes href={notesHref} />
+        <LogReadout rows={meetingReadout(log, now, logFilesOf(log.files, log.fileIds, fileOf).map((f) => f.name))} testId={`log-readout-${index}`} />
+      </LogShell>
+    )
+  }
   return (
     <LogShell index={index} count={count} collapsed={!!log.collapsed} onToggle={() => onChange({ collapsed: !log.collapsed })}
               readOnly={readOnly} onAutoFill={onAutoFill} onEdit={onEdit} onDelete={onDelete} note={note} readBox={readBox}>
       {/* (UAT round 2026-11-02, row 393 — generic) a meeting log lives in Notes & logs too (T3): the same line and link as a contact log's */}
       <SavedToNotes href={notesHref} />
-      <div className={styles.fieldPair}>
-        <TextField label="Where" required value={log.where} mode="select" options={['In person', 'Video call', 'Showroom']}
-                   onChange={(v) => onChange({ where: v })} error={err('where')} />
-        <DateTimeField label="When" value={readOnly ? shownWhen(log.when) : log.when} required today={today} defaultNow max="now"   /* (UX audit 2026-09-30, L9) · (2-24) · (UAT 2026-11-02, row 390) never ahead of now */
-                       onChange={(v) => onChange({ when: v })} error={err('when')} />
-      </div>
-      {/* (REG-325, 780:90234 updated) Remarks before the rule; the Attach row is the log's last section, its link "Attach". */}
+      {/* (round 19, LD-08) The Met step is one form at every width: Where as chips, When at now with a Change link, "Notes" — the phone's words and
+          fields (it was a select, a required When that opened empty, and "Remarks"); the stored values are unchanged. Never after now (UAT 2026-11-02, row 390). */}
+      <WhereChips value={log.where} onChange={(v) => onChange({ where: v })} error={err('where')} />
+      <WhenRow value={log.when} onChange={(v) => onChange({ when: v })} now={now} openedAt={now} error={err('when')} />
+      {/* (REG-325, 780:90234 updated) Notes before the rule; the Attach row is the log's last section. */}
       <div className={styles.stack12}>
-        <span className={fieldStyles.sectionLabel}>Remarks (optional)</span>
+        <span className={fieldStyles.sectionLabel}>Notes (optional)</span>
         <NotesArea value={log.notes} onChange={(v) => onChange({ notes: v })} />
       </div>
       <Divider />
       <div className={styles.stack12}>
-        <SectionRow label="Attach meeting documents (optional)"   /* (REG-543) no longer required */
-                    action={<LinkButton icon="attach_file" onClick={() => onAttach?.()}>Attach</LinkButton>} />
+        {/* (REG-543) not required · (round 19, LD-14) the box at the log's top is the one drop; this row is for more, in the phone's words */}
+        <SectionRow label={MEETING_PHOTOS_LABEL}
+                    action={<LinkButton icon="attach_file" onClick={() => onAttach?.()}>Attach more</LinkButton>} />
         <AttachedTiles names={log.files} ids={log.fileIds} fileOf={fileOf} onRemove={(j) => onChange({ files: dropAt(log.files, j) ?? [], fileIds: dropAt(log.fileIds, j) })} />
         <FieldError message={err('files')} />
       </div>
@@ -381,8 +407,10 @@ function MeetingCard({
 }
 
 export function MetPanel({
-  data, update, onAutoFill, onEditLog, onDeleteLog, lockedLog, errors, today, onAttach, fileOf, fillNote, move, readBoxFor, notesHrefFor,
+  data, update, onAutoFill, onEditLog, onDeleteLog, lockedLog, errors, now, onAttach, fileOf, fillNote, move, readBoxFor, notesHrefFor,
 }: {
+  /** (round 19, LD-08 · LD-15) the moment the window opened */
+  now: number
   /** (UAT round 2026-11-02, row 369) meeting log `i`'s screenshot box */
   readBoxFor?: (i: number) => ReactNode
   /** (row 393) meeting log `i` in the lead's Notes & logs */
@@ -395,7 +423,7 @@ export function MetPanel({
   onAutoFill: (i: number) => void
   onEditLog?: (i: number) => void; lockedLog?: (i: number) => boolean
   onDeleteLog?: (i: number) => void
-  errors: StageErrors; today: Date
+  errors: StageErrors
   /** (Leads on the move, P-04) one step per screen */
   move?: MoveStep
 }) {
@@ -407,7 +435,7 @@ export function MetPanel({
     return (
       <>
         {data.meetings.map((m, i) => lockedLog?.(i)
-          ? <LogSummary key={i} index={i} count={count} {...meetingSummary(m)} notes={m.notes} onEdit={onEditLog ? () => onEditLog(i) : undefined} />
+          ? <LogSummary key={i} index={i} count={count} {...meetingSummary(m, now)} notes={m.notes} onEdit={onEditLog ? () => onEditLog(i) : undefined} />
           : <MoveMeetingLog key={i} index={i} count={count} log={m} onChange={(p) => setLog(i, p)} errors={errors} note={fillNote?.(i) ?? null}
                             onAutoFill={() => onAutoFill(i)} onDelete={onDeleteLog && count > 1 ? () => onDeleteLog(i) : undefined}
                             openedAt={move.openedAt} fileOf={fileOf} onPickFile={(f) => move.onPickFile(i, f)} uploading={move.uploadingAt(i)}
@@ -419,7 +447,7 @@ export function MetPanel({
   return (
     <>
       {data.meetings.map((m, i) => (
-        <MeetingCard key={i} index={i} count={data.meetings.length} log={m} errors={errors} today={today} onAttach={onAttach ? () => onAttach(i) : undefined} fileOf={fileOf} note={fillNote?.(i) ?? null}
+        <MeetingCard key={i} index={i} count={data.meetings.length} log={m} errors={errors} now={now} onAttach={onAttach ? () => onAttach(i) : undefined} fileOf={fileOf} note={fillNote?.(i) ?? null}
                      readBox={readBoxFor?.(i) ?? null} notesHref={notesHrefFor?.(i)}
                      readOnly={!!lockedLog?.(i)} onEdit={onEditLog ? () => onEditLog(i) : undefined}
                      onDelete={onDeleteLog && data.meetings.length > 1 ? () => onDeleteLog(i) : undefined}
@@ -436,10 +464,12 @@ export function MetPanel({
  * sheet's own When · Notes · Take a photo · Choose a file (as Met's log there); the desk's window: the When field, Notes, the Attach row.
  * Read-only once the stage is completed, with its Edit (the whole-stage Edit, as Quote Sent's). *(invented copy: the Attach row's label)*
  */
-export function StudioStepPanel({ stageId, data, update, errors, today, onAttach, fileOf, move }: {
+export function StudioStepPanel({ stageId, data, update, errors, today, now, onAttach, fileOf, move }: {
   stageId: string
   data: WizardData; update: (patch: Partial<WizardData>) => void
   errors: StageErrors; today: Date
+  /** (round 19, LD-15) the moment the window opened — a read-only When says its day from it */
+  now: number
   onAttach?: () => void
   fileOf?: FileOf
   /** one step per screen: the opening moment, the client's first name, a picked file's upload */
@@ -461,7 +491,7 @@ export function StudioStepPanel({ stageId, data, update, errors, today, onAttach
   }
   return (
     <div className={styles.stack24} data-testid="studio-step">
-      <DateTimeField label="When" value={ro ? shownWhen(step.when) : step.when} required today={today} defaultNow max="now"
+      <DateTimeField label="When" value={ro ? shownWhen(step.when, now) : step.when} required today={today} defaultNow max="now"
                      onChange={(v) => set({ when: v })} error={errors.stepWhen} />
       <div className={styles.stack12}>
         <span className={fieldStyles.sectionLabel}>Notes (optional)</span>
@@ -506,21 +536,21 @@ export function approvedQuoteRows(docs: StageDocuments, rule: SendRule | null = 
   return docs.quotes
     .filter((q) => OUT.includes(q.status) || (rule !== null && (q.status === 'Draft' || q.status === 'Sent for Approval')))   // (REG-587)
     .map((q) => ({ id: q.id, name: q.title, amountMinor: q.amountMinor, hold: rule ? quoteHold(q, rule) : null,
-                   meta: [q.number, moneySGD(q.amountMinor), q.approvedAt ? `Approved on ${displayDate(new Date(q.approvedAt))}` : quoteStatusLabel(q.status)] }))   // (the calm UI build — 4-04) the status in its display words
+                   meta: [q.number, moneyCard(q.amountMinor), q.approvedAt ? `Approved on ${displayDate(new Date(q.approvedAt))}` : quoteStatusLabel(q.status)] }))   // (the calm UI build — 4-04) the status in its display words
 }
 /** Won (780:92744): the quotes the client signed. */
 export function signedQuoteRows(docs: StageDocuments): SystemRow[] {
   return docs.quotes
     .filter((q) => q.status === 'Signed')
     .map((q) => ({ id: q.id, name: q.title, amountMinor: q.amountMinor,
-                   meta: [q.number, moneySGD(q.amountMinor), q.signedAt ? `Signed on ${displayDate(new Date(q.signedAt))}` : q.status] }))
+                   meta: [q.number, moneyCard(q.amountMinor), q.signedAt ? `Signed on ${displayDate(new Date(q.signedAt))}` : q.status] }))
 }
 /** (fix-A, A-15) Won's list: the signed quotes, then the ones out with the client and not signed yet — each saying so when picked (`hold`),
     as Quote Sent names the approval a quote still needs (UX audit Q1), where the step used to say "No system generated quotes". */
 export function wonQuoteRows(docs: StageDocuments): SystemRow[] {
   const out = docs.quotes.filter((q) => OUT.includes(q.status))
     .map((q) => ({ id: q.id, name: q.title, amountMinor: q.amountMinor, hold: `${q.number} isn’t signed yet — mark it signed on the quote, or upload the signed copy`,
-                   meta: [q.number, moneySGD(q.amountMinor), q.status] }))
+                   meta: [q.number, moneyCard(q.amountMinor), q.status] }))
   return [...signedQuoteRows(docs), ...out]
 }
 /** Won: contracts with a signed stamp, named by their signed copy (setContractStatus names it "<title>.pdf"). */

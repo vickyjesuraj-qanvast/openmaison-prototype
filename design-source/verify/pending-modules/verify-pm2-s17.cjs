@@ -165,7 +165,7 @@ const ROUTES = [
       await go(p, '/quotes', 1800)
       await p.getByRole('button', { name: /^(Create Quote|New quote)$/ }).first().click(); await settle(p, 1000)   // (the calm UI build 2026-10-27, a deliberate change) 1-11: "New quote"
       const qh = await p.locator('[role="dialog"][aria-modal="true"]').last().evaluate((e) => Math.round(e.getBoundingClientRect().height)).catch(() => 0)
-      ok(qh === 928, 'Create Quote stands 928 on a 1200-tall window (it was 960)', `${qh}`)
+      ok(qh > 0 && qh <= 928, 'Create Quote stands as tall as its content, never over the xl 928, on a 1200-tall window (it was 960)', `${qh}`)   // (r19 2026-12-03, a deliberate change) DOC-24: Create Quote's height is its content's (a short list no longer stands in 928 of white)
       await p.keyboard.press('Escape'); await settle(p, 600)
       await go(p, '/leads', 1600)
       await p.locator('[data-kb="create"]').first().locator('button').first().click(); await settle(p, 500)

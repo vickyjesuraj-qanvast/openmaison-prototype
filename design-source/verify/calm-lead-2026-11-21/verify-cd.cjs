@@ -92,7 +92,8 @@ function putBack() {
       const lines = (await row.innerText()).split('\n').map((x) => x.trim()).filter(Boolean)
       ok(/^Convert to project$/i.test(lines[0] ?? '') && lines.length === 2 && lines[1].length > 8, `its reason is the row’s second line (“${lines[1] ?? ''}”)`)   // (the sales demo 2026-12-01, a deliberate change) REG-7592: "Convert to project"
       const items = (await p.locator('[role="menu"] [role="menuitem"]').allInnerTexts()).map((t) => t.split('\n')[0].trim())
-      ok(items[0] === 'Edit details' && /^Convert to project$/i.test(items[1] ?? ''), `right after Edit details (${items.join(' · ')})`)   // (the consistency round 2026-11-25, a deliberate change) R10: the lead's ⋮ says "Edit details", the project's word
+      /* (r19 2026-12-03, a deliberate change — REG-8135: Activity is the lead's ⋮ row, after Edit details) */
+      ok(items[0] === 'Edit details' && items[1] === 'Activity' && /^Convert to project$/i.test(items[2] ?? ''), `right after Edit details and Activity (${items.join(' · ')}) (r19 2026-12-03, a deliberate change)`)   // (the consistency round 2026-11-25, a deliberate change) R10: the lead's ⋮ says "Edit details", the project's word
       ok(await row.getAttribute('aria-disabled') === null, 'a row you can press (its press says why)')
       await shot(p, 'cd-kelvin-kebab-open')
       await row.click(); await p.waitForTimeout(500)
@@ -129,10 +130,13 @@ function putBack() {
         const h = (await c0.boundingBox())?.height ?? 999
         ok(h <= 150, `${key}: the card is ${Math.round(h)} tall (head + one line)`)
       }
-      await lineOf('quotes', 'No quote yet', ['From scratch', 'From template'])
-      await lineOf('files', 'No files yet', ['Upload files', 'Create folder'])
-      await lineOf('questionnaire', 'No questions yet', [])
-      ok(await card(p, 'questionnaire').getByText('Your studio sets them up', { exact: false }).count() === 0, 'the second sentence went')
+      /* (r19 2026-12-03, a deliberate change — REG-8131: the Overview follows its stage) a New lead's empty Quotes, Files and Questionnaire cards
+         fold into ONE quiet line under the cards; their doors stay in the tab strip and the quick links */
+      void lineOf
+      const folded = p.getByTestId('overview-folded')
+      ok(await folded.count() === 1 && (await words(folded)) === 'No quotes, files or questions yet', `the empty cards are one quiet line — “${await words(folded).catch(() => '')}” (r19 2026-12-03, a deliberate change)`)
+      ok(await card(p, 'quotes').count() === 0 && await card(p, 'files').count() === 0 && await card(p, 'questionnaire').count() === 0, '…and none of the three draws a card of its own')
+      ok(await folded.locator('button, a').count() === 0 && await p.locator('main img[src*="illustration"], main [data-card-empty] img').count() === 0, '…no buttons and no illustration in it')
     })
 
     await step('3 · the brief’s tag in words', async () => {
@@ -243,8 +247,9 @@ function putBack() {
     await step('an Owner keeps Set up questions beside the empty Questionnaire', async () => {
       as('dane')
       await go(p, `/leads/${KELVIN}`)
-      const e = card(p, 'questionnaire').locator('[data-card-empty]')
-      ok((await words(e.locator('p'))) === 'No questions yet' && await e.locator('[data-testid="questionnaire-card-set-up"]').count() === 1, 'No questions yet · Set up questions')
+      /* (r19 2026-12-03, a deliberate change — REG-8131) the empty Questionnaire folds into the quiet line for an Owner too; Set up questions stays
+         one press away in the Questionnaire tab */
+      ok(await card(p, 'questionnaire').count() === 0 && /questions/.test(await words(p.getByTestId('overview-folded')).catch(() => '')), 'the empty Questionnaire is in the quiet line (r19 2026-12-03, a deliberate change)')
       as('germaine')
     })
 
@@ -253,9 +258,10 @@ function putBack() {
       ok(!(await sideways(p)), 'Kelvin at 1440')
       await p.setViewportSize({ width: 1280, height: 900 }); await settle(p, 500)
       ok(!(await sideways(p)), 'Kelvin at 1280')
-      const e = card(p, 'files').locator('[data-card-empty]')
-      const eb = await e.boundingBox(), cb = await card(p, 'files').boundingBox()
-      ok(eb && cb && eb.x >= cb.x && eb.x + eb.width <= cb.x + cb.width + 0.5, 'a narrow card’s line wraps inside it (1280)')
+      /* (r19 2026-12-03, a deliberate change — REG-8131) the quiet line stays inside the cards' column at 1280 */
+      const e = p.getByTestId('overview-folded')
+      const eb = await e.boundingBox(), mb = await p.locator('main').first().boundingBox()
+      ok(eb && mb && eb.width > 0 && eb.x >= mb.x && eb.x + eb.width <= mb.x + mb.width + 0.5, 'the quiet line wraps inside the page (1280) (r19 2026-12-03, a deliberate change)')
       await c.close()
     })
 
@@ -280,11 +286,9 @@ function putBack() {
       const { c: c3, p: m } = await ctx({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
       await go(m, `/leads/${KELVIN}`)
       ok(!(await sideways(m)), 'no sideways scroll at 390')
-      for (const key of ['quotes', 'files', 'questionnaire']) {
-        const c0 = card(m, key), e = c0.locator('[data-card-empty]')
-        const eb = await e.boundingBox(), cb = await c0.boundingBox()
-        ok(await e.count() === 1 && eb && cb && eb.x >= cb.x - 0.5 && eb.x + eb.width <= cb.x + cb.width + 0.5, `${key}: the empty line inside its card`)
-      }
+      /* (r19 2026-12-03, a deliberate change — REG-8131) the three empty cards are the one quiet line, inside the screen */
+      { const e = m.getByTestId('overview-folded'); const eb = await e.boundingBox()
+        ok(await e.count() === 1 && eb && eb.x >= 0 && eb.x + eb.width <= 390.5, 'the quiet line inside the screen (r19 2026-12-03, a deliberate change)') }
       await shot(m, 'cd-kelvin-390', { fullPage: true })
       await m.getByRole('button', { name: 'More options' }).first().tap(); await m.waitForTimeout(600)
       ok(await m.locator('[data-testid="convert-locked"]').count() === 1, 'the ⋮ sheet carries Convert to Project')

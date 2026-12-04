@@ -58,9 +58,10 @@ const read = (page) => page.evaluate(() => {
     heads: document.querySelectorAll('[data-testid="task-group"]').length,
     rows: document.querySelectorAll('[data-cols="lead-tasks"] [data-kb-row]').length,
     cards: document.querySelectorAll('[data-testid="task-card"]').length,
-    chips: [...document.querySelectorAll('[data-testid="task-todos"] button')].filter(vis).length,
-    chipW: Math.round([...document.querySelectorAll('[data-testid="task-todos"] button')].filter(vis)[0]?.getBoundingClientRect().width ?? 0),
-    chipOn: [...document.querySelectorAll('[data-testid="task-todos"] button')].filter((b) => b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-selected') === 'true' || b.hasAttribute('data-selected')).length,
+    /* (r19 2026-12-03, a deliberate change — REG-8142) the to-do chips are the needs strip's pills (`task-todo-<key>`) */
+    chips: [...document.querySelectorAll('[data-testid^="task-todo-"]')].filter(vis).length,
+    chipW: Math.round([...document.querySelectorAll('[data-testid^="task-todo-"]')].filter(vis)[0]?.getBoundingClientRect().width ?? 0),
+    chipOn: [...document.querySelectorAll('[data-testid^="task-todo-"]')].filter((b) => b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-selected') === 'true' || b.hasAttribute('data-selected')).length,
     source: vis(document.querySelector('[data-testid="task-source"]')),
     sourceOn: document.querySelector('[data-testid="task-source"] [aria-checked="true"], [data-testid="task-source"] [aria-pressed="true"], [data-testid="task-source"] [data-selected="true"], [data-testid="task-source"] [data-selected]:not([data-selected="false"])')?.textContent?.trim() ?? null,
     cols: [...document.querySelectorAll('[data-cols="lead-tasks"] [role="columnheader"][data-col]')].filter(vis).map((c) => c.getAttribute('data-col')),
@@ -93,10 +94,11 @@ const ghostOf = async (ctx, url, name) => {
     const head = tables.map((t) => t.firstElementChild).find((h) => h && vis(h))
     return {
       source: [...document.querySelectorAll('[class*="sourceGhost"]')].filter(vis).length,
-      chips: [...document.querySelectorAll('[class*="todoGhost"]')].filter(vis).length,
+      /* (r19 2026-12-03, a deliberate change — REG-8142) the ghost's to-do pills are the strip's bones after its Approvals bone */
+      chips: [...document.querySelectorAll('[data-ghost-strip] > *')].filter(vis).slice(1).length,
       cols: head ? [...head.children].filter((c) => vis(c) && c.firstElementChild).length : 0,
       inside: head ? [...head.children].filter((c) => vis(c) && c.firstElementChild).every((c) => c.firstElementChild.getBoundingClientRect().right <= head.getBoundingClientRect().right + 1) : false,
-      chipW: Math.round([...document.querySelectorAll('[class*="todoGhost"]')].filter(vis)[0]?.getBoundingClientRect().width ?? 0),
+      chipW: Math.round([...document.querySelectorAll('[data-ghost-strip] > *')].filter(vis)[1]?.getBoundingClientRect().width ?? 0),
     }
   })
   if (name) await shot(pg, name)
@@ -247,8 +249,9 @@ const ghostOf = async (ctx, url, name) => {
           const bar = await p.evaluate(() => { const b = document.querySelector('[class*="scopeWrap"]'); return b ? b.scrollWidth <= b.clientWidth + 1 || getComputedStyle(b).display === 'contents' : true })
           ok(!s.sideways && bar, `${w}: the page and the bar hold (${s.sideways ? 'sideways' : 'ok'} · ${bar ? 'bar fits' : 'bar overflows'})`)
           if (!std || w === '768 upright') ok(s.source === false, `${w}: no switch in the bar${std ? ' — held upright it is in the scope pill' : ''}`)
-          else if (w !== '844×390') ok((s.source === true) === (w === '1024 sideways'), `${w}: the switch ${w === '1024 sideways' ? 'stands in the bar' : 'folds into the scope pill where the row can’t hold it'}`)
-          if (std && w === '1280') { const g = await ghostOf(c, '/tasks'); ok(g.source === 0 && g.inside, `1280 ghost: no switch slot, the columns inside the frame (${g.source})`) }
+          /* (r19 2026-12-03, a deliberate change — REG-8142) the to-do chips left the bar for the strip, so at 1280 the bar holds the switch too */
+          else if (w !== '844×390') ok(s.source === true, `${w}: the switch stands in the bar (r19 2026-12-03, a deliberate change)`)
+          if (std && w === '1280') { const g = await ghostOf(c, '/tasks'); ok(g.source === 1 && g.inside, `1280 ghost: the switch slot as the page, the columns inside the frame (${g.source}) (r19 2026-12-03, a deliberate change)`) }
           await shot(p, `kn-kb-${tag}-${w.replace(/[^0-9a-z]+/g, '-')}`)
           await c.close()
         }

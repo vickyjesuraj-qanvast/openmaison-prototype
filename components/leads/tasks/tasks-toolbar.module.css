@@ -113,7 +113,8 @@
 .sourceGhost { flex: none; margin-left: var(--om-spacing-2); }
 /* The ghost folds as the bar does (measured on the demo's lists, 2026-11-27): with a mouse the switch is in the scope pill below 1344 and the
    chips say their counts below 1570; a touch tablet held upright keeps the switch in the pill. Two sets of chip slots, one drawn at a time. */
-@media (min-width: 768px) and (max-width: 1343px) and (hover: hover) { .sourceGhost.sourceGhost { display: none; } }
+/* (r19 triage — a bug fix) the to-do chips left the bar for the needs strip (round 19 · LD-M1), so the bar holds the switch down to 1135 (measured on the demo's /tasks, 2026-12-03) */
+@media (min-width: 768px) and (max-width: 1134px) and (hover: hover) { .sourceGhost.sourceGhost { display: none; } }
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) { .sourceGhost.sourceGhost { display: none; } }
 @media (min-width: 768px) and (max-width: 1569px) and (hover: hover) { .todoGhostWide.todoGhostWide { display: none; } }
 @media (max-width: 767px), (min-width: 1570px), (hover: none) { .todoGhostFold.todoGhostFold { display: none; } }
@@ -151,3 +152,6 @@
   .tabLeft.tabLeft:has(> [data-project-views]) { justify-content: flex-start; }
   .bar.bar:has(> .tabLeft > [data-project-views]) > :last-child:not(.tabLeft) { margin-left: auto; }   /* the tools (the ghost's too) */
 }
+
+/* (round 19 · LD-M1) the "needs me" strip (components/leads/needs-strip.tsx) over the toolbar row: 12 between them */
+.stack { display: flex; flex-direction: column; gap: var(--om-spacing-3); min-width: 0; }

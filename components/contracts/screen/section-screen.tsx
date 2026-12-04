@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, type ReactNode } from 'react'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
-import { useEscapeLayer } from '@/components/om/surface'
+import { useCloseOnBack, useEscapeLayer } from '@/components/om/surface'
 import { ScreenBar } from '@/components/quotes/screen/screen-bar'
 import styles from './section-screen.module.css'
 
@@ -40,6 +40,7 @@ export function SectionScreen({ title, subtitle, onBack, backLabel = 'Back to th
     onBack()
   }, [onBack])
   useEscapeLayer(true, root, back)
+  useCloseOnBack(true, back)   // (round 19, F-2) the phone's system Back leaves the step for the list, not the contract
   return (
     <section ref={root} className={styles.screen} data-full={full || undefined} tabIndex={-1} aria-labelledby={titleId} data-om-surface="" data-testid={testId}>
       <ScreenBar className={styles.bar} as={as} titleId={titleId} title={title} subtitle={subtitle} trailing={trailing}

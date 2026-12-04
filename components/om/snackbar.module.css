@@ -4,7 +4,7 @@
   left: calc(var(--rail-w, 52px) + 32px);   /* rail width + 32px page padding — follows the rail like the review banner strip (REG-73/87) */
   bottom: calc(24px + var(--bottom-dock, 0px));
   transition: bottom var(--motion-toggle), left var(--motion-modal);
-  z-index: 135;   /* (REG-728) above every dialog, a nested one (120) included — a message raised from inside it stays readable; (simplify round 2) above menus and
+  z-index: var(--om-z-toast);   /* (REG-728 · round 19, F-5: 135, the named layer) above every dialog, a nested one (120) included — a message raised from inside it stays readable; (simplify round 2) above menus and
                     the bell's panel too (PortalMenu · notifications-panel, 130): Approve in the bell answers with an Undo that must stay in reach */
   display: flex;
   flex-direction: column;
@@ -19,7 +19,7 @@
    components/om/sheet.tsx `lowOnly`) and the bar rests 16 above that foot, whichever is higher — as above a phone's sheet (B-19). Nothing writes
    it at these widths otherwise, so the bar keeps its corner. */
 @media (min-width: 768px) and (max-width: 1024px) {
-  .host { bottom: max(calc(24px + var(--bottom-dock, 0px) + env(safe-area-inset-bottom, 0px)), calc(var(--sheet-foot, 0px) + 16px), calc(var(--page-foot, 0px) + 16px)); }
+  .host { bottom: max(calc(24px + var(--bottom-dock, 0px) + env(safe-area-inset-bottom, 0px)), calc(var(--om-inset-bottom) + 16px)); }   /* (round 19, F-4) the one bottom inset: page foot · sheet foot · keys · home indicator */
 }
 /* (the bug-hunt 2026-11-21 — FX3's question 1) A desk: a page may start the bar further right — the Dashboard, while it is arranged, writes where its
    cards start (`--snackbar-left`, components/dashboard/dashboard-view.tsx), so the left column's grips in the page's margin are never under it.
@@ -52,14 +52,14 @@
   transition: background-color var(--motion-hover);
   white-space: nowrap; flex-shrink: 0;   /* (REG-898) the action keeps its one line; the message wraps instead of being squeezed into three */
 }
-.action:hover { background: rgba(255, 255, 255, 0.08); }   /* 8% inverse wash — the tokens ship no hover for inverse surfaces (hover-08p is black) */
+@media (hover: hover) { .action:hover { background: rgba(255, 255, 255, 0.08); } }   /* 8% inverse wash — the tokens ship no hover for inverse surfaces (hover-08p is black) */
 .action:focus-visible { outline: var(--om-border-2) solid #ccb2ff; outline-offset: -2px; }
 .close {
   background: none; border: 0; cursor: pointer; padding: 0; margin-left: var(--om-spacing-2);
   color: inherit; display: inline-flex; border-radius: var(--om-radius-1);
   transition: background-color var(--motion-hover);
 }
-.close:hover { background: rgba(255, 255, 255, 0.08); }   /* same inverse wash, see .action:hover */
+@media (hover: hover) { .close:hover { background: rgba(255, 255, 255, 0.08); } }   /* same inverse wash, see .action:hover */
 
 /* Responsive (REG-269): ≤767 the host spans the viewport minus 16px gutters — the desktop anchor
    (left: rail + 32) and the locked 344px bar pushed the action/close off a 390px screen. */
@@ -74,6 +74,6 @@
   /* (REG-298) …and rises above the bottom dock, 16 clear of it, keeping the bulk-bar offset on top. (quotes on the move 2026-10-22, B-19) …or
      above an open sheet's pinned foot, 16 clear of it, whichever is higher: `--sheet-foot` is the foot's height from the screen's bottom, written
      by the sheet while it is open (components/om/sheet.tsx useSheetFootLift) — off a level-1 page the dock is 0 and the snackbar covered Close. */
-  .host { left: var(--om-spacing-4); right: var(--snackbar-right, var(--om-spacing-4)); bottom: max(calc(var(--app-mobile-dock-height) + 16px + var(--bottom-dock, 0px)), calc(var(--sheet-foot, 0px) + 16px), calc(var(--page-foot, 0px) + 16px)); }   /* (the phone pass 2026-11-29 — REG-7203) …or above a page's declared foot (`data-page-foot`: a composer, a sticky foot, the save bar — components/om/page-foot.ts) */   /* (audit 2026-09-26) the AI Visualizer narrows it off its rail's Generate on a phone held sideways */
+  .host { left: var(--om-spacing-4); right: var(--snackbar-right, var(--om-spacing-4)); bottom: max(calc(var(--app-mobile-dock-height) + 16px + var(--bottom-dock, 0px)), calc(var(--om-inset-bottom) + 16px)); }   /* (round 19, F-4) …and above the one bottom inset (dock · page foot · sheet foot · keys), 16 clear */   /* (the phone pass 2026-11-29 — REG-7203) …or above a page's declared foot (`data-page-foot`: a composer, a sticky foot, the save bar — components/om/page-foot.ts) */   /* (audit 2026-09-26) the AI Visualizer narrows it off its rail's Generate on a phone held sideways */
   .bar { width: auto; min-width: 0; max-width: 100%; }
 }

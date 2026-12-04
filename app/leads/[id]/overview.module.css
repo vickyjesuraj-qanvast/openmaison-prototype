@@ -28,7 +28,6 @@
   flex: 1;
   min-width: 0;
   padding: var(--om-spacing-6);
-  padding-bottom: var(--fab-clearance, 96px);
   display: flex;
   flex-direction: column;
   gap: var(--om-spacing-6);
@@ -36,6 +35,9 @@
 /* Card grid (858:24888): two equal columns, 24 apart, each a 24-gapped stack. */
 .grid { display: flex; gap: var(--om-spacing-6); align-items: flex-start; }
 .column { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--om-spacing-6); }
+/* (Round 19 — the whole-app audit 2026-12-03, LD-09) The cards the stage doesn't bring and that hold nothing, folded into one quiet line under the grid
+   ("No quotes, files or questions yet"); their doors stay in the tab strip and the quick links. Body-s secondary, centred — a note, not a control. */
+.folded { margin: 0; text-align: center; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 
 /* Coming-soon body for the other tabs — the card's empty-state type, no illustration (no mock yet). */
 .soon {
@@ -98,7 +100,7 @@
     align-items: stretch;
     min-height: calc(100dvh - var(--app-mobile-bar-height) - 48px);
   }
-  .centre { padding: var(--om-spacing-4); padding-bottom: var(--fab-clearance, 96px); }
+  .centre { padding: var(--om-spacing-4); }
   /* (REG-377, canvas 2a) The canvas' card order on a phone: LEAD RETURNED, then LEAD STAGES right under the
      identity block — it was fourth and ~480px further down because the two desktop columns simply stacked. The
      columns dissolve so every card is a direct child of the grid and takes its own place. */
@@ -112,27 +114,14 @@
   .grid [data-card='files'] { order: 6; }
 }
 
-/* Notes (931:44882): the tab is one fixed 844px card that never scrolls under the FAB, so the mock's 24 bottom padding stands (the FAB overlaps the card corner in the mock). */
-.centre[data-tab='notes'] { --fab-clearance: var(--om-spacing-6); }
-/* (REG-347) …but only where that card really does not scroll. On a phone the tab scrolls and 24px left the
-   contact-log editor's Cancel / Save under the fixed dock at maximum scroll. */
-@media (max-width: 767px) {
-  /* (REG-375) The clearance was derived from the dock's height, which REG-362 set to 0 on a level-2 page — so
-     the Notes tab kept no room at all and the FAB (48 disc, 16 off the bottom edge) sat ON the contact-log
-     editor's Save button: a tap on its right third opened Maison AI instead of saving the log. The FAB's own
-     box is the measure now, not a token that no longer describes this route. */
-  .centre[data-tab='notes'] { --fab-clearance: calc(48px + var(--om-spacing-4) + var(--om-spacing-6)); }
-}
-/* An empty tab is one card that fills the body, and the mock pads 24 under it, not the FAB's 88 (910:36266 · 931:38634 ·
-   931:40340 · 931:46792 all measure 24 + 36 toolbar + 24 gap + 784 card + 24 = the 892 section). The 784 is that rule's
-   OUTPUT, not a constant — with the FAB band the card fell 64px short and the page grew a pointless scroll. The FAB then
-   sits over the card's empty bottom-right corner, exactly as it does on Notes above. Populated tabs keep the full band. */
-.centre:has([data-testid$='-empty']) { --fab-clearance: var(--om-spacing-6); }
+/* (round 19, F-1) Notes and an empty tab used to redefine the page's clearance down to 24 (REG-347 · REG-375 · the mock's 892 section). The shell's one end band
+   (--om-page-end) is written only while the page really runs past the screen, so a card that fits keeps the mock's 24 and a phone's scrolling Notes tab ends
+   clear of the dock and the Maison AI button — the three redefinitions are gone. */
 /* (Dane's Tasks review, 2026-10-27) A phone's Tasks tab docks its quick add at the foot (quick-add.module.css), and that bar keeps the FAB's corner
    itself: no band under it, so on a short list the bar rests on the page's foot (or the project's site bar) instead of floating above a white
    band. The tab's own 24 under the list is taken back by the list (tasks-table.module.css `.phoneList`). */
 @media (max-width: 767px) {
-  .centre:has([data-testid='task-quick-add']) { --fab-clearance: 0px; padding-bottom: var(--fab-clearance); }
+  .centre:has([data-testid='task-quick-add']) { padding-bottom: 0; }
 }
 
 /* (Dane's UAT 5.19) The house attention pulse (the quote Items' `data-fresh`, Company › Members' new row) on the LEAD STAGES card, once,

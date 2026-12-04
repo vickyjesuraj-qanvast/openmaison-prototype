@@ -73,6 +73,7 @@ import type { LeadRow } from '@/lib/leads/queries'
 import { clientFirst } from '@/lib/leads/question-model'
 import { returnTags } from '@/lib/leads/return-tags'
 import { stageLabel, type Stage } from '@/lib/leads/enums'
+import { stageIndex } from '@/lib/leads/journey'   // (round 19, LD-09) which cards the stage brings
 import { StageChip } from '@/components/leads/stage-chip'   // (Vicky's fixes 2026-11-26, F4) the stage chip in the header's Stage button
 import { OPEN_PROJECT, briefsFor } from '@/lib/leads/briefs'
 import { dueBucketOf } from '@/lib/leads/task-groups'   // (the calm lists 2026-11-21) the to-do card's groups, for the loader's ghost
@@ -343,7 +344,8 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
      reads "Assign a member" — the Assign popover opens under it and, once someone is saved, the move it would have made follows (the phone's
      Assign-then-move, REG-2687). The locked "Convert to Project" left the header: Won stays in Stage ▾, whose row says why. */
   const needsOwner = primaryKind === 'next' && isActiveStage(lead.stage) && lead.assignees.length === 0
-  const primaryLabel = needsOwner ? 'Assign a member' : primaryKind === 'won' ? (remake ? 'Make the project again' : 'Open project') : primaryKind === 'resume' ? `Resume at ${resumeStageOf(lead)}` : primaryKind === 'next' ? `Move to ${nextStage}` : 'Convert to Project'
+  const primaryLabel = needsOwner ? `Assign and move to ${nextStage}` :   /* (round 19, LD-24) named for what follows — it was "Assign a member", and also opened the next move; "Assign members" stays the info column's door */
+     primaryKind === 'won' ? (remake ? 'Make the project again' : 'Open project') : primaryKind === 'resume' ? `Resume at ${resumeStageOf(lead)}` : primaryKind === 'next' ? `Move to ${nextStage}` : 'Convert to Project'
   const convertPrimary = primaryKind === 'won' || primaryKind === 'convert'
   /* (S44O — call C6) Marketing's header: the next move while it is theirs (Contacted, Met, a resume short of Quote Sent); past that the lead is the
      designer's — no Convert, no project to open, so no filled button (the stage menu says why on Quote Sent and Won) */
@@ -353,6 +355,24 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
   /* (the calm lead Overview 2026-11-21) the Overview's cards that are their one empty line — the loaders draw them so (lib/ghost-shapes.server.ts seeds a
      browser that hasn't seen the lead) */
   const emptyCards = { myWork: lead.tasks.every((t) => t.done), quotes: !quote, questionnaire: !questionnaire, files: files.length === 0 }
+  /* (Round 19 — the whole-app audit 2026-12-03, LD-M2 · LD-09) **The stage decides which cards speak.** A new lead's Overview offered about a dozen purple
+     actions around the one filled button: every empty card's own. Now New and Contacted draw the brief, Open to-dos and Lead stages; Met brings the Quotes
+     card in (the next thing to do is a quote); a card that holds something is always drawn, at any stage; the others — no quote yet, no file, no question — fold
+     into ONE quiet line under the cards, "No quotes, files or questions yet", and their doors stay where they were: the tab strip and the quick links (Quote ·
+     File · Question). A project's lead keeps its sales record as before (REG-1378: Quotes, Lead stages, Recent activity). */
+  const atMet = journeyIdx(lead) >= stageIndex('Met')
+  const quotesOpen = !desk && !shut('quotes')
+  const showQuotes = quotesOpen && (!!project || atMet || !!quote)
+  const questionsOpen = !project && !shut('questionnaire')
+  const showQuestions = questionsOpen && !!questionnaire
+  const filesOpen = !project && !shut('files')
+  const showFiles = filesOpen && files.length > 0
+  const folded = [
+    ...(quotesOpen && !showQuotes ? [wordsFor('quotes').many.toLowerCase()] : []),
+    ...(filesOpen && !showFiles ? ['files'] : []),
+    ...(questionsOpen && !showQuestions ? ['questions'] : []),
+  ]
+  const foldedWords = folded.length ? `No ${folded.length > 1 ? `${folded.slice(0, -1).join(', ')} or ${folded[folded.length - 1]}` : folded[0]} yet` : null
   /* (the calm lists 2026-11-21) the shape itself is told after the brief is read (below `briefLead`): its Show more is part of it now */
   const projectRun = useRun()
   const openProject = (projectId?: string | null) => {
@@ -567,7 +587,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
   const onQuickOther = (label: string) => { if (label === 'Meeting') { if (tab === 'meetings') window.dispatchEvent(new CustomEvent(CREATE_EVENTS.meetings)); else router.push(href('meetings', 'new=1')); return }   /* (pending modules S23) */ if (label === 'Quote X-Ray') router.push(`/quote-x-ray?lead=${lead.id}&from=${encodeURIComponent(window.location.pathname + window.location.search)}`); else if (label === 'Contract') router.push(href('contracts', 'new=1')); else if (label === 'AI Visualizer') openVisualizer(); else if (label === PLANNER) openPlanner(); else comingSoon() }   /* (REG-529, REG-534; REG-639 · F110: back to the tab as it stood — a Files folder included — read at the press; one-home N-04) */
   /* (parity P-06 · Q-01, the owner's pick 2026-10-08) the strip's counts by the project strip's rule — what waits on you there: open tasks, quotes
      waiting for approval (an approver's), unanswered questions (LeadDetail.tabCounts); the house Tabs draws them as the project's */
-  const tabItems = leadTabItems(!!project, detail.tabCounts).map((t) => ({ label: t.label, href: href(t.slug), count: t.count })).filter((t) => opensPath(role, t.href.split('?')[0]!))   // (S44O — C6) the tabs this member opens
+  const tabItems = leadTabItems(!!project, detail.tabCounts, tab === 'activity').map((t) => ({ label: t.label, href: href(t.slug), count: t.count })).filter((t) => opensPath(role, t.href.split('?')[0]!))   // (S44O — C6) the tabs this member opens
   const activeTab = DETAIL_TABS.find((t) => t.slug === tab) ?? DETAIL_TABS[0]
   const returnedBy = ret ? team.find((m) => m.id === ret.returnedById) ?? null : null
   /* The briefs read the questionnaire off the lead, so hand them the counts the QUESTIONNAIRE card already prints —
@@ -655,8 +675,10 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
           backLabel={backText}   /* (parity P-16) */
           crumbs={crumbs}
           title={lead.name}
-          chips={
-            /* (the restore 2026-10-31 — R-42 · R-43) the header's chips on every tab again, the Overview's too (the calm build left them to the
+          chips={tab === '' ? undefined : (
+            /* (Round 19 — the whole-app audit 2026-12-03, LD-M2 · LD-10) The Overview's header carries no chips: the info column beside it says the same four
+               things (and on a new lead two of them read "Others · Others"); they stay on every other tab, where no column does.
+               (the restore 2026-10-31 — R-42 · R-43) the header's chips on every tab again, the Overview's too (the calm build left them to the
                info column and the LEAD RETURNED card there, and one grey line on the other tabs — that line went with the chips back). Facts read
                in sentence case (`kind="fact"`, the calm build's house rule); the return's state is a status. */
             <>
@@ -676,7 +698,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
               {/* return + refund state chips (931:48553 · 931:49138): Return Processing yellow · Return Rejected red · Return Approved green + Refund Processing / Credited */}
               {returnTags(ret).map((t) => <MetaChip key={t.label} color={t.color}>{t.label}</MetaChip>)}
             </>
-          }
+          )}
           actions={
             <>
               <span className={`${styles.anchor} ${styles.stageAction}`} ref={stagePillRef} data-kb="move-stage">
@@ -729,6 +751,9 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                                               onTask={onQuickTask} onQuote={onNewQuote} onCallLog={onNewContactLog} onNote={onNewNote} onOther={onQuickOther} /> : null}
                 {/* (the consistency round 2026-11-25, A1-29) one name for the one editor — "Edit details", as the project's ⋮, the pencil's tooltip on a project and the popup's foot say it */}
                 <DropdownItem onSelect={() => { setKebabOpen(false); setLeadForm({ mode: 'edit', lead }) }} shortcut="edit">Edit details</DropdownItem>
+                {/* (Round 19 — the whole-app audit 2026-12-03, LD-M6 · LD-32) Activity left the tab strip for here, as a project's did (REG-6503 — frequency decides
+                    place): a place used now and then; the Overview card's ↗ and the address `/leads/<id>/activity` open it too */}
+                {shut('activity') ? null : <DropdownItem testId="menu-lead-activity" onSelect={() => { setKebabOpen(false); goTab('activity') }}>Activity</DropdownItem>}
                 {/* (the calm lead Overview 2026-11-21) the locked Convert to Project, out of the header: its reason under it, its press the refusal */}
                 {!desk && !convertPrimary && wonBlock ? (
                   <DropdownItem testId="convert-locked" help={wonBlock} onSelect={() => { setKebabOpen(false); refuse(wonBlock) }}>Convert to project</DropdownItem>
@@ -805,8 +830,8 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                       />
                     </div>
                     )}
-                    {desk || shut('quotes') ? null : <div data-card="quotes"><QuoteCard quote={quote} approval={quoteApproval} client={clientFirst(lead.name)} now={now} onOpenTab={() => goTab('quotes')} onFromScratch={onBlankQuote} onFromTemplate={onNewQuote} />   {/* (UX audit Q12) From scratch makes the blank quote; From template opens the modal — (the restore — R-55) */}</div>}   {/* (S44O — C6) never Marketing's */}
-                    {project || shut('questionnaire') ? null : <div data-card="questionnaire"><QuestionnaireCard q={questionnaire} client={lead.name} now={now} setUpHref={canDelete ? withFrom('/company/questionnaire', `/leads/${lead.id}`) : null} onAsk={() => setAskOpen(true)} onOpenTab={() => goTab('questionnaire')} /></div>}
+                    {!showQuotes ? null : <div data-card="quotes"><QuoteCard quote={quote} approval={quoteApproval} client={clientFirst(lead.name)} markedBy={quote?.confirmedMarkedBy ? team.find((m) => m.id === quote.confirmedMarkedBy)?.name ?? null : null} now={now} onOpenTab={() => goTab('quotes')} onFromScratch={onBlankQuote} onFromTemplate={onNewQuote} />   {/* (UX audit Q12) From scratch makes the blank quote; From template opens the modal — (the restore — R-55) */}</div>}   {/* (S44O — C6) never Marketing's */}
+                    {!showQuestions ? null : <div data-card="questionnaire"><QuestionnaireCard q={questionnaire} client={lead.name} now={now} setUpHref={canDelete ? withFrom('/company/questionnaire', `/leads/${lead.id}`) : null} onAsk={() => setAskOpen(true)} onOpenTab={() => goTab('questionnaire')} /></div>}
                   </div>
                   <div className={styles.column}>
                     {ret ? (
@@ -829,7 +854,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                     />
                     </div>
                     {/* A tile opens the record it draws — folder in the Files tab, file in its viewer (REG-181), the routes the card's own arrow and "+n" already use. */}
-                    {project || shut('files') ? null : (
+                    {!showFiles ? null : (
                     <div data-card="files">
                     <FilesCard
                       files={files}
@@ -842,6 +867,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                     {shut('activity') ? null : <div data-card="recent-activity"><ActivityCard items={activity} now={now} onOpenTab={() => goTab('activity')} nearDates /></div>}
                   </div>
                 </div>
+                {foldedWords ? <p className={styles.folded} data-testid="overview-folded">{foldedWords}</p> : null}
               </>
             ) : body ? body : (
               <div className={styles.soon} role="status">
@@ -962,7 +988,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
             refresh()
           }, 'Couldn’t move the lead — please try again')
         }}
-        leadName={lead.name}   /* (Leads on the move, P-04) the sheet on the move names whose hold it is */
+        leadName={lead.name} stage={lead.stage}   /* (Leads on the move, P-04) the sheet on the move names whose hold it is · (round 19 · LD-26) "Name · Stage" */
       />
       <LostDialog
         open={lost}
@@ -982,7 +1008,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
             refresh()
           }, 'Couldn’t move the lead — please try again')
         }}
-        leadName={lead.name}   /* (Leads on the move, P-04) */
+        leadName={lead.name} stage={lead.stage}   /* (Leads on the move, P-04) · (round 19 · LD-26) */
       />
       <AssignPopover
         open={!!assign}

@@ -17,7 +17,7 @@ export const TABLET_PORTRAIT = '(min-width: 768px) and (max-width: 1024px) and (
 export type ItemsLayout = 'desktop' | 'grid' | 'cards' | 'phone'
 
 export function useItemsLayout(): ItemsLayout {
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: a phone held sideways has its own Items layout, the working grid (768–1024 landscape)
   const tablet = useMediaQuery(TABLET_DOWN)
   const portrait = useMediaQuery(TABLET_PORTRAIT)
   return phone ? 'phone' : !tablet ? 'desktop' : portrait ? 'cards' : 'grid'

@@ -111,7 +111,7 @@ export function MeetingsTable({ rows, team, columns, onReorder, onOpen, onAction
   const widths = useColumnWidths('meetings')
   /* (Leads on the move, L4 — C-07 · C-11) ≤767 the meetings are cards the whole of which opens the meeting; a touch tablet keeps the table with its
      tablet set and the ⋮ as a frozen cell at the right (Open steps out — the meeting's name opens it). The server renders the desk. */
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the phone's cards are a ≤767 stylesheet; held sideways the table is the tablet's
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
   const shown = touchTablet ? columns.map((c) => ({ ...c, track: TABLET_TRACKS[c.key] ?? c.track })) : columns
   /* (the restore 2026-10-31, R-69) the parked band holds Open (Rejoin while live) and the ⋮ again — the pair's room at a desk, as before */
@@ -126,8 +126,7 @@ export function MeetingsTable({ rows, team, columns, onReorder, onOpen, onAction
   const cell = (k: string) => `${styles.cell} ${COL_CLASS[k] ?? ''} ${L.pinned(k) ? styles.pin : ''}`
   return (
     <div ref={frame} className={styles.card} role="table" aria-label="Meetings" data-drag-root="" data-kb-list="meeting" data-cols="meetings" data-overflow={overflowing || undefined} data-lead={has('lead') || undefined}
-         style={{ '--tracks': tracks } as React.CSSProperties} data-testid="meetings-table"
-         onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) }}>
+         style={{ '--tracks': tracks } as React.CSSProperties} data-testid="meetings-table">
       <div ref={headRow} className={styles.head} role="row">
         {columns.map((c) => (
           <div key={c.key} className={`${styles.hCell} ${COL_CLASS[c.key] ?? ''} ${c.pinned ? styles.pin : ''}`} role="columnheader" data-col={c.key} data-pin-edge={L.edge(c.key) || undefined} style={L.style(c.key)} {...D.head(c.key)}>

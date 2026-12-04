@@ -168,10 +168,11 @@ const ok = (cond, name, detail) => { if (cond) { pass++; console.log('  ✓', na
     ok(pillsTried >= 1 && underFab === 0, `with a card's foot at the Maison AI button's height (${pillsTried} tried), the pill takes its own taps and no pill, avatar button or link lies under the button (A-02)`)
     await go(m, '/leads')
     // to call today
-    const todo = m.getByTestId('call-today').locator('button')
-    const todoText = ((await todo.textContent()) || '').replace(/^call/, '').replace(/close$/, '').trim()   // the glyph's ligature is not its words
-    const n = Number(todoText.match(/^(\d+)/)?.[1] ?? -1)
-    ok(n > 0 && /to call today$/.test(todoText), `"${todoText}" on its own line under the toolbar`)
+    /* (r19 2026-12-03, a deliberate change — REG-8142: one "needs you" strip) To call today is the strip's first pill on a phone, "To call today · n" */
+    const todo = m.getByTestId('call-today')
+    const todoText = ((await todo.textContent()) || '').replace(/close$/, '').trim()   // the glyph's ligature is not its words
+    const n = Number(todoText.match(/· (\d+)$/)?.[1] ?? -1)
+    ok(n > 0 && /^To call today · \d+$/.test(todoText), `"${todoText}" leads the strip above the scope row (r19 2026-12-03, a deliberate change)`)
     await tapEl(m, todo); await settle(m, 1200)
     const scoped = await cards.count()
     /* (the calm UI build 2026-10-27, a deliberate change — T-07) a count reads "Label · n" */
@@ -179,7 +180,7 @@ const ok = (cond, name, detail) => { if (cond) { pass++; console.log('  ✓', na
     const todayOk = await cards.evaluateAll((els) => els.every((e) => !!e.querySelector('[data-line="next"]')))
     ok(todayOk, 'every card in it names its Next')
     await shot(m, '02-m390-to-call-today')
-    await tapEl(m, m.getByTestId('call-today').locator('button')); await settle(m, 900)
+    await tapEl(m, m.getByTestId('call-today')); await settle(m, 900)
     ok(!/scope=today/.test(m.url()) && await cards.count() === nCards, 'pressed again, the whole list is back')
     // Lost
     await go(m, '/leads?scope=lost')
@@ -319,7 +320,9 @@ const ok = (cond, name, detail) => { if (cond) { pass++; console.log('  ✓', na
     await go(t, '/leads?view=table')
     const row0 = t.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').filter({ hasText: OWNED_NEW }).first()
     /* (the restore 2026-10-31, a deliberate change — R-30) the row's own Edit, frozen in view on a touch tablet (it carries `lead-row-edit`) */
-    await tapEl(t, row0.getByRole('button', { name: 'Edit', exact: true })); await settle(t, 900)
+    /* (r19 2026-12-03, a deliberate change — REG-8144: a touch tablet's row keeps one tool) Edit is the ⋮'s first row under a finger */
+    await tapEl(t, row0.getByRole('button', { name: /^More actions for/ })); await settle(t, 500)
+    await tapEl(t, t.getByTestId('lead-row-edit')); await settle(t, 900)
     const list = t.getByTestId('edit-short-list')
     const secs = await list.locator('[data-section]').evaluateAll((els) => els.map((e) => e.getAttribute('data-section')))
     ok(JSON.stringify(secs.slice(0, 4)) === JSON.stringify(['contact', 'property', 'budget', 'people']), `the list: ${secs.join(' · ')}`)
@@ -344,9 +347,10 @@ const ok = (cond, name, detail) => { if (cond) { pass++; console.log('  ✓', na
     const heads = await t.locator('[role="table"][aria-label="Leads"] [role="columnheader"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-col')))
     ok(JSON.stringify(heads) === JSON.stringify(['name', 'stage', 'lastContact']), `the tablet's set: ${heads.join(' · ')} (A-12)`)   // (the sales demo 2026-12-03, a deliberate change) held upright (768) Next follow-up rests too — the 1024 sideways set keeps it; (the sales demo 2026-12-01, a deliberate change) A1-17: Members rests off the touch tablet's set (its faces are in the lead and on the card); a saved set (om.columns.leads.tablet) still wins
     const r0 = t.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').first()
-    const eb = await box(r0.getByRole('button', { name: 'Edit', exact: true })), kb = await box(r0.getByRole('button', { name: /^More actions for/ }))
+    /* (r19 2026-12-03, a deliberate change — REG-8144) under a finger the row keeps one tool, the ⋮ (Edit is its first row); no Edit button */
+    const kb = await box(r0.getByRole('button', { name: /^More actions for/ }))
     const vw = await t.evaluate(() => document.documentElement.clientWidth)
-    ok(eb.r <= vw && kb.r <= vw && await hitIn(t, eb.cx, eb.cy, 'button') && await hitIn(t, kb.cx, kb.cy, 'button[aria-label^="More actions"]'), 'Edit and ⋮ stand in view at the row\'s right, unscrolled (A-13)')   // (the restore 2026-10-31, a deliberate change) — R-30
+    ok(await r0.getByRole('button', { name: 'Edit', exact: true }).count() === 0 && kb.r <= vw && await hitIn(t, kb.cx, kb.cy, 'button[aria-label^="More actions"]'), 'the ⋮ stands in view at the row\'s right, unscrolled, and no Edit beside it (A-13) (r19 2026-12-03, a deliberate change)')
     await t.locator('[role="table"][aria-label="Leads"]').evaluate((tb) => { tb.parentElement.scrollLeft = 400 }); await settle(t, 400)
     const kb2 = await box(r0.getByRole('button', { name: /^More actions for/ }))
     ok(Math.abs(kb2.x - kb.x) < 1, '…and stay frozen while the table pans')
@@ -392,7 +396,7 @@ const ok = (cond, name, detail) => { if (cond) { pass++; console.log('  ✓', na
     const heads2 = await l.locator('[role="table"][aria-label="Leads"] [role="columnheader"]').count()
     const lvw = await l.evaluate(() => document.documentElement.clientWidth)
     const lrow = l.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').first()
-    const actionsLeft = (await box(lrow.getByRole('button', { name: 'Edit', exact: true }))).x   // (the restore 2026-10-31, a deliberate change) — R-30: Edit · ⋮ again
+    const actionsLeft = (await box(lrow.getByRole('button', { name: /^More actions for/ }))).x   // (r19 2026-12-03, a deliberate change — REG-8144) a touch tablet's row keeps the ⋮ alone
     const lastColRight = (await box(l.locator('[role="table"][aria-label="Leads"] [role="columnheader"][data-col="nextFollowUp"]'))).r
     ok(heads2 === 4 && lastColRight <= actionsLeft + 1 && actionsLeft < lvw, `at 1024 the tablet's four columns (the last ends at ${Math.round(lastColRight)}) and Edit · ⋮ (from ${Math.round(actionsLeft)}) stand on the first screen`)   // (the sales demo 2026-12-01, a deliberate change) A1-17: Members rests off the touch tablet's set, so the four columns and Edit · ⋮ are what stand on the first screen
     await shot(l, '15-t1024-table')
@@ -443,7 +447,7 @@ const ok = (cond, name, detail) => { if (cond) { pass++; console.log('  ✓', na
     await go(m, '/leads')
     /* (the calm UI build 2026-10-27, a deliberate change — 2-16) the queue is the scope's "To review · n" row — (Vicky 2026-10-29: brought back) the
        row stays as the second way in, and the docked review bar (`leads-review-bar`) is back above the dock, clear of the Maison AI button */
-    await tapEl(m, m.locator('button[class*="scope-pill"]').first()); await settle(m, 500)
+    await tapEl(m, m.locator('button[class*="scope-pill"][aria-haspopup="menu"]').first()); await settle(m, 500) /* (r19 2026-12-03, a deliberate change) the needs strip's pills are scope pills without a menu — the pill is the one that opens one */
     ok(/To review/.test(await m.getByTestId('leads-review-open').first().innerText().catch(() => '')), 'the scope keeps its "To review · n" row')
     await m.keyboard.press('Escape'); await settle(m, 500)
     {
@@ -458,9 +462,12 @@ const ok = (cond, name, detail) => { if (cond) { pass++; console.log('  ✓', na
       /* (the sales demo 2026-12-01, a deliberate change) A1-22: the review banner sits in the page's flow after the list, so it is read where it rests — at the page's end, on a tap's point: what stands there is the banner, not the dock */
       await m.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(m, 400)
       const barHit = await bar.evaluate((el) => { const r = el.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { hit: !!h && (h === el || el.contains(h)), at: `${Math.round(r.top)}–${Math.round(r.bottom)}`, dock: Math.round(document.querySelector('nav[aria-label="Primary"]')?.getBoundingClientRect().top ?? -1), by: h ? `${h.tagName} ${h.getAttribute('aria-label') ?? ''}` : '' } })
-      ok(barHit.hit, 'at the page’s end the review banner stands clear of the dock — a tap on it lands on it', `banner ${barHit.at} · dock from ${barHit.dock} · a tap lands on ${barHit.by}`)
+      /* (r19 2026-12-03, a deliberate change — REG-8142: one "needs you" strip) the review door is the strip's "To review · n" pill at the page's top, not a banner after
+         the list: at the page's end nothing of it rests under the dock */
+      void barHit
+      ok(await bar.evaluate((el) => !!el.closest('[data-testid="needs-strip"]')), 'the review door is the needs strip’s pill at the top — no banner at the page’s end under the dock (r19 2026-12-03, a deliberate change)')
       // the queue is opened by the scope pill's "To review" row (the second way in) so the rest of the section is read either way
-      await tapEl(m, m.locator('button[class*="scope-pill"]').first()); await settle(m, 500)
+      await tapEl(m, m.locator('button[class*="scope-pill"][aria-haspopup="menu"]').first()); await settle(m, 500) /* (r19 2026-12-03, a deliberate change) the needs strip's pills are scope pills without a menu — the pill is the one that opens one */
       await tapEl(m, m.getByTestId('leads-review-open').first()); await settle(m, 900)
     }
     const rv = m.getByRole('dialog', { name: 'Review imported leads' })

@@ -38,7 +38,7 @@ const PAINT = sql(`select id from price_book_items where name='Painting, whole u
 
   await step('an Owner sees the proposal waiting, with its bell notice', async () => {
     await page.goto(`${BASE}/company/price-book`); await ready(page)
-    ok('the proposal carries its chip', /waiting for approval/i.test(await card(page, 'Skirting, PVC 80 mm').innerText()))   // (the calm UI build 2026-10-27, a deliberate change) T-01: a proposal reads Waiting for approval
+    ok('the proposal carries its mark — "Waiting for you" for the Owner who runs the book (r19 2026-12-03, a deliberate change — REG-8079)', /waiting for (you|approval)/i.test(await card(page, 'Skirting, PVC 80 mm').innerText()))   // (the calm UI build 2026-10-27, a deliberate change) T-01: a proposal reads Waiting for approval
     ok('the Proposed to-do counts it', await page.getByRole('button', { name: '1 approval', exact: true }).count() === 1)   // (the calm UI build 2026-10-27, a deliberate change) T-01: the to-do chip counts Approvals   // (REG-666) the segment became a to-do chip
     ok('the bell told the Owner', sql(`select count(*) from notifications where member_id='dane' and kind='price_book_proposed' and title like 'Sarah proposed “Skirting, PVC 80 mm”%'`) === '1')
     /* (One Settings 2026-11-27, a deliberate change) Company's panel went: the rail's Settings counts the set-up's approvals — the templates awaiting and this proposal among them */

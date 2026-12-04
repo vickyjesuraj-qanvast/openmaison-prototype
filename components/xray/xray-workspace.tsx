@@ -24,7 +24,7 @@ import { useFlagPref } from '@/lib/prefs'
 import { fromLabel, withFrom } from '@/lib/nav'
 import { useSearchTarget } from '@/components/shell/search-focus'
 import { SlashSlot } from '@/components/om/slash-slot'
-import { displayDate, possessive } from '@/lib/format'
+import { displayDate, displayDateNear, possessive } from '@/lib/format'
 import { money } from '@/lib/xray/compare'
 import { FILE_GLYPH, fileKind, readSide, totalCheck, XRAY_ACCEPT, XRAY_MAX_BYTES, type SideRead } from '@/lib/xray/reading'
 import { deleteComparison, deleteComparisonsForever, emptyComparisonTrash, listDeletedComparisons, restoreComparisons, runComparison } from '@/app/quote-x-ray/actions'
@@ -108,6 +108,7 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
   /** (the close-out round 2026-10-31, C-08) `?deleted=1` — a deleted reading's Activity line opens Deleted comparisons on arrival */
   openDeleted?: boolean }) {
   const router = useRouter()
+  const [now] = useState(() => Date.now())   // (Round 19, DOC-13) the recents' dates drop this year's year
   const xrayLock = usePlanLock('quote_xray')   // (pending modules S19) Quote X-Ray is Pro
   const snackbar = useSnackbar()
   const [introHidden, setIntroHidden] = useFlagPref('om.xray.introHidden', false)
@@ -418,7 +419,7 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
                     const number = r.leadName ? r.yourLabel.split(' · ')[0]! : null
                     const quote = number && r.leadId ? data.quotes.find((qq) => qq.leadId === r.leadId && qq.number === number) ?? null : null
                     return (
-                      <RecentRow key={r.id} recent={r} href={withFrom(`/quote-x-ray/${r.id}`, here)}
+                      <RecentRow key={r.id} now={now} recent={r} href={withFrom(`/quote-x-ray/${r.id}`, here)}
                                  onOpenQuote={quote ? () => router.push(withFrom(`/quotes/${quote.id}`, here)) : null}
                                  onDelete={() => { if (xrayLock.locked) { xrayLock.open(); return } setDel({ payload: r, open: true }) }} />
                     )
@@ -464,23 +465,23 @@ function IntroPoints() {
 /** A Recent comparison: the row opens it; (the restore 2026-10-31, R-350 · R-351) its trash at rest and the meta line's day · sent · quote and
     job, as before the calm UI build; (the calm UI build 2026-10-27, 6-15) its ⋮ holds Open the quote · Delete (the record's ⋮ rows). (REG-641,
     Q-20) Delete is its maker's, an Owner's or an Admin's — out of reach for anyone else, and the tooltip (and the ⋮'s row) says who. */
-function RecentRow({ recent: r, href, onOpenQuote, onDelete }: { recent: XrayData['recents'][number]; href: string; onOpenQuote: (() => void) | null; onDelete: () => void }) {
+function RecentRow({ recent: r, now, href, onOpenQuote, onDelete }: { now: number; recent: XrayData['recents'][number]; href: string; onOpenQuote: (() => void) | null; onDelete: () => void }) {
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
   const label = `${r.leadName ?? r.yourLabel} · vs ${r.otherStudio}`
-  const meta = `${displayDate(new Date(r.createdAt))}${r.sentAt ? ` · Sent ${displayDate(new Date(r.sentAt))}` : ''}${r.leadName ? ` · ${r.yourLabel}` : ''}`
+  const meta = `${displayDateNear(new Date(r.createdAt), now)}${r.sentAt ? ` · Sent ${displayDateNear(new Date(r.sentAt), now)}` : ''}${r.leadName ? ` · ${r.yourLabel}` : ''}`
   return (
     <li className={styles.recent} data-testid="xray-recent">
       <Link href={href} className={styles.recentLink}>
         <span className={styles.recentText}><span className={styles.recentTitle}>{label}</span><span className={styles.recentMeta}>{meta}</span></span>
       </Link>
-      <Tooltip label={r.canDelete ? 'Delete' : COMPARISON_DELETE_RULE}><IconButton icon="delete" label={`Delete ${label}`} size={36} variant="bare" iconSize={20} iconWeight={300} disabled={!r.canDelete} onClick={onDelete} data-testid="xray-recent-delete" /></Tooltip>
+      {/* (Round 19, DOC-21 — REG-8098) a row rests on one ⋮, not a trash beside it: Delete is the ⋮'s own row (the rule in it for a member who can't), and keeps its handle */}
       <span ref={anchor} className={styles.recentMenu}>
         <Tooltip label="More options" disabled={open}><IconButton icon="more_vert" label={`More options for ${label}`} size={36} variant="bare" iconSize={20} iconWeight={300} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} /></Tooltip>
       </span>
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={label}>
         {onOpenQuote ? <DropdownItem onSelect={() => { setOpen(false); onOpenQuote() }}>Open the quote</DropdownItem> : null}
-        <DropdownItem tone="danger" disabled={!r.canDelete} help={r.canDelete ? undefined : COMPARISON_DELETE_RULE} onSelect={() => { setOpen(false); onDelete() }}>Delete</DropdownItem>   {/* (REG-728) the rule in the row */}
+        <DropdownItem testId="xray-recent-delete" tone="danger" disabled={!r.canDelete} help={r.canDelete ? undefined : COMPARISON_DELETE_RULE} onSelect={() => { setOpen(false); onDelete() }}>Delete</DropdownItem>   {/* (REG-728) the rule in the row */}
       </PortalMenu>
     </li>
   )

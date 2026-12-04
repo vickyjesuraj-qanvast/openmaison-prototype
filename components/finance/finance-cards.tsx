@@ -1,6 +1,7 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
+import type { ListDivider } from '@/lib/listing-divider'
 import { Button } from '@/components/ds'
 import { FoldText } from '@/components/om/phone-fold'
 import type { Next } from './cost-tables'
@@ -42,7 +43,7 @@ export type FinanceCard = {
   faint?: boolean
 }
 
-export function FinanceCards<T>({ title, help, actions, rows, rowKey, card, empty, noResults, testId, rowAttrs }: {
+export function FinanceCards<T>({ title, help, actions, rows, rowKey, card, empty, noResults, testId, rowAttrs, divider = null }: {
   title: string
   help?: ReactNode
   actions?: ReactNode
@@ -53,6 +54,8 @@ export function FinanceCards<T>({ title, help, actions, rows, rowKey, card, empt
   noResults?: ReactNode
   testId: string
   rowAttrs?: (r: T) => Record<string, string | undefined>
+  /** (round 19, ST-05 — REG-8330) the quiet divider before the closed records, as the table draws it */
+  divider?: ListDivider | null
 }) {
   return (
     <section className={plan.section} aria-label={title} data-testid={testId}>
@@ -65,10 +68,12 @@ export function FinanceCards<T>({ title, help, actions, rows, rowKey, card, empt
       </div>
       {rows.length === 0 ? noResults ?? <p className={plan.empty}>{empty}</p> : (
         <ul className={c.list} aria-label={title}>
-          {rows.map((r) => {
+          {rows.map((r, i) => {
             const s = card(r)
             return (
-              <li key={rowKey(r)} className={c.card} data-card="" data-faint={s.faint ? '' : undefined} {...(rowAttrs?.(r) ?? {})}>
+              <Fragment key={rowKey(r)}>
+              {divider && divider.at === i ? <li className={c.divider} role="presentation" data-testid="list-divider"><span className={c.dividerLabel} data-testid="list-divider-label">{divider.label}</span></li> : null}
+              <li className={c.card} data-card="" data-faint={s.faint ? '' : undefined} {...(rowAttrs?.(r) ?? {})}>
                 <div className={c.head}>
                   <span className={c.names}>
                     {s.open ? <button type="button" className={c.name} onClick={s.open} data-testid={s.openTestId}>{s.title}</button> : <span className={c.nameText}>{s.title}</span>}
@@ -89,6 +94,7 @@ export function FinanceCards<T>({ title, help, actions, rows, rowKey, card, empt
                   </div>
                 ) : null}
               </li>
+              </Fragment>
             )
           })}
         </ul>
@@ -100,7 +106,8 @@ export function FinanceCards<T>({ title, help, actions, rows, rowKey, card, empt
 /** The facts after a card's name, joined as the house writes them — "Shalini Menon · due 13 Oct · 14 days overdue" — the empty ones left out. */
 export function cardLine(...parts: (ReactNode | null | undefined | false)[]): ReactNode {
   const xs = parts.filter((p): p is ReactNode => p !== null && p !== undefined && p !== false && p !== '')
-  return xs.length ? xs.map((p, i) => <span key={i}>{i ? ' · ' : ''}{p}</span>) : null
+  /* (round 19, ST-30 — REG-8336) each fact stays whole — it wraps to the next line before it breaks, the separator ends the line it follows: never "Germaine · 24 / Nov" */
+  return xs.length ? xs.map((p, i) => <span key={i} className={c.fact}>{p}{i < xs.length - 1 ? ' · ' : ''}</span>) : null
 }
 
 /**

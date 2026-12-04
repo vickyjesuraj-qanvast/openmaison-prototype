@@ -1,22 +1,7 @@
 /* Task templates — Choose Template (902:29198, 600×600) and Save as Template (902:29220 new · 902:29256 existing, 400×495).
    The overlay is the listing filters modal's (components/leads/filters-modal.module.css) on the house layer (z 110). */
-.overlay {
-  overscroll-behavior: contain;
-  position: fixed; inset: 0; z-index: 110;
-  background: var(--om-color-overlay-60p);
-  display: flex; align-items: safe center; justify-content: center;
-  padding: 48px 0; overflow-y: auto;
-}
-/* (REG-725) The look (surface, r12, level 5, the column) is the shared panel's (surfaceClasses.panel); the head 64 and the foot 68
-   are the house's (SurfaceHead / SurfaceFoot, components/om/dialog.tsx). What stays here is each dialog's size and the phone rules. */
-.panel { max-height: calc(100vh - 96px); }
-/* Choose Template: fixed 600×600 */
-.panel[data-kind='choose'] { width: var(--om-modal-m); height: 600px; }
-/* Save as Template: 400 wide, height to content (495 in the mock) */
-.panel[data-kind='save'] { width: var(--om-modal-s); }
-
-/* Body V g24 p24 (scrolls inside the fixed Choose shell) */
-.body { flex: 1; min-height: 0; padding: var(--om-spacing-6); display: flex; flex-direction: column; gap: var(--om-spacing-6); overflow-y: auto; overscroll-behavior: contain; }
+/* (round 19, F-6) The overlay, the panel (Choose 600 × 600, Save 400 wide, a bottom sheet on a phone), the body (V g24 p24, scrolling inside the fixed Choose shell) and
+   the foot's look are the house Dialog's (components/om/dialog.tsx, size modal); what stays here is each dialog's own content and the phone foot that wraps. */
 .groupTitle { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
 /* Template row 552×66: H p12/16 g8, stroke surface-variant, r4 */
 .tplRow {
@@ -91,21 +76,11 @@
 /* (To-dos round 2, 2026-11-20 — D12) "Make it my usual to-dos" — the DS checkbox on its own line under the switches, after a rule */
 .usualTick { display: flex; align-items: center; min-height: 24px; }
 
-/* Responsive (REG-269, added under REG-273): both panels kept their mocked widths at every size, so Choose
-   Template (600) and Save as Template (400) opened wider than a 390 screen. The modal rule for s / m
-   (design-source/context/responsive.md): clamp to the viewport rather than go full-screen — Save is
-   height-to-content and the overlay centres both, so a sheet would only stretch it. */
-@media (max-width: 1024px) {
-  .panel { max-width: calc(100vw - 48px); }
-}
+/* (REG-347) Three buttons on one nowrap row need ~404px inside a 343px sheet, so "Manage Templates" was pushed off the left edge. ≤767 the foot
+   wraps and the left-hand link (the foot's FootStart) takes its own line (Dialog `footClassName`). */
 @media (max-width: 767px) {
-  /* (REG-347) Three buttons on one nowrap row need ~404px inside a 343px sheet, so "Manage Templates" was pushed
-     off the left edge. The row wraps and the left-hand link (the foot's FootStart) takes its own line. */
-  .panel .foot { flex-wrap: wrap; row-gap: var(--om-spacing-3); }
-  .panel .foot > :not(button) { flex: 1 0 100%; margin-right: 0; }
-  .panel { max-width: calc(100vw - 32px); }
-  .panel[data-kind='choose'] { width: min(var(--om-modal-m), calc(100vw - 32px)); height: min(600px, calc(100dvh - 96px)); }
-  .panel[data-kind='save'] { width: min(var(--om-modal-s), calc(100vw - 32px)); }
+  .foot { flex-wrap: wrap; row-gap: var(--om-spacing-3); }
+  .foot > :not(button) { flex: 1 0 100%; margin-right: 0; }
 }
 
 /* Touch ergonomics (REG-273): the banner's bare 20 dismiss keeps its mocked size and takes a 44 box, handing
@@ -115,36 +90,12 @@
   .bannerClose { width: 44px; height: 44px; align-items: center; justify-content: center; margin: -12px; }
 }
 
-/* (REG-377) Save as Template and Choose Template were centred desktop cards floating mid-screen, and Choose kept
-   a fixed 600px height that left 134px of white between its last row and a wrapped footer. Both are bottom sheets
-   at ≤767 — the same conversion the shared Dialog performs, the house grabber (surfaceClasses.grabber) on top —
-   and Choose gives up its height so the sheet ends under its last template. The ≥1025 400 / 600×600 cards are
-   untouched. */
+/* (REG-377) Both are bottom sheets at ≤767 — the Dialog's own conversion (round 19, F-6); Choose gives up its height so the sheet ends under its last template. */
 @media (max-width: 767px) {
-  .overlay { padding: 0; align-items: flex-end; justify-content: stretch; }
-  /* (REG-392) `[data-kind='save']` has to be named too: its own `width: min(400px, 100vw - 32px)` above is
-     specificity 0,2,0 and beat the bare `.panel` here, so Save as Template opened as a 358px card inside an
-     overlay that had already switched to `justify-content: stretch` — a sheet-height panel flush to the left
-     edge with 32px of scrim beside it. (REG-725) The 0,2,0 pair also beats the shared panel's r12. */
-  .panel, .panel[data-kind='choose'], .panel[data-kind='save'] {
-    width: 100vw; max-width: 100vw; height: auto;
-    max-height: min(88dvh, calc(100dvh - 56px));
-    border-radius: var(--om-radius-3) var(--om-radius-3) 0 0;
-  }
-  .panel .head, .body, .panel .foot { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); }
-  .panel .head { padding-top: var(--om-spacing-3); }
   .radioRow { min-height: 44px; }   /* 24px rows were well under a fingertip */
 }
 
 /* (Leads on the move, L4 — P-13 · C-17) "1 template" / a template's count at 14 on a finger (it read 12); the desk keeps the mock's. */
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   .tplCount { font: var(--om-type-body-m); }
-}
-
-/* (responsive audit 2026-10-23, W6 — a bug fix, W1's hand-off) A phone held sideways (844 × 390, PHONE_SIDEWAYS): the 48 above and below
-   left a 294 panel — a head, a foot and two lines of body. There it spends 8 above and below, as the house Dialog does (W1-10), off a notched
-   phone's home indicator (env() is 0 everywhere else); its sides keep their margins. */
-@media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
-  .overlay { padding: var(--om-spacing-2) env(safe-area-inset-right, 0px) calc(var(--om-spacing-2) + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px); }
-  .panel { max-height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); }
 }

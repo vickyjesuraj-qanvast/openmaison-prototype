@@ -1,7 +1,7 @@
 /* Tools › AI Visualizer (REG-673): the house gallery with covers; the intro card is Quote X-Ray's; the sample picker's tiles are the
    quick-links tiles' grammar at photo size. Every value is a token. */
 /* (the restore 2026-10-31, R-336) the intro card, back above the gallery until it is dismissed (its steps three across at a desk) */
-.intro { display: flex; align-items: flex-start; gap: var(--om-spacing-4); padding: var(--om-spacing-5) var(--om-spacing-6); margin-bottom: var(--om-spacing-6); border-radius: var(--om-radius-2); background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); }
+.intro { display: flex; align-items: flex-start; gap: var(--om-spacing-4); padding: var(--om-spacing-5) var(--om-spacing-6); margin-bottom: var(--om-spacing-6); border-radius: var(--om-radius-2); background: var(--om-color-surface-default); border: var(--om-border-1) solid var(--om-color-surface-variant); color: var(--om-color-on-surface-default); }   /* (round 19, PRJ-29) the house intro: the surface tone, not a purple-filled banner */
 .introText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--om-spacing-3); }
 .introTitle { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
 /* (the calm UI build 2026-10-27, 6-10) Once the card is dismissed, what the tool does in one line under the page's title — the secondary
@@ -21,7 +21,7 @@
    surface's white, as a glyph well does on a picked row (the Company panel, the global search) */
 .intro .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--om-spacing-4); }
 .intro .steps li { gap: var(--om-spacing-2); }
-.intro .stepN { background: var(--om-color-surface-default); }
+.intro .stepN { background: var(--om-color-primary-variant); color: var(--om-color-primary-default); }
 @media (max-width: 1024px) { .intro .steps { grid-template-columns: 1fr; gap: var(--om-spacing-2); } }
 .menuRow { display: inline-flex; align-items: center; gap: var(--om-spacing-3); }
 .menuRow > :first-child { color: var(--om-color-on-surface-secondary); }
@@ -36,7 +36,7 @@
 .samples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--om-spacing-4); }
 .sample { display: flex; flex-direction: column; gap: var(--om-spacing-1); padding: 0 0 var(--om-spacing-3); text-align: left; border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); background: var(--om-color-surface-default); cursor: pointer; overflow: hidden; transition: border-color var(--motion-hover), box-shadow var(--motion-hover); }
 .sample img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; margin-bottom: var(--om-spacing-2); }
-.sample:hover { border-color: var(--om-color-primary-default); box-shadow: var(--om-elevation-level-2); }
+@media (hover: hover) { .sample:hover { border-color: var(--om-color-primary-default); box-shadow: var(--om-elevation-level-2); } }
 .sample:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .sampleName { padding: 0 var(--om-spacing-3); font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); }
 .sampleHelp { padding: 0 var(--om-spacing-3); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
@@ -58,7 +58,7 @@
 .gHead { display: flex; align-items: center; min-height: 68px; padding: 0 var(--om-spacing-6); box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
 .gText { color: transparent; background: var(--om-color-surface-variant); border-radius: var(--om-radius-1); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .intro[data-ghost] .stepN { background: var(--om-color-surface-variant); color: transparent; }
-.gDismiss { width: 24px; height: 24px; flex-shrink: 0; }
+.gDismiss { width: 36px; height: 36px; flex-shrink: 0; }
 @media (max-width: 767px) { .gHead { min-height: 60px; padding: 0 var(--om-spacing-4); } }
 
 /* (REG-4870, c02-rs6 (b)) the card's foot: one line at a desk, as the gallery draws it; on a phone it wraps whole — "Living room, Master bedroom,

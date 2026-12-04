@@ -13,6 +13,7 @@ import { liveDocChanged, registerLiveDoc } from '../document/live-doc'
 import { TOUCH, tokenSource } from '../document/model'
 import doc from '../document/document.module.css'
 import styles from './contract-editor.module.css'
+import { scrollBehavior } from '@/lib/motion'
 
 /**
  * The contract document (REG-534): a contenteditable paper that persists as HTML — the quote editor's in-house rich text
@@ -165,7 +166,7 @@ export const DocEditor = forwardRef<DocEditorHandle, {
   }
   /** (P-04) The new block's moment — scrolled to mid-screen, the fresh pulse — the Items grid's `attention()` for a paper. */
   const attention = (node: HTMLElement) => {
-    node.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    node.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
     node.setAttribute('data-fresh', '')
     window.setTimeout(() => node.removeAttribute('data-fresh'), FRESH_MS)
   }
@@ -201,7 +202,7 @@ export const DocEditor = forwardRef<DocEditorHandle, {
       if (!touchRef.current) return
       const n = window.getSelection()?.anchorNode
       const at = n instanceof Element ? n : n?.parentElement
-      if (at && body.current?.contains(at)) { const r = at.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight) at.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
+      if (at && body.current?.contains(at)) { const r = at.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight) at.scrollIntoView({ block: 'center', behavior: scrollBehavior() }) }
     },
     insertSignFieldAt: (place, key) => {
       const el = body.current; if (!el || readOnly) return null
@@ -254,7 +255,7 @@ export const DocEditor = forwardRef<DocEditorHandle, {
     scrollToHeading: (index) => {
       const el = body.current; if (!el) return
       const h = el.querySelectorAll('h1, h2, h3')[index] as HTMLElement | undefined
-      h?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      h?.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
     },
   }), [emit, readState, readOnly])   // eslint-disable-line react-hooks/exhaustive-deps -- `run`, `refocus`, `focusEnd` and `attention` close over refs only
   useImperativeHandle(ref, () => api, [api])

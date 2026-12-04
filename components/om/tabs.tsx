@@ -108,14 +108,24 @@ export function Tabs({
   )
 }
 
-/** (the project page 2026-11-24, P9) A finger's tap on a tab's count says what it counts in the house bubble, instead of opening the tab (a tap
-    beside it still does); a mouse's press opens the tab as ever — its tooltip already said it. */
+/** (the project page 2026-11-24, P9; round 19, F-3 — CODE-15, Vicky: "go ahead with all your recommendations") A tap anywhere on a tab opens it — the
+    count included. What the count counts is said by a finger's LONG press on it (500 ms, the house hold) in the house bubble — the press that
+    says it does not also open the tab; a mouse's hover says it as ever (the tab's own tooltip). */
 function CountTap({ label, children }: { label: string; children: ReactNode }) {
-  const touched = useRef(false)
+  const timer = useRef(0)
+  const said = useRef(false)
+  const clear = () => window.clearTimeout(timer.current)
   return (
     <span className={styles.countTap} data-testid="tab-count"
-          onPointerDown={(e: PointerEvent<HTMLSpanElement>) => { touched.current = e.pointerType === 'touch' }}
-          onClick={(e: MouseEvent<HTMLSpanElement>) => { if (!touched.current) return; e.preventDefault(); e.stopPropagation(); showTooltipFor(e.currentTarget, label, 'bottom') }}>
+          onPointerDown={(e: PointerEvent<HTMLSpanElement>) => {
+            said.current = false
+            if (e.pointerType !== 'touch') return
+            const el = e.currentTarget
+            timer.current = window.setTimeout(() => { said.current = true; showTooltipFor(el, label, 'bottom') }, 500)
+          }}
+          onPointerUp={clear} onPointerCancel={clear} onPointerLeave={clear}
+          onContextMenu={(e) => { if (said.current) e.preventDefault() }}
+          onClick={(e: MouseEvent<HTMLSpanElement>) => { if (!said.current) return; said.current = false; e.preventDefault(); e.stopPropagation() }}>
       {children}
     </span>
   )

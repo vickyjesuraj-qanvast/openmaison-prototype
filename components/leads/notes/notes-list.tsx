@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { DropdownItem } from '@/components/leads/dropdown'
 import { Icon } from '@/components/om/icon'
@@ -29,6 +30,8 @@ export type NotesListItem = {
   locked?: boolean
   /** (UX audit 2026-09-30, T3) A Met-stage meeting log — the same view-only row with the meeting's glyph. */
   meeting?: boolean
+  /** (round 19 · LD-33) The held meeting this log is: the Meetings row is the record, so the row is a linked line to it ("Meeting held — open"), not a second copy to read. */
+  meetingHref?: string
 }
 
 export type NotesListProps = {
@@ -143,6 +146,20 @@ export function NotesList({ items, searching, onClearAll, selectedId, onSelect, 
             const open = menu?.kind === 'item' && menu.id === it.id
             return (
               <div key={it.id} role="listitem" className={styles.item} data-testid="note-item" data-kb-row data-kb-id={it.id} data-selected={selected || undefined} data-draft={it.draft || undefined}>
+                {it.meetingHref ? (
+                  /* (round 19 · LD-33) a held meeting is one record: the Meetings row. This line only points at it. */
+                  <Link href={it.meetingHref} className={styles.itemMain} data-kb-open data-testid="note-meeting-link">
+                    <Icon name="group" size={20} className={styles.itemIcon} />
+                    <span className={styles.cellData}>
+                      <span className={styles.titleBlock}>
+                        <span className={styles.titleRow}><span className={styles.title}>Meeting held</span></span>
+                        <span className={styles.secondary}>Open the meeting</span>
+                      </span>
+                      <span className={styles.date}>{noteWhen(it.at, now)}</span>
+                    </span>
+                    <Icon name="chevron_right" size={20} className={styles.itemIcon} />
+                  </Link>
+                ) : (
                 <button type="button" className={styles.itemMain} aria-pressed={selected} onClick={() => onSelect(it.id)} data-kb-open>
                   <Icon name={it.meeting ? 'group' : it.kind === 'contact' ? 'call_log' : 'sticky_note_2'} size={20} className={styles.itemIcon} />
                   <span className={styles.cellData}>
@@ -155,15 +172,16 @@ export function NotesList({ items, searching, onClearAll, selectedId, onSelect, 
                     <span className={styles.date}>{noteWhen(it.at, now)}</span>
                   </span>
                 </button>
+                )}
                 {/* Kebab sits in the title row (H g4: title · more_vert) — placed beside the select button, never inside it.
                     (REG-729) The house kebab in a head: IconButton 24 bare, a 24 glyph (it was a 20 box). */}
-                <span className={styles.kebabWrap}>
+                {it.meetingHref ? null : <span className={styles.kebabWrap}>
                   <Tooltip label={it.kind === 'contact' ? 'Contact log actions' : 'Note actions'} disabled={open}>
                     <IconButton icon="more_vert" label={`Actions for ${it.title}`} size={24} variant="bare" iconSize={24} iconWeight={300}
                                 aria-haspopup="menu" aria-expanded={open}
                                 onClick={(e) => { kebab.current = e.currentTarget; setMenu((m) => (m?.kind === 'item' && m.id === it.id ? null : { kind: 'item', id: it.id })) }} />
                   </Tooltip>
-                </span>
+                </span>}
               </div>
             )
           })}

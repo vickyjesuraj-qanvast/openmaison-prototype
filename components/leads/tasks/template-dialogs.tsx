@@ -1,17 +1,12 @@
 'use client'
 
 import { useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
 import { Button, Checkbox, Radio, RadioGroup, SearchBar, Switch } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
-import { useOverflow } from '@/components/om/use-overflow'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
-import { FootStart, SurfaceFoot, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
-import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
+import { Dialog, FootStart } from '@/components/om/dialog'
 import { useSheetLayout } from '@/components/om/sheet'
-import { modalPanel, overlayFade } from '@/lib/motion'
 import type { TemplateRow } from '@/lib/leads/tasks'
 import styles from './template-dialogs.module.css'
 import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
@@ -31,40 +26,18 @@ export const titlesOf = (titles: readonly string[], max = 3): string => {
   return shown.length > max ? `${shown.slice(0, max).join(' · ')} +${shown.length - max}` : shown.join(' · ')
 }
 
-/** Modal shell shared by both dialogs. (REG-725) the house head and foot, on a panel of its own: the house Dialog's foot takes no
- *  class, and a phone needs one — Choose Template's three buttons wrap there, Manage Templates on its own line (REG-347). */
+/** Modal shell shared by both dialogs. (round 19, F-6) The house Dialog: Choose Template 600 × 600 on a desk, Save as Template 400 wide to its content; both
+ *  bottom sheets on a phone (REG-377). `footClassName` is the phone foot that wraps — Choose Template's three buttons wrap there, Manage Templates on its
+ *  own line (REG-347). Esc, focus, Tab, the page lock and the foot's shadow are the Dialog's (REG-287 · REG-322). */
 function TemplateShell({
   open, kind, title, onClose, children, footer,
 }: { open: boolean; kind: 'choose' | 'save'; title: string; onClose: () => void; children: ReactNode; footer: ReactNode }) {
-  useScrollLock(open)   // the page never scrolls behind this surface
-  /* (REG-287) `aria-modal` promised assistive tech the page behind is inert, but the shell only locked scrolling:
-     Tab from Select / Save walked straight back out. The app's surface policy does all three — and both dialogs get
-     it here, since both render through this shell (components/om/surface.ts, as in components/om/dialog.tsx):
-     Esc closes the TOPMOST surface only (the "Choose template" select menu wins first), focus moves onto the panel
-     on open — Save as Template's name field autofocuses, and the hook leaves focus alone when it is already inside —
-     Tab cycles inside it, and focus returns to the opener on close. */
-  const panel = useRef<HTMLDivElement>(null)
-  useEscapeLayer(open, panel, onClose)
-  useDialogFocus(open, panel)
-  const [scrollRef, bodyScrolls] = useOverflow()   // the footer's shadow follows the body's scroll (REG-322)
-  const sheet = useSheetLayout()   // (REG-377) ≤767 both are bottom sheets, and wear the house grabber
+  const upright = useSheetLayout({ sideways: false })   // a phone's sheet gives up Choose's 600: it ends under its last template (REG-377)
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.div className={styles.overlay} variants={overlayFade} initial="initial" animate="animate" exit="exit"
-                    onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-          {/* (REG-287) tabIndex={-1} so the panel can hold focus; the shared panel's `outline: none` (surfaceClasses.panel)
-              leaves the ring to the panel's own controls. */}
-          <motion.div ref={panel} className={`${surfaceClasses.panel} ${styles.panel}`} data-kind={kind} variants={modalPanel}
-                      role="dialog" aria-modal aria-label={title} tabIndex={-1}>
-            {sheet ? <span className={surfaceClasses.grabber} aria-hidden /> : null}
-            <SurfaceHead title={title} onClose={onClose} className={styles.head} />
-            <div ref={scrollRef} className={styles.body}>{children}</div>
-            <SurfaceFoot shadow={bodyScrolls} className={styles.foot}>{footer}</SurfaceFoot>
-          </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+    <Dialog open={open} onClose={onClose} title={title} size="modal" width={kind === 'choose' ? 600 : 400} height={kind === 'choose' && !upright ? 600 : undefined}
+            panelData={{ 'data-kind': kind }} footClassName={styles.foot} footer={footer}>
+      {children}
+    </Dialog>
   )
 }
 

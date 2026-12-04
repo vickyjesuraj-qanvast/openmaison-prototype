@@ -137,8 +137,8 @@ const SIZES = [['1440', DESK], ['1280', DESK1280], ['1024 touch', T1024], ['768 
       for (const [tag, o] of SIZES) {
         const p = await open(o)
         for (const [name, url, table, word] of [
-          ['Tools › Quotes', '/quotes', '[data-cols="lead-quotes"]', 'Waiting for approval'],
-          ['the lead’s Quotes tab', `/leads/${OLIVIA}/quotes`, '[data-cols="lead-quotes"]', 'Waiting for approval'],
+          ['Tools › Quotes', '/quotes', '[data-cols="lead-quotes"]', 'Waiting for'],   // (r19 2026-12-03, a deliberate change) ASK-C: the mark reads "Waiting for you" / "Waiting for {first}" / "Waiting for approval" — the longest of them is the same stored word
+          ['the lead’s Quotes tab', `/leads/${OLIVIA}/quotes`, '[data-cols="lead-quotes"]', 'Waiting for'],   // (r19 2026-12-03, a deliberate change) ASK-C
           ['Tools › Contracts', '/contracts', '[data-cols="lead-contracts"]', 'Waiting for signature'],
           ['the lead’s Contracts tab', `/leads/${OLIVIA}/contracts`, '[data-cols="lead-contracts"]', 'Waiting for signature'],
         ]) {
@@ -179,9 +179,13 @@ const SIZES = [['1440', DESK], ['1280', DESK1280], ['1024 touch', T1024], ['768 
         const cell = cells.find((c) => [...c.querySelectorAll('[class*="_tag_"]')].some((t) => t.textContent.toLowerCase().includes(word.toLowerCase())))
         if (!cell) return { missing: 'word', saw: cells.slice(0, 6).map((c) => c.textContent).join(' | ') }
         const tag = [...cell.querySelectorAll('[class*="_tag_"]')].find((e) => e.textContent.toLowerCase().includes(word.toLowerCase()))
-        const r = document.createRange(); r.selectNodeContents(tag)
+        /* (r19 2026-12-03, a deliberate change — REG-8000 · 8335) an approval is the house ApprovalMark: a glyph, then its words — the words are measured
+           alone, and they sit inside the pill's own box */
+        const mark = tag.matches('[data-approval]')
+        const label = mark ? ([...tag.querySelectorAll('*')].find((e) => e.children.length === 0 && /\S/.test(e.textContent) && !e.closest('[aria-hidden]')) ?? tag) : tag
+        const r = document.createRange(); r.selectNodeContents(mark && label === tag ? [...tag.childNodes].filter((n) => n.nodeType === 3).pop() ?? tag : label)
         const cb = cell.getBoundingClientRect(), tb = tag.getBoundingClientRect(), tx = r.getBoundingClientRect()
-        return { cell: Math.round(cb.width), pill: Math.round(tb.width), text: Math.round(tx.width), insideCell: tb.right <= cb.right + 0.5, textInPill: tx.width <= tb.width - 12 }
+        return { cell: Math.round(cb.width), pill: Math.round(tb.width), text: Math.round(tx.width), insideCell: tb.right <= cb.right + 0.5, textInPill: mark ? tx.left >= tb.left && tx.right <= tb.right - 4 : tx.width <= tb.width - 12 }
       }, { root, word })
       /* the longest of each: an invoice waiting, a bill waiting, a PO waiting, a VO approved */
       const INV = json(`select id, project_id from project_invoices where lower(status) = 'draft' limit 1`)[0]
@@ -213,7 +217,7 @@ const SIZES = [['1440', DESK], ['1280', DESK1280], ['1024 touch', T1024], ['768 
         ok(b2.insideCell && b2.textInPill, `${tag}: Finance › Variation orders — "Waiting for approval"`, JSON.stringify(b2))
         if (BILL) {
           await go(p, '/company/finance/money-out?kind=bills')
-          const c = await pillFits(p, 'body', 'Waiting for approval')
+          const c = await pillFits(p, 'body', 'Waiting for')   // (r19 2026-12-03, a deliberate change — REG-8000: the Owner reads "Waiting for you" where he approves)
           ok(c.insideCell && c.textInPill, `${tag}: Finance › Costs › Supplier bills`, JSON.stringify(c))
           if (tag === '768 touch' || tag === '1280') await shot(p, `f1-bills-${tag.split(' ')[0]}`)
         }

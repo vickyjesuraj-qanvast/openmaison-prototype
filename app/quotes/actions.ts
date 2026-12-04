@@ -497,7 +497,10 @@ export async function confirmQuoteOnline(token: string, name: string, picks: str
   if (q.kind !== 'variation') await notify('quote_confirmed', [...await leadMemberIds(q.leadId), ...await studioRunnerIds(), ...(q.createdBy ? [q.createdBy] : [])], { title: `${who} confirmed quote ${q.number}`, body: moveTo ? `${body.replace(/Next: add the T&Cs and send for signature$/, '')}Next: move the lead to Quote Sent, then send for signature` : body, href: moveTo ?? `/quotes/${quoteId}`, leadId: q.leadId, quoteId, actorId: null })   /* (REG-604) */
   touch(q.leadId, quoteId); revalidateConfirm(q)
   /* (Projects round 5, F-07 · F-08) a variation order the client approved on its link moves the contract value and re-sizes the unsent invoices */
-  if (q.kind === 'variation') { await db.update(quotes).set({ confirmedVia: 'link' }).where(eq(quotes.id, quoteId)); await onVariationApproved(quoteId, { by: who, via: 'link', actorId: null, at: now }); revalidatePath('/projects', 'layout') }
+  if (q.kind === 'variation') { await db.update(quotes).set({ confirmedVia: 'link' }).where(eq(quotes.id, quoteId)); await onVariationApproved(quoteId, { by: who, via: 'link', actorId: null, at: now }); revalidatePath('/projects', 'layout')
+    /* (Round 19, ASK-E) an order on the signed quote before any project: no project event carries the approval — the lead's team hears it here */
+    if (!q.projectId) await notify('variation_approved', await leadMemberIds(q.leadId), { title: `${who} approved variation order ${q.number}`, body: `A change to the signed quote — ${q.title}`, href: `/quotes/${q.id}`, leadId: q.leadId, quoteId, actorId: null })
+  }
   return { confirmedAt: now.getTime(), by: who }
 }
 

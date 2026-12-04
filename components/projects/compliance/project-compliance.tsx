@@ -1,5 +1,6 @@
 'use client'
 
+import { scrollBehavior } from '@/lib/motion'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
@@ -57,7 +58,7 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
 
   useEffect(() => {
     if (!landedItem) return
-    const t = setTimeout(() => document.querySelector(`[data-item="${CSS.escape(landedItem.id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 400)
+    const t = setTimeout(() => document.querySelector(`[data-item="${CSS.escape(landedItem.id)}"]`)?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }), 400)
     const u = setTimeout(() => setFresh(null), 1800)
     return () => { clearTimeout(t); clearTimeout(u) }
   }, [landedItem])

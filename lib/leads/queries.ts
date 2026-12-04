@@ -1,5 +1,6 @@
 import 'server-only'   // (REG-286) libSQL must never reach the browser bundle: every client import of this module is `import type`
-import { parseInputDate, parseInputDateTime, titleCaseName } from '@/lib/format'
+import { parseInputDate, parseInputDateTime } from '@/lib/format'
+import { leadNameOf } from '@/lib/leads/lead-name'
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
@@ -206,7 +207,7 @@ function buildLeadRows(rows: Lead[], { tasks, taskLinks = [], links, team, logs,
     const stageData = mergeStageData(logsByLead.get(l.id) ?? [])
     return {
       ...l,
-      name: titleCaseName(l.name),   // (REG-329) every surface reads the name as "Farah Ahmad", whatever case it was saved in
+      name: leadNameOf(l.name),   // (REG-329) an all-lower or all-caps name reads as "Farah Ahmad" — (round 19 · LD-23) a name typed in mixed case is kept as typed
       tasks: tasks.filter((t) => t.leadId === l.id && !t.done).map((t) => ({ ...t, faces: facesOf.get(t.id) ?? [] })),
       assignees: links
         .filter((a) => a.leadId === l.id)

@@ -5,7 +5,7 @@
 
    (REG-293) The card FILLS what the toolbar leaves instead of standing at the mock's 844: the tab now has the
    siblings' 36px title row + 24 gap above it, and 844 = 36 + 24 + 784 — the same arithmetic the centre's
-   fab-clearance rule already spells out (overview.module.css). Filling reproduces that 784 without hard-coding it,
+   page-end arithmetic overview.module.css used to spell out. Filling reproduces that 784 without hard-coding it,
    so the section stays 892 like every other tab and nothing scrolls. */
 .tab {
   display: flex;

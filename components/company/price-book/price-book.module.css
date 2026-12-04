@@ -41,12 +41,15 @@
 }
 
 /* (REG-652, price book parity Q-04) The proposal bar at the top of a proposed item's dialog — the quote editor's approval bar (template-bar.module.css .banner) without its page margins. */
-.banner { display: flex; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-3) var(--om-spacing-4); background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); border-radius: var(--om-radius-2); font: var(--om-type-body-m); }
+.bannerBase { display: flex; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-3) var(--om-spacing-4); border-radius: var(--om-radius-2); font: var(--om-type-body-m); }
+.banner { composes: bannerBase; background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); }
+/* (Round 19, ASK-C — REG-8079) a proposal's bar in the waiting tone (`approvalTone.bar` on the same element), none of the purple */
+.bannerAwait { composes: bannerBase; color: var(--om-color-on-surface-default); }
 .bannerIcon { display: inline-flex; flex-shrink: 0; }
 .bannerText { flex: 1; min-width: 0; }
 .bannerActions { display: flex; align-items: center; gap: var(--om-spacing-2); flex-shrink: 0; }
 .bannerWait { font: var(--om-type-body-s); opacity: .8; flex-shrink: 0; }
-@media (max-width: 767px) { .banner { flex-wrap: wrap; } .bannerActions { width: 100%; justify-content: flex-end; } }
+@media (max-width: 767px) { .bannerBase { flex-wrap: wrap; } .bannerActions { width: 100%; justify-content: flex-end; } }
 @media (hover: none) { .bannerActions button { min-height: 44px; } }
 
 /* (REG-652, price book parity Q-05) The item's History: newest first, what changed as "Cost S$12.00 → S$13.50", who and when. */

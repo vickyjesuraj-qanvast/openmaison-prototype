@@ -1,8 +1,10 @@
 'use client'
 
 import { DOCUMENT_NUMBERS_HELP } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
-import { Fragment, useEffect, useState } from 'react'
-import { Button, Switch } from '@/components/ds'
+import { Fragment, useEffect, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
+import { SavePair } from '@/components/om/save-bar'
+import { Switch } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { wordsFor } from '@/lib/menu/model'
 import { TextField } from '@/components/om/text-field'
@@ -56,6 +58,7 @@ export function DocumentNumbersSetting({ data, canManage }: { data: DocumentNumb
   const set = (k: DocKind, patch: Partial<ProjectNumbering>) => setDraft((n) => ({ ...n, [k]: { ...n[k], ...patch } }))
   const setT = (patch: Partial<ProjectNumbering>) => setTicket((t) => (t ? { ...t, ...patch } : t))
   const discard = () => { setDraft(saved.numbering); setOwn(saved.own); setTicket(savedTicket) }
+  const slot = useSyncExternalStore(() => () => {}, () => (window.matchMedia('(max-width: 767px)').matches ? null : document.getElementById('settings-head-save')), () => null)
 
   const save = async (): Promise<boolean> => {
     if (!canManage) { snackbar({ message: DOCUMENT_NUMBERS_RULE }); return false }
@@ -78,6 +81,7 @@ export function DocumentNumbersSetting({ data, canManage }: { data: DocumentNumb
     } catch (e) { snackbar({ message: couldnt('save the document numbers', refusalOf(e)) }); return false } finally { setBusy(false) }
   }
 
+  const pair = <SavePair dirty={dirty} busy={busy} onSave={() => { void save() }} onDiscard={discard} saveTestId="document-numbers-save" />
   return (
     <>
       <LeaveGuard dirty={canManage && dirty} what="the document numbers" onSave={save} onDiscard={discard} />
@@ -130,10 +134,9 @@ export function DocumentNumbersSetting({ data, canManage }: { data: DocumentNumb
             </div>
           ) : null}
         </div>
-        {canManage ? <div className={s.settingActions}>
-          <Button variant="secondary" appearance="outlined" onPress={discard} isDisabled={!dirty || busy}>Discard</Button>
-          <Button onPress={() => { void save() }} isDisabled={!dirty || busy || !!clash} data-testid="document-numbers-save">{busy ? 'Saving…' : 'Save'}</Button>
-        </div> : null}
+        {/* (round 19, ST-18 — REG-8361) a form card saves from the page header's one pair (SavePair; the phone's save bar), never a second pair inside the card:
+            the Finance rules row hands this card the header's slot (settings-view.tsx `settings-head-save`); anywhere without one the pair stays in place */}
+        {canManage ? (slot ? createPortal(pair, slot) : pair) : null}
       </div>
     </>
   )

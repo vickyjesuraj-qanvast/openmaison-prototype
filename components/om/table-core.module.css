@@ -55,7 +55,7 @@
   color: inherit; font: inherit; min-width: 0;
   transition: color var(--motion-hover);
 }
-.hSort:hover { color: var(--om-color-on-surface-default); }
+@media (hover: hover) { .hSort:hover { color: var(--om-color-on-surface-default); } }
 .hSort[data-sorted='true'] { color: var(--om-color-primary-default); }
 
 /* ---- Rows: 64 by default (a mock that sets its own height says so on the table's .row) ---- */
@@ -63,11 +63,13 @@
   display: grid; grid-template-columns: subgrid; grid-auto-rows: 100%; grid-column: 1 / -1;   /* grid-auto-rows 100%: cells fit the row (REG-431) */
   height: 64px; position: relative;   /* (REG-734) no fade: the hover fill lands with the pointer — see .pin */
 }
-.row:hover { background: var(--om-color-primary-variant); }
+@media (hover: hover) { .row:hover { background: var(--om-color-primary-variant); } }
+/* (round 19, F-3 — CODE-27) under a finger a row takes the house pressed tint for the tap's length (no transition in) */
+@media (hover: none) { .row:active { background: var(--om-color-hover-08p); } }
 /* (REG-733) The actions trail (gridTemplateFor's `trail`) has no cell: the row's 1px top rule runs on across it, as the cells draw theirs. */
 .row::after { content: ''; grid-column: -2 / -1; grid-row: 1; border-top: var(--om-border-1) solid var(--om-color-surface-variant); pointer-events: none; }
 .row[data-selected] { background: var(--om-color-primary-variant); }
-.row[data-selected]:hover { background: var(--om-color-primary-variant-hover); }   /* (REG-449) a selected row still answers the pointer */
+@media (hover: hover) { .row[data-selected]:hover { background: var(--om-color-primary-variant-hover); } }   /* (REG-449) a selected row still answers the pointer */
 .cell {
   display: flex; align-items: center;
   min-width: 0;
@@ -87,12 +89,13 @@
    the fade (the listing's frozen edge) split the row in two while it ran; REG-509 · REG-514 chased that per table. With no fade the
    whole row is one colour in every frame, under the pointer, as the Items table always was. The design lint's `row-fade` keeps it. */
 .head .pin { z-index: 3; }
-.row:hover .pin { background: var(--om-color-primary-variant); }
+@media (hover: hover) { .row:hover .pin { background: var(--om-color-primary-variant); } }
 .row[data-selected] .pin { background: var(--om-color-primary-variant); }
-.row[data-selected]:hover .pin { background: var(--om-color-primary-variant-hover); }
+@media (hover: hover) { .row[data-selected]:hover .pin { background: var(--om-color-primary-variant-hover); } }
 /* The LAST pinned column is the edge: the 1px rule at rest (REG-144) and the group's shadow only while scrolled sideways. */
 .pin[data-pin-edge] { border-right: var(--om-border-1) solid var(--om-color-surface-variant); clip-path: inset(0 -6px 0 0); }
-.frame[data-scrolled] .pin[data-pin-edge], .card[data-scrolled] .pin[data-pin-edge] { box-shadow: var(--om-shadow-frozen-column); }
+.frame[data-scrolled] .pin[data-pin-edge], .card[data-scrolled] .pin[data-pin-edge],
+.frame[data-scroll-edges]:where(:not([data-at-start-x])) .pin[data-pin-edge], .card[data-scroll-edges]:where(:not([data-at-start-x])) .pin[data-pin-edge] { box-shadow: var(--om-shadow-frozen-column); }   /* (round 19, wave 2) the one hook's mark (scroll-edges.ts) beside the old hand-written one, which the tables outside the listing's family still write */
 
 /* ---- Row actions: parked at the VISIBLE right edge, the listing's way (REG-430) — a zero-width sticky item laid over the row's
    tracks, its content hanging to its left, 24 in; revealed on hover, while its menu is open and while it holds focus ---- */
@@ -111,7 +114,8 @@
    script on a mouse press, so the browser's own :focus-visible says yes for them: theirs is react-aria's `data-focus-visible` (set for a key
    only), the browser's is read for everything else — the Leads listing's rule (components/leads/table.module.css). Hover and an open menu
    (`data-open`) still show them; under a finger every table keeps them at rest (its own `hover: none` rule). */
-.row:hover .actions, .actions[data-open], .actions:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) { opacity: 1; pointer-events: auto; }
+.actions[data-open], .actions:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .row:hover .actions { opacity: 1; pointer-events: auto; } }
 /* The white plate + level-1 shadow sit on a wrapper, so the DS button and the icon button keep their own hover states. */
 .float { display: inline-flex; border-radius: var(--om-radius-1); background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); }
 

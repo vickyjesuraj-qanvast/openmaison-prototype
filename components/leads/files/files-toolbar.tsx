@@ -79,7 +79,7 @@ export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, on
   const folder = trail[trail.length - 1] ?? null
   const folderAnchor = useRef<HTMLElement | null>(null)
   const moreAnchor = useRef<HTMLSpanElement | null>(null)
-  const sheet = useSheetLayout()   // (REG-354) the mobile canvas' one-row toolbar
+  const sheet = useSheetLayout({ sideways: false })   // (REG-354) the mobile canvas' one-row toolbar
   /* (the Projects polish 2026-11-26) under a finger up to 1024 New folder is a row of the ⋮, as on a phone — the row's 44 boxes beside the view switch
      ran 10px past an upright tablet and wrapped every tool under it; the desk keeps its glyph */
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !sheet

@@ -130,5 +130,5 @@ export function sinceLinkOf(chips: SinceChip[], sinceWords: string | null): Sinc
   if (!chips.length) return null
   if (chips.length === 1) return { kind: 'one', chip: chips[0]!, words: chipSentence(chips[0]!.words) }
   const count = chips.reduce((s, c) => s + chipCount(c), 0)
-  return { kind: 'many', chips, count, words: `${count} new ${sinceWords ?? 'this week'}` }
+  return { kind: 'many', chips, count, words: `${count} ${count === 1 ? 'update' : 'updates'} ${sinceWords ?? 'this week'}` }   // (Round 19 — SH-20, REG-8211) the greeting says what is new as "updates": the tile under it counts leads added, a different number
 }

@@ -10,7 +10,8 @@ import { isWizardPayload } from '@/lib/leads/stage-data'
 
 /** `origin: 'stage'` = derived from the Contacted stage's own logs (REG-265) — shown read-only, never deletable here.
     `stageKind` (UX audit 2026-09-30, T3): which stage's log it is — 'Met' marks a meeting log (Where · Date & Time · Remarks). */
-export type NoteRow = LeadNote & { attachments: LeadFile[]; author: Member | null; origin?: 'stage'; stageKind?: 'Contacted' | 'Met' }
+export type NoteRow = LeadNote & { attachments: LeadFile[]; author: Member | null; origin?: 'stage'; stageKind?: 'Contacted' | 'Met'
+  /** (round 19 · LD-33) the held meeting this Met log is — the Meetings row is the record; Notes & logs shows a linked line to it */ meetingId?: string | null }
 export type LeadNotesData = {
   /** Creation order — the note sits above the newer contact log (frames 162/165). */
   notes: NoteRow[]
@@ -78,7 +79,7 @@ async function stageLogNotes(leadId: string, noteIds: Set<string>, attachedOf: (
     .where(and(eq(stageLogs.leadId, leadId), eq(stageLogs.toStage, 'Met')))
     .orderBy(desc(stageLogs.createdAt))
   const metRow = metRows.find((r) => isWizardPayload(r.payload) && Array.isArray((r.payload as { meetings?: unknown }).meetings))
-  type PayloadMeeting = { where?: string; when?: string; notes?: string; /** (pending modules S05) */ fileIds?: string[] }
+  type PayloadMeeting = { where?: string; when?: string; notes?: string; /** (pending modules S05) */ fileIds?: string[]; /** (round 19 · LD-33) the held meeting it came from */ meetingId?: string }
   const meetingNotes: NoteRow[] = ((metRow?.payload as { meetings?: PayloadMeeting[] } | null)?.meetings ?? []).filter((m) => m.where || m.when).map((m, i) => ({
     id: `stage-${metRow!.id}-m${i}`,
     leadId, kind: 'contact', title: '', body: m.notes ?? '',
@@ -86,7 +87,7 @@ async function stageLogNotes(leadId: string, noteIds: Set<string>, attachedOf: (
     contactedAt: m.when ? parseInputDateTime(m.when) : null,
     outcome: null, nextStepAt: null, nextStepMode: null,
     authorId: null, createdAt: metRow!.createdAt, updatedAt: null,
-    attachments: attachedOf(m.fileIds), author: null, origin: 'stage' as const, stageKind: 'Met' as const,
+    attachments: attachedOf(m.fileIds), author: null, origin: 'stage' as const, stageKind: 'Met' as const, meetingId: m.meetingId ?? null,
   }))
 
   return { stageNotes, meetingNotes }

@@ -1,5 +1,6 @@
 'use client'
 
+import { DialogLead } from './dialog-lead'
 import { useState } from 'react'
 import { Button, Switch } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
@@ -72,9 +73,9 @@ export function ExternalPoDialog({ open, fixedProject, projects, vendors, onVend
   }
   return (
     <Dialog open={open} onClose={onClose} title="Record a PO made elsewhere" size="form" width={600} closeOnScrim={false}
-            subtitle="A purchase order made outside OpenMaison — in your accounting system or on paper. It counts in the costs, marked Recorded, and takes bills and payments like any PO; it never goes to the vendor’s link."
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={save} isDisabled={busy || reading} data-testid="external-po-save">{busy ? 'Recording…' : 'Record the PO'}</Button></>}>
       <div className={money.fields} data-testid="external-po-dialog">
+        <DialogLead>{"A purchase order made outside OpenMaison — in your accounting system or on paper. It counts in the costs, marked Recorded, and takes bills and payments like any PO; it never goes to the vendor’s link."}</DialogLead>   {/* (round 19, ST-23) was the head's subtitle */}
         {!fixedProject ? (
           <TextField label="Project" mode="select" searchable required options={projects.map(label)} value={(() => { const p = projects.find((x) => x.id === f.projectId); return p ? label(p) : '' })()}
                      onChange={(v) => { const p = projects.find((x) => label(x) === v); if (p) set({ projectId: p.id }) }} error={tried ? why.project : undefined} />

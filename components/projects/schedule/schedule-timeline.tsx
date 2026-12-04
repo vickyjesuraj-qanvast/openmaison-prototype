@@ -10,7 +10,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { SideScrollbar } from '@/components/om/side-scrollbar'
 import { DropdownDivider, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { ColumnResizer, useColumnWidths } from '@/components/om/column-resize'   // (gaps build, package C — 13) the name column's handle
-import { spring } from '@/lib/motion'
+import { spring, scrollBehavior } from '@/lib/motion'
 import { SCHEDULE_KEYS } from '@/lib/keys/registry'
 import { useShortcutsHere } from '@/lib/keys/store'
 import {
@@ -266,7 +266,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
     /* (B-31) today lands about a third of the way into the visible timeline — on arrival too, wherever it is */
     const x = track.offsetLeft + ((today - from + 0.5) / n) * track.offsetWidth
     const visible = el.clientWidth - nameW - ACT_W
-    el.scrollTo({ left: Math.max(0, x - nameW - visible / 3), behavior: smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' })
+    el.scrollTo({ left: Math.max(0, x - nameW - visible / 3), behavior: smooth ? scrollBehavior() : 'auto' })
   }
   const scrollRef = useRef(scrollToday); useEffect(() => { scrollRef.current = scrollToday })
   useEffect(() => { scrollRef.current(todayTick > 0) }, [todayTick, zoom])
@@ -274,7 +274,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
     if (!fresh) return
     const row = scroller.current?.querySelector<HTMLElement>(`[data-kb-id="${CSS.escape(fresh)}"]`)
     const r = row?.getBoundingClientRect()
-    if (row && r && (r.top < 0 || r.bottom > window.innerHeight - 64)) row.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    if (row && r && (r.top < 0 || r.bottom > window.innerHeight - 64)) row.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
   }, [fresh])
 
   /* (B-32) while dragging, the grid keeps the day width the drag started with, so a growing range widens it instead of squeezing the bars */
@@ -392,7 +392,10 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
             /* (Vicky 2026-11-25 — the slip said once) the "+n days" chip only on a milestone that moved by itself: one that moved by the same days as
                what it waits on was carried, so the chip stays with that one (its dashed outline and its "was …" still say where the client saw it) */
             const carried = shift !== 0 && predsOf(m0).some((p) => shiftById.get(p.id) === shift)
-            const tail = shift && !carried ? <span className={styles.shiftWord} data-testid="milestone-shift">{shift > 0 ? '+' : '−'}{spanWord(shift)}</span>
+            /* (Round 19, PRJ-05 · M2) a milestone with an ask open says "Asks 7 more days (to 19 Dec)" on its line — the "+15 days" against the plan moves into that line's tooltip */
+            const slipHere = shift !== 0 && !carried
+            const slipWords = slipHere ? `${shift > 0 ? '+' : '−'}${spanWord(shift)} vs plan` : null
+            const tail = slipHere && !asked ? <span className={styles.shiftWord} data-testid="milestone-shift">{shift > 0 ? '+' : '−'}{spanWord(shift)}</span>
               : pay ? <span className={styles.payWord} data-testid="milestone-pay">{payMarkWord(pay)} · {dayMonth(paymentDay(m))}</span> : null
             const statusWord = late ? `Overdue (${STATUS_LABEL[m.status].toLowerCase()})` : STATUS_LABEL[m.status]   // (Overdue again 2026-11-25, REG-6511)
             /* the drag's date tip stays inside the track: centred on the bar, pulled in at either end */
@@ -423,7 +426,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
                       {tail}
                     </span>
                     {/* (the restore 2026-10-31, R-126) the band above the list says the asks again and keeps its handle; the row's line says its own */}
-                    <Tooltip label={line.text} whenCut><span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined}>{line.text}</span></Tooltip>
+                    <Tooltip label={asked && slipWords ? slipWords : line.text} whenCut={!(asked && slipWords)}><span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined} data-shift={asked && slipWords ? shift : undefined}>{line.text}</span></Tooltip>
                   </button>
                   {/* (the calm UI build 2026-10-27, 3-23 · W-464) "+3 days" in sentence case — capitals are for a status. (the calm project 2026-11-21,
                       P3 · P4) the payment's words ("30% · 27 Sep") left the Schedule — Payments says them —, and a move not yet shared reads in secondary ink */}
@@ -474,6 +477,7 @@ export function ScheduleTimeline({ list, zoom, today, was, decider, waitingWho, 
                       {mayChange ? <><span className={styles.edge} data-edge="start" onPointerDown={(e) => down(e, m0, 'start')} aria-hidden /><span className={styles.edge} data-edge="end" onPointerDown={(e) => down(e, m0, 'end')} aria-hidden /></> : null}
                     </motion.button>
                   </Tooltip>
+                  {w ? <span className={styles.notShared} style={{ left: pct(at.start) }} data-testid="milestone-not-shared">Not shared</span> : null}
                   {spare !== null && Number.isFinite(spare) && spare > 0 && m.status !== 'done' ? <span className={styles.spare} style={{ left: `calc(${pct(at.end + 1)} + 6px)` }} data-testid="milestone-spare">{`${dayWords(spare)} to spare`}</span> : null}
                   {/* (the studio knobs 2026-11-27, call 14) the payment's diamond under the bar, on the day its stage falls due — (REG-1057) the house Tooltip, on a mark that takes the pointer */}
                   {pay ? <Tooltip label={`${pay.name} falls due`}><span className={styles.diamond} style={{ left: `calc(${pct(paymentDay(m))} + ${(0.5 / n) * 100}%)` }} data-testid="payment-diamond" /></Tooltip> : null}

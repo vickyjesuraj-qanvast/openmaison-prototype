@@ -1,5 +1,5 @@
 /* (REG-604) The bell's feed inside the Drawer. */
-.body { display: flex; flex-direction: column; }   /* (F109) the Drawer's body scrolls the list; nothing here shrinks it */
+.body { display: flex; flex-direction: column; padding: 0 var(--om-spacing-4); }   /* (Round 19) inside the rail panel's own scrolling body: its 16 in, 24 of room after the last row (rail-panel.module.css) */   /* (F109) the Drawer's body scrolls the list; nothing here shrinks it */
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .row { border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
 .rowBtn { display: grid; grid-template-columns: 36px minmax(0, 1fr) 12px; align-items: flex-start; gap: var(--om-spacing-3); width: 100%; padding: var(--om-spacing-3) var(--om-spacing-2); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--om-radius-1); }
@@ -19,23 +19,28 @@
 .emptyGlyph { display: inline-flex; width: 64px; height: 64px; align-items: center; justify-content: center; border-radius: var(--om-radius-full); background: var(--om-color-primary-variant); color: var(--om-color-primary-default); }
 .emptyTitle { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
 .emptyHelp { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); max-width: 34ch; }
-.foot { display: flex; justify-content: flex-end; }   /* (F109) inside the Drawer's footer, which draws the rule and the padding */
 /* (REG-608) The parity round's events: stage changes and assignments read primary; the two reminders yellow; a client's answer green. */
 .glyph[data-kind='stage_changed'], .glyph[data-kind='task_assigned'] { background: var(--om-color-primary-variant); color: var(--om-color-primary-default); }
 .glyph[data-kind='task_due_soon'], .glyph[data-kind='hold_due'], .glyph[data-kind='milestone_due'] { background: var(--om-color-tertiary-yellow-variant2); color: var(--om-color-tertiary-yellow-default); }
 .glyph[data-kind='question_answered'], .glyph[data-kind='render_feedback'] { background: var(--om-color-tertiary-green-variant2); color: var(--om-color-tertiary-green-default); }
 .retry { composes: link from '../om/text-link.module.css'; }   /* (sweep S4 #10 · REG-729) the house text link — not underlined at rest */
 
-/* (REG-731) Beside the rail, in the Search popover's frame (global-search.module.css .panel); head and foot are the house surface's */
-.panel { width: 400px; max-width: calc(100vw - 96px); display: flex; flex-direction: column; overflow: hidden; background: var(--om-color-surface-default); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-1); box-shadow: var(--om-elevation-level-3); }
-.scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--om-spacing-4); }
+/* (REG-731 → Round 19, REG-8195) the panel is the shared rail panel (rail-panel.module.css): full height, the 68 head, the chips under it, the list in its body */
+.chips { flex: 0 0 auto; padding: var(--om-spacing-3) var(--om-spacing-4); box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
+.chips [role='radiogroup'] { flex-wrap: nowrap; gap: var(--om-spacing-2); }
+/* the phone sheet: the same chips, one row under its head, held while the list scrolls */
+.sheetChips { position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * var(--om-spacing-6)); background: var(--om-color-surface-default); }
+.glyphWait.glyphWait { width: 36px; height: 36px; }   /* the approval tone's disc (approval-mark.module.css), at the row's glyph size */
+.emptyChip { margin: 0 calc(-1 * var(--om-spacing-4)); }
+/* one line at the list's end: where the rest of what reached you went, said once (SH-06) */
+.endLine { margin: var(--om-spacing-4) 0 0; padding: 0 var(--om-spacing-2); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 
 /* (UX audit V8) Due and Updates: each group headed by the house menu group title (DropdownLabel's — components/leads/menus.module.css .label),
    composed, its count at the end, as the Search popover heads its groups; a due row's lateness reads in the red it is drawn in. */
 .group + .group { margin-top: var(--om-spacing-2); }
 .groupHead { composes: label from '../leads/menus.module.css'; }
-.groupHead.groupHead { margin: 0; justify-content: space-between; padding-inline: var(--om-spacing-2); }
-.groupCount { font-variant-numeric: tabular-nums; }
+.groupHead.groupHead { margin: 0; justify-content: flex-start; padding-inline: var(--om-spacing-2); font-variant-numeric: tabular-nums; }   /* (Round 19, SH-08) "Due · 10", the house middle dot — never the count at the far end */
+.groupHead[data-tone='late'] { color: var(--om-color-tertiary-red-default); }   /* red while anything in Due is overdue — the studio's own overdue work */
 .due[data-late] { color: var(--om-color-tertiary-red-default); }
 /* (gaps build, package A — M-01) a project's resume day: the lead's hold_due tone */
 .glyph[data-kind='project_hold_due'] { background: var(--om-color-tertiary-yellow-variant2); color: var(--om-color-tertiary-yellow-default); }
@@ -47,3 +52,11 @@
 .foldLine { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-2); width: 100%; min-height: 44px; padding: var(--om-spacing-2); border: 0; border-radius: var(--om-radius-1); background: none; color: var(--om-color-on-surface-secondary); font: var(--om-type-body-s); text-align: left; cursor: pointer; }
 .foldLine:hover { background: var(--om-color-hover-04p, var(--om-color-surface-variant)); }
 .foldLine:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
+
+/* (Round 19 — ASK-A, REG-8190) Due, red while anything in it is overdue — the studio's own overdue work, the one red the bell earns; by the chip's place in the rail */
+.late2.late2 [role='radio']:nth-child(2) { color: var(--om-color-tertiary-red-default); }
+.late3.late3 [role='radio']:nth-child(3) { color: var(--om-color-tertiary-red-default); }
+.late4.late4 [role='radio']:nth-child(4) { color: var(--om-color-tertiary-red-default); }
+.late5.late5 [role='radio']:nth-child(5) { color: var(--om-color-tertiary-red-default); }
+.late6.late6 [role='radio']:nth-child(6) { color: var(--om-color-tertiary-red-default); }
+.late7.late7 [role='radio']:nth-child(7) { color: var(--om-color-tertiary-red-default); }

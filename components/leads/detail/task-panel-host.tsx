@@ -61,7 +61,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
   const me = team.find((m) => m.isYou) ?? team[0]
   const task = openId ? tasks.find((t) => t.id === openId) ?? null : null
   /* (Leads on the move, L4 — C-24) a finger's panel opens on the task (name, When with its presets, Who), as the Tasks tab's does */
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: a side panel is right at 844 (the Drawer's own rule)
   const compact = useMediaQuery(TOUCH_TABLET) || phone
   const T = wordsFor('todo')
 

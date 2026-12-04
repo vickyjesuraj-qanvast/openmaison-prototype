@@ -70,6 +70,8 @@ const LEAD = sql(`select l.id from leads l where l.deleted_at is null and l.dire
 /* each live project's milestones, done of all — the card's "n of N" */
 const SCHED = Object.fromEntries(json(`select p.number as n, (select count(*) from project_milestones m where m.project_id = p.id and m.deleted_at is null) as total, (select count(*) from project_milestones m where m.project_id = p.id and m.deleted_at is null and m.status = 'done') as done, (p.on_hold_at is not null) as held from projects p where p.deleted_at is null`).map((r) => [r.n, r]))
 const PHONES = Object.fromEntries(json(`select p.number as n, l.phone as phone, l.name as name from projects p join leads l on l.id = p.lead_id where p.deleted_at is null`).map((r) => [r.n, r]))
+/* (r19 2026-12-03, a deliberate change — REG-8258) the phone card no longer prints its number (it is Project info): its records are found by the project's name */
+const NUMBER_OF = Object.fromEntries(json(`select p.number as n, p.name as name from projects p where p.deleted_at is null`).map((r) => [r.name, r.n]))
 
 const PHONE_320 = { viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: true }
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
@@ -404,9 +406,12 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
           bar: bar ? { h: bar.getBoundingClientRect().height, now: Number(bar.getAttribute('aria-valuenow')) } : null, wa: wa?.getAttribute('href') ?? null, whySize: why ? parseFloat(getComputedStyle(why).fontSize) : null, number: [...e.querySelectorAll('p span')].map((s) => s.textContent).find((t) => /^P-\d{4}-\d{3}$/.test(t)) ?? null }
       }))
       ok(cards.length > 0 && cards.every((k) => !k.cut), `390: every card's name reads whole (${cards.length} cards)`)
-      const bad = cards.filter((k) => { const s = SCHED[k.number]; if (!s) return true; /* (the sales demo 2026-12-01, a deliberate change) F16: a project on hold says its count alone — "1 of 7" — the tag says the hold, no countdown */ if (s.total && s.held) return (k.line ?? '') !== `${s.done} of ${s.total}` || !k.bar || Math.round(k.bar.h) !== 4; return s.total ? !(k.line ?? '').startsWith(`${s.done} of ${s.total} · `) || !k.bar || Math.round(k.bar.h) !== 4 : k.line !== 'No schedule yet' })
+      for (const k of cards) k.number = k.number ?? NUMBER_OF[k.name] ?? null
+      /* (r19 2026-12-03, a deliberate change — REG-8258) the card's second line is its first attention reason (+ n more), else the hold, else the schedule
+         bar — so a card that needs attention, or is on hold, draws no schedule line */
+      const bad = cards.filter((k) => { const s = SCHED[k.number]; if (!s) return true; if (k.whySize !== null || s.held) return k.line !== null; return s.total ? !(k.line ?? '').startsWith(`${s.done} of ${s.total} · `) || !k.bar || Math.round(k.bar.h) !== 4 : k.line !== 'No schedule yet' })
       ok(bad.length === 0, `390: the line says done of all and what is next, from the records, over a 4px bar ("${cards.map((k) => k.line).join('" · "')}")`, JSON.stringify(bad))
-      ok(cards.every((k) => k.lineSize === 14), '390: …at 14')
+      ok(cards.some((k) => k.line !== null) && cards.filter((k) => k.line !== null).every((k) => k.lineSize === 14), '390: …at 14')   // (r19 2026-12-03, a deliberate change — REG-8258) the cards that draw the line
       const waBad = cards.filter((k) => { const ph = PHONES[k.number]; const d = (ph?.phone ?? '').replace(/\D/g, ''); return d.length === 8 ? k.wa !== `https://wa.me/65${d}` : k.wa !== null })
       ok(waBad.length === 0, '390: WhatsApp beside each number, wa.me with the client’s', JSON.stringify(waBad))
       ok(cards.filter((k) => k.whySize !== null).length > 0 && cards.filter((k) => k.whySize !== null).every((k) => k.whySize === 14), '390: the reasons it needs attention at 14')
@@ -416,7 +421,7 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       ok(cb.length > 0 && cb.every((x) => Math.round(x.h) >= 44 && Math.abs(x.t - cb[0].t) <= 1), `390: the summary is one row of 44 chips (${cb.map((x) => `${x.id} ${Math.round(x.h)}`).join(' · ')})`)
       /* (the Projects polish 2026-11-26, a deliberate change — REG-6705) the line also starts with Table · Timeline · Workload (the DS
          SegmentedButton, its own role="group" "View"): the chips are the one ChipRail on it */
-      ok(await p.locator('[data-testid="project-tiles"] [role="group"][aria-label="Projects at a glance"]').count() === 1 && await p.locator('[data-testid="project-tiles"] [role="group"]').count() === 2, '390: …on the house ChipRail, after the view switch (the Projects polish 2026-11-26, a deliberate change)')
+      ok(await p.locator('[data-testid="project-tiles"] [role="group"][aria-label="Projects at a glance"]').count() === 1 && await p.locator('[data-testid="project-tiles"] [data-testid="projects-view-pill"]').count() === 1, '390: …on the house ChipRail, after the view switch (the Projects polish 2026-11-26, a deliberate change)')   // (r19 2026-12-03, a deliberate change — PRJ-20: a phone says the view alone, "Table ▾", REG-7817's pill)
       await go(p, '/projects')
       await shot(p, '07-listing-390')
       const waiting = p.getByTestId('tile-waiting')

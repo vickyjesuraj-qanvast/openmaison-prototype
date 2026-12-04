@@ -11,7 +11,7 @@ import { useMaisonAi } from '@/lib/maison-ai'
 import { CARD_LABEL, HIDEABLE, cardsFor, type DashCardKey, type DashPrefs, type DashScope } from '@/lib/dashboard/frame'
 import { ONE_COLUMN, canChangeColumn, columnOfCard, columnsOf, isStudioOrder, lineOf, lineOrders, sameColumns, sameLine, stepColumns, stepIn, toOtherColumn, type DashColumn } from '@/lib/dashboard/arrange'
 import { useMediaQuery } from '@/lib/breakpoint'
-import { spring } from '@/lib/motion'
+import { spring, scrollBehavior } from '@/lib/motion'
 import type { DashboardData } from '@/lib/dashboard/model'
 import { dayActOf, dayExtrasOf, encodeDayActs, type AgendaItem } from '@/lib/dashboard/cards'
 import type { InboxData } from '@/lib/dashboard/inbox'
@@ -185,7 +185,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
     requestAnimationFrame(() => {
       const el = pageRef.current?.querySelector<HTMLElement>(`[data-testid="menu-${k}"]`)
       el?.focus({ preventScroll: true })
-      el?.closest('[data-slot]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      el?.closest('[data-slot]')?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() })
     })
   }
   const moves = (k: DashCardKey): DashMove[] => {
@@ -274,13 +274,14 @@ export function DashboardView({ data }: { data: DashboardData }) {
   /* (REG-708) the loader and the reveal draw one ghost — the shell's seed and what this browser saw last; the page tells the NEXT loader what it
      held (the Needs you rows, the Since chips, each glance card's rows) as it leaves, never while its own reveal is on screen (the reveal would
      change under the eye) */
-  const memory = useRef({ needs: 0, since: 0, day: 0, week: 0, projects: 0, team: 0, crew: 0, site: 0, dayActs: 0, dayMenus: 0, pipelineQuiet: 0, helloBreaks: 0 })
+  const memory = useRef({ needs: 0, needsOk: 0, since: 0, day: 0, week: 0, projects: 0, team: 0, crew: 0, site: 0, dayActs: 0, dayMenus: 0, pipelineQuiet: 0, helloBreaks: 0 })
   useEffect(() => {
     /* (the close-out round 2026-10-31, dash-d1) …and Your day's rows as drawn: each row's one action (Call · Directions · none — a meeting's
        Directions go once its time has passed) and whether the rows keep a ⋮ column (a phone's four), so the ghost's rows wrap where the page's do */
     const todays = data.day ? data.day.items.filter((x) => x.day === data.day!.today) : []
     memory.current = {
       needs: data.needs.rows.length, since: data.since?.chips.length ?? 0,
+      needsOk: data.needs.rows.filter((r) => r.ok).length,   // (r19 regression 2026-12-03 — REG-8191) the approvals the band draws whole, so the ghost draws them too
       day: todays.length, week: data.day?.items.length ?? 0, projects: data.projects?.lines.length ?? 0,
       team: (data.team?.lines.length ?? 0) + (data.team?.nobody ? 1 : 0), crew: data.team?.contractors ? 1 : 0, site: data.site?.photos.length ?? 0,
       dayActs: encodeDayActs(todays.slice(0, DAY_SHOWN_GHOST).map(dayActOf)), dayMenus: todays.slice(0, DAY_SHOWN_PHONE_GHOST).some(dayExtrasOf) ? 1 : 0, pipelineQuiet: data.pipeline?.quiet ?? 0,
@@ -293,7 +294,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
     const save = () => {
       const m = memory.current
       setCountPref(NEEDS_COUNT_KEY, m.needs); setCountPref(SINCE_COUNT_KEY, m.since); setFlagPref(shapeKey(SINCE_SHAPE), m.since === 0)
-      for (const k of ['day', 'week', 'projects', 'team', 'crew', 'site', 'dayActs', 'dayMenus', 'pipelineQuiet'] as const) setCountPref(CARD_COUNT_KEYS[k], m[k])
+      for (const k of ['day', 'week', 'projects', 'team', 'crew', 'site', 'dayActs', 'dayMenus', 'pipelineQuiet', 'needsOk'] as const) setCountPref(CARD_COUNT_KEYS[k], m[k])
       if (m.helloBreaks > 0) setCountPref(CARD_COUNT_KEYS.helloBreaks, m.helloBreaks)
     }
     window.addEventListener('pagehide', save)

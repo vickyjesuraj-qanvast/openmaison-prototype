@@ -5,7 +5,6 @@ import { AutoHideChrome } from '@/components/shell/auto-hide-chrome'
 import { rememberView, useStoredView, type ListingView } from '@/lib/leads/view-pref'
 import { copyText } from '@/lib/clipboard'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { AnimatePresence } from 'motion/react'
 import { GHOST_MIN_MS, PageReveal } from '@/components/shell/page-reveal'
 import { ListingGhost } from '@/components/leads/listing-ghost'
 import { GhostShape, useRememberShape } from '@/lib/ghost-shape'
@@ -13,7 +12,7 @@ import { REFUSED_KEY, Tooltip } from '@/components/om/tooltip'
 import { STAGE_MOVE_KEY } from '@/components/leads/move-stage/screen-context'   // (Leads on the move, B-15)
 import { PageHeader } from '@/components/shell/page-header'
 import { useOpens } from '@/components/shell/access-gate'   // (One Settings 2026-11-27, REG-7150) the ⋮'s Lead settings only where it opens (REG-6382)
-import { useSnackbar } from '@/components/om/snackbar'
+import { QUIET, useSnackbar, useSnackbarDismiss } from '@/components/om/snackbar'
 import { IconButton } from '@/components/om/icon-button'
 import { Icon } from '@/components/om/icon'
 import { Button } from '@/components/ds'
@@ -56,7 +55,8 @@ import { LeadFormModal, type LeadFormOpen } from '@/components/leads/lead-form'
 import { TasksPopover, type TasksPos } from '@/components/leads/tasks-popover'
 import { DeletedLeadsSheet } from '@/components/leads/deleted-sheet'
 import { ImportWizard } from '@/components/leads/import-wizard'
-import { ReviewBanner } from '@/components/leads/review-banner'
+import type { NeedPill } from '@/components/leads/needs-strip'
+import { useSinglePopover } from '@/components/om/popover-host'
 import { ReviewSheet } from '@/components/leads/review-sheet'
 import { MoveStageWizard } from '@/components/leads/move-stage/wizard'
 import { OnHoldDialog, LostDialog } from '@/components/leads/move-stage/dialogs'
@@ -96,7 +96,10 @@ const clampPos = (el: HTMLElement, w: number, h: number) => {
   return { top: clampAxis(r.bottom + 4, h, usableViewportHeight()), left: clampAxis(r.left, w, window.innerWidth) }
 }
 const stagePos = (el: HTMLElement) => { const r = el.getBoundingClientRect(); const h = window.matchMedia(TOUCH_TABLET).matches ? 500 : 400; return { top: clampAxis(r.bottom, h, usableViewportHeight()), left: clampAxis(r.left, 240, window.innerWidth) } }   // menu hangs from the cell's bottom-left corner (780:86452) — (leads on the move, P-05) a finger's menu leads with the next move and the rows' reasons: 500 tall
-const anchorRect = (el: HTMLElement) => ({ el, ...clampPos(el, 400, 456) })
+/** (round 19 · LD-38) the Assign card's height for `members` rows: the house head 64 · the list's 24 · a 64 row each · the foot 72 — it grows to the window's room before the list scrolls (it was a fixed 456: two and a half of seven members) */
+/** (round 19 · LD-35, invented copy) why the Kanban reads All leads where the list opens on Open leads */
+const BOARD_NOTE = 'The board shows every stage'
+const assignHeight = (members: number) => 64 + 24 + members * 64 + 72
 /** (REG-610) The Assign popover opened from the bulk bar — one anchored state, this id instead of a lead's. */
 const BULK = '__bulk__'
 const tasksPos = (el: HTMLElement) => clampPos(el, 400, 532)   /* (REG-725) the popover's head is the house 64: a full list with the composer stands 532 */
@@ -106,6 +109,8 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   /** (the bug-hunt 2026-11-21, R2-2) `?hangout=<event>`: that Hangout's leads, as its How it went counts them (lib/hangouts/queries.ts `hangoutLeadIds`) */
   hangout?: { id: string; leadIds: string[] } | null; rows: LeadRow[]; team: Member[]; now: number; deleted: DeletedLead[]; review: ReviewRow[]; urlView: ListingView | null; stageMovement: StageMovement; /** (REG-599) every source to filter by · the live ones the form offers */ sources: string[]; liveSources: string[]; /** (UX audit L4) every name on the studio's source list, retired ones too — what the import reads a Lead Source cell against */ importSources: string[]; /** (REG-601) who is looking, for the assignment rules */ viewer: Viewer; /** (REG-607) the studio's Lost and On Hold reasons for the two dialogs */ leadReasons: LeadReasons }) {
   const assignable = assignableIds(viewer, team)   /* (REG-601) */
+  const teamSize = team.length
+  const anchorRect = useCallback((el: HTMLElement) => ({ el, ...clampPos(el, 400, assignHeight(teamSize)) }), [teamSize])
   const studioTypes = usePropertyTypes()   // (row 655) a landing's property type, read against the studio's own list
   const assignHintText = assignHint(viewer)
   /* (REG-607) The studio's reasons for the two dialogs, "Others" last; only Owners and Admins delete (parity Q-41). */
@@ -117,6 +122,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   const openInsights = () => router.push(withFrom('/company/reports/leads', here()))   /* (REG-611) · (REG-1361) a door into Company › Reports › Leads · (parity P-18) Back lands on the listing as it was */
   const [liveLinks, setLiveLinks] = useState(0)   // (REG-607, parity Q-04) contracts whose signing link is live, counted when Delete opens
   const snackbar = useSnackbar()
+  const dismissSnack = useSnackbarDismiss()   // (round 19, LD-27) a view switch ends a refusal's moment
   const router = useRouter()
   const opens = useOpens()
   const tick = useTaskTick()   // (UAT round 2026-11-02 — row 388) the Tasks popover's tick, with Undo
@@ -179,7 +185,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   /* (REG-299, mock 1082:23305) ≤767 the listing is the mock's cards whatever view is remembered — the toggle is
      not in the row there. Server snapshot = desktop, so the markup hydrates as the mock and the width takes over. */
   const mobile = useMediaQuery(MOBILE)
-  const setView = (v: ListingView) => { setChosenView(v); rememberView(v) }
+  const setView = (v: ListingView) => { setChosenView(v); rememberView(v); dismissSnack(QUIET) }
   useRememberShape('leads', rows.length === 0)   // (UX audit build) the shape the listing opened on — its loading ghost draws the same one next time
   const deskColumns = useColumnPrefs<ColumnConfig>('leads', DEFAULT_COLUMNS)   // per user, in the browser (REG-454)
   /* (Leads on the move, L3 — P-06 · A-12) A touch tablet opens the table on its own set — Name · Stage · Last contact · Next follow-up · Members —
@@ -232,10 +238,6 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   const [reviewOpen, setReviewOpen] = useState(false)
   // The queue emptied under an open sheet → close it (render-phase adjust; the action's snackbar is the cue).
   if (reviewOpen && review.length === 0) setReviewOpen(false)
-  /* (Vicky 2026-10-29: brought back — reverses the calm UI build's 2-16 / C-32) the docked review bar shows while imported leads wait and the
-     sheet is shut. Bottom-docked overlays (FAB, bulk bar, snackbar, AI sheet) lift above it through `--bottom-dock`, which the bar itself
-     writes from its measured height (REG-302, components/leads/review-banner.tsx). */
-  const docked = review.length > 0 && !reviewOpen
   const deletingRef = useRef(false)
   const [deleteReason, setDeleteReason] = useState('Spam')
   const [nowTick, setNowTick] = useState(initialNow)
@@ -369,10 +371,18 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     : effectiveRows), [effectiveRows, stageScope, attention, scopeCtx, scopeWhole, searching, journey])
   const pickWhole = (k: WholeScope) => { setStageScope(null); setAttention(null); setHangoutScope(null); setSinceScope(null); setWhole(k === wholeDefault ? null : k) }
   const attentionCounts = useMemo(() => {
-    const c: Record<AttentionScope, number> = { mine: 0, overdue: 0, unassigned: 0, unseen: 0, today: 0, quiet: 0 }
+    const c: Record<AttentionScope, number> = { mine: 0, overdue: 0, unassigned: 0, unseen: 0, today: 0, quiet: 0, untouched: 0 }
     for (const r of effectiveRows) for (const k of Object.keys(c) as AttentionScope[]) if (inAttention(r, k, scopeCtx)) c[k]++
     return c
   }, [effectiveRows, scopeCtx])
+  /* (round 19 · LD-M1) the strip's pills — shown while their count is above 0 (a picked one stays, to be let go); each keeps the door it had */
+  const pickAttention = (k: AttentionScope) => { setNowTick(Date.now()); setHangoutScope(null); setSinceScope(null); if (attention === k) setAttention(null); else { setAttention(k); setStageScope(null) } }
+  const needs: NeedPill[] = [
+    ...(mobile ? [{ key: 'today', label: `${ATTENTION_LABEL.today} · ${attentionCounts.today}`, on: attention === 'today', n: attentionCounts.today, go: () => pickAttention('today'), id: 'call-today' }] : []),
+    { key: 'review', label: `To review · ${review.length}`, on: false, n: review.length, go: () => { setNowTick(Date.now()); setReviewOpen(true) }, id: 'leads-review-bar' },
+    { key: 'overdue', label: `${ATTENTION_LABEL.overdue} · ${attentionCounts.overdue}`, on: attention === 'overdue', n: attentionCounts.overdue, go: () => pickAttention('overdue'), id: 'needs-overdue' },
+    { key: 'unseen', label: `${ATTENTION_LABEL.unseen} · ${attentionCounts.unseen}`, on: attention === 'unseen', n: attentionCounts.unseen, go: () => pickAttention('unseen'), id: 'needs-unseen' },
+  ].filter((p) => p.n > 0 || p.on).map((p) => ({ key: p.key, label: p.label, selected: p.on, onClick: p.go, testId: p.id }))
   const filtered = useMemo(() => {
     const filteredBase = applyFilters(scoped, filters, nowTick)
     const hung = hangoutIds ? filteredBase.filter((r) => hangoutIds.has(r.id)) : filteredBase   // (the bug-hunt 2026-11-21, R2-2) one Hangout's leads
@@ -510,6 +520,10 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     setAssign(null); setStageMenu(null)
     setTasksFor({ id: row.id, seq: t, el: anchor, ...tasksPos(anchor) })
   }
+  /* (round 19 · LD-M5, LD-07) one anchored popover at a time: opening the Assign card, the To-dos popover or the stage menu closes the one that was open */
+  useSinglePopover(!!stageMenu, () => setStageMenu(null))
+  useSinglePopover(!!assign, () => setAssign(null))
+  useSinglePopover(!!tasksFor, () => setTasksFor(null))
   // Popovers follow their cell while anything scrolls (user 2026-08-29) and close once the anchor leaves the viewport.
   const anyAnchored = !!(stageMenu || assign || tasksFor)
   useEffect(() => {
@@ -522,7 +536,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     document.addEventListener('scroll', follow, true)
     window.addEventListener('resize', follow)
     return () => { document.removeEventListener('scroll', follow, true); window.removeEventListener('resize', follow) }
-  }, [anyAnchored])
+  }, [anyAnchored, anchorRect])
 
   const applyAssign = async (memberIds: string[]) => {
     if (!assign) return
@@ -668,7 +682,8 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
                 {/* (REG-735) no lead yet: one filled button on the screen — the empty card's Create New Lead (it takes C) */}
                 {rows.length === 0 ? null : (
                 <div ref={addRef} style={{ position: 'relative' }} data-kb="create" data-kb-label="New lead">   {/* (REG-713) C: lit here, answered by the create handler */}
-                  <Button iconStart={<Icon name="add" size={20} />} aria-haspopup="menu" aria-expanded={addOpen} onPress={() => setAddOpen((o) => !o)}>
+                  {/* (round 19 · LD-22) the ▾ every other New ▾ wears — it opens a menu, not the form */}
+                  <Button iconStart={<Icon name="add" size={20} />} iconEnd={<Icon name="keyboard_arrow_down" size={20} />} aria-haspopup="menu" aria-expanded={addOpen} onPress={() => setAddOpen((o) => !o)}>
                     New lead
                   </Button>
                   {addMenu}
@@ -692,21 +707,22 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
           <div className={styles.content}>
             <LeadsToolbar bare={rows.length === 0}
               chipLabel={rows.length === 0 ? 'All leads' : `${attention ? ATTENTION_LABEL[attention] : stageScope ? stageLabel(stageScope) : (sinceWords ? sinceWords.long : WHOLE_LABEL[scopeWhole])} · ${filtered.length}`}   /* (UX audit L3) the pill names the scope it holds · (the calm UI build — W-479, T-07) "Label · n" · (round 9 2026-11-24, P17) All leads by default · (REG-6603) the Since door's moment names the list it narrows */
+              chipHint={openOn && view === 'kanban' && !mobile && whole === null && !attention && !stageScope ? BOARD_NOTE : undefined}   /* (round 19 · LD-35) the board opens on All leads though the studio opens on Open — it says why */
               chipShort={rows.length > 0 && !attention && !stageScope && sinceWords ? `${sinceWords.short} · ${filtered.length}` : undefined}   /* (REG-6603) …in the Dashboard's own words where the bar is narrow */
               onChipClick={() => { setNowTick(Date.now()); setStageMenuOpen((o) => !o) }}   /* the counts' clock: Overdue is "before today" */
               chipOpen={stageMenuOpen}
               chipScoped={stageScope !== null || attention !== null || scopeWhole !== wholeDefault || hangoutScope !== null || sinceScope !== null}   // (REG-295) a stage scope is a filter — say so; (UX audit L3) so is an attention scope; (the calm Leads follow-ups) the dot shows off the default — (round 9 2026-11-24, P17) All leads, so Open leads wears it
-              /* (Leads on the move, L3 — P-05) a phone's "n to call today": the follow-ups due today or late, one press from the list */
-              todo={mobile && rows.length > 0 && (attentionCounts.today > 0 || attention === 'today') ? {
-                label: `${attentionCounts.today} to call today`, selected: attention === 'today',
-                onClick: () => { setNowTick(Date.now()); setHangoutScope(null); setSinceScope(null); if (attention === 'today') setAttention(null); else { setAttention('today'); setStageScope(null) } },
-              } : null}
+              /* (round 19 · LD-M1 — replaces the phone-only "n to call today" chip, Leads on the move L3 · P-05) the "needs me" strip, at every width:
+                 the pills that hold something (or are on), each spelled out; a press narrows the list to it, a second lets go — To review opens the
+                 sheet it opened before. A phone's "To call today" leads (the follow-ups due today or late, one press from the list). */
+              needs={needs}
               chipMenu={
                 <StageFilterDropdown open={stageMenuOpen} onClose={() => setStageMenuOpen(false)}
                                      counts={stageCounts} value={stageScope}
                                      onSelect={(s) => { setStageScope(s); setAttention(null); setHangoutScope(null); setSinceScope(null) }} onManage={() => router.push(`${withFrom('/settings?section=leads', here())}#lead-stages`)}   /* (pending modules S05) Manage Stages › Settings › Lead management › Lead stages */
                                      phone={mobile}   /* (leads on the move, P-05) To call today leads the phone's To do group */
                                      attention={{ counts: attentionCounts, value: attention, onSelect: (k) => { setAttention(k); setStageScope(null); setHangoutScope(null); setSinceScope(null) } }}
+                                     boardNote={openOn && view === 'kanban' && !mobile ? BOARD_NOTE : undefined}   /* (round 19 · LD-35) */
                                      whole={{ value: scopeWhole, open: openCount, onSelect: pickWhole }}   /* (the calm Leads follow-ups) the first two rows — (round 9 2026-11-24, P17) All leads · Open leads */
                                      review={review.length ? { count: review.length, onOpen: () => { setNowTick(Date.now()); setReviewOpen(true) } } : undefined}   /* (the calm UI build — 2-16) the import queue — (Vicky 2026-10-29) a second way in beside the docked bar, which is back */ />
               }
@@ -747,6 +763,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
             ) : view === 'kanban' ? (
               <KanbanBoard
                 canDelete={canDelete}
+                pickingId={assign?.id ?? tasksFor?.id ?? null}   /* (round 19 · LD-19) its card's tools stay shown */
                 rows={filtered}
                 query={query}
                 now={nowTick}
@@ -805,16 +822,8 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
               />
             )}
           </div>
-          {/* (Vicky 2026-10-29: "bring it back" — reverses the calm UI build's 2-16 / C-32) The docked "Review imported leads · n" bar is back at
-              the listing's foot while imported leads wait; the scope pill's "Needs your attention › To review · n" row (`leads-review-open`) stays as
-              a second way in, and the import's own snackbar still offers Review. */}
-          <AnimatePresence>
-            {docked ? (
-              <ReviewBanner count={review.length}
-                            duplicates={review.filter((r) => r.row.status === 'duplicate').length}
-                            onOpen={() => { setNowTick(Date.now()); setReviewOpen(true) }} />
-            ) : null}
-          </AnimatePresence>
+          {/* (round 19 · LD-M1) the docked "Review imported leads · n" line under the last row is the strip's "To review · n" pill now
+              (`leads-review-bar` is its handle); the scope pill's "Needs your attention › To review" row (`leads-review-open`) stays too. */}
         </div>
 
       <StageDropdown
@@ -961,7 +970,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
             snackbar({ message: `Moved to ${stageLabel('On Hold')}`, key: STAGE_MOVE_KEY, actionLabel: 'Undo', onAction: () => { void run('undo the move', () => undoMove(lead.id, logId, from)) } })
           })
         }}
-        leadName={rows.find((r) => r.id === onHold)?.name}   /* (Leads on the move, P-04) */
+        leadName={rows.find((r) => r.id === onHold)?.name} stage={rows.find((r) => r.id === onHold)?.stage}   /* (Leads on the move, P-04) · (round 19 · LD-26) "Name · Stage" */
       />
       <LostDialog
         open={!!lost}
@@ -987,7 +996,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
             snackbar({ message: 'Moved to Lost', key: STAGE_MOVE_KEY, actionLabel: 'Undo', onAction: () => { void run('undo the move', () => undoMove(lead.id, logId, from)) } })
           })
         }}
-        leadName={rows.find((r) => r.id === lost)?.name}   /* (Leads on the move, P-04) */
+        leadName={rows.find((r) => r.id === lost)?.name} stage={rows.find((r) => r.id === lost)?.stage}   /* (Leads on the move, P-04) · (round 19 · LD-26) */
       />
       {/* (UAT round 2026-11-02 — row 458) the bulk bar's two parking moves: the same dialogs, once for the whole selection — the line under the title
           says how many move and what stays; no lead's contact count or X-Ray hint (there are several); Lost's "Put on hold instead" opens the bulk hold */}

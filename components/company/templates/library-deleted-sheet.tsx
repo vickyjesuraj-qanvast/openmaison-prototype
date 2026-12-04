@@ -1,17 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
 import { Button, Checkbox } from '@/components/ds'
 import { ColumnResizer, gridTracks, useColumnWidths } from '@/components/om/column-resize'
 import { Icon } from '@/components/om/icon'
 import { Avatar } from '@/components/om/avatar'
 import { Tooltip } from '@/components/om/tooltip'
 import { DetailBulkBar } from '@/components/leads/tasks/detail-bulk-bar'
-import { DangerButton, Dialog, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
-import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
-import { modalPanel, overlayFade } from '@/lib/motion'
+import { DangerButton, Dialog } from '@/components/om/dialog'
 import { displayDate } from '@/lib/format'
 import type { LibraryItem } from './library-gallery'
 import styles from './deleted-templates-sheet.module.css'
@@ -50,7 +46,6 @@ export function LibraryDeletedSheet<T extends LibraryItem>({ open, rows, crumb, 
   /* (wave E, gallery-8) The kind's fact and the usage size to what they say, up to 200 ("Countertops", "Never published", "Not on a quote
      yet" read whole) and the name takes the rest; the stylesheet's own template is this list, so an untouched sheet and a dragged one agree. */
   const tracks = gridTracks([{ key: 'sel', track: '40px' }, { key: 'title', track: 'minmax(208px, 1fr)' }, { key: 'version', track: 'fit-content(200px)' }, { key: 'deleted', track: '132px' }, { key: 'by', track: '152px' }, { key: 'quotes', track: 'fit-content(200px)' }, { key: 'actions', track: '252px' }], widths)
-  useScrollLock(open)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirm, setConfirm] = useState<{ kind: 'forever'; ids: string[] } | { kind: 'empty' } | null>(null)
   const [wasOpen, setWasOpen] = useState(false)
@@ -66,10 +61,7 @@ export function LibraryDeletedSheet<T extends LibraryItem>({ open, rows, crumb, 
     try { await fn() } finally { busyRef.current = false; setBusy(false); setPending((p) => { const n = new Set(p); ids.forEach((id) => n.delete(id)); return n }) }
   }
   const prune = (ids: string[]) => setSelected((s) => { const n = new Set(s); ids.forEach((id) => n.delete(id)); return n })
-  const panel = useRef<HTMLDivElement>(null)
   const escape = useCallback(() => { if (!confirm) onClose() }, [confirm, onClose])
-  useEscapeLayer(open, panel, escape)
-  useDialogFocus(open, panel)
   const liveSelected = useMemo(() => new Set([...selected].filter((id) => rows.some((t) => t.id === id))), [selected, rows])
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   /* (verify round 1, F204) Why a row stays: the section's rule, this row's own rule (its maker, an Owner or an Admin), or its use. */
@@ -103,78 +95,70 @@ export function LibraryDeletedSheet<T extends LibraryItem>({ open, rows, crumb, 
 
   return (
     <>
-      <AnimatePresence>
-        {open ? (
-          <motion.div className={styles.overlay} variants={overlayFade} initial="initial" animate="animate" exit="exit" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-            {/* (REG-287) the house panel (surfaceClasses.panel) takes focus on open with no ring of its own — the ring belongs to its controls */}
-            <motion.div ref={panel} className={`${surfaceClasses.panel} ${styles.panel}`} variants={modalPanel} role="dialog" aria-modal aria-label={title} tabIndex={-1}>
-              {/* (REG-725) the house head and foot: the crumb is the head's eyebrow, Empty Trash its one action before the close; no foot.
-                  (verify round 1) a phone: the title keeps the first line with the close; Empty Trash takes the line under it */}
-              <SurfaceHead title={title} eyebrow={`${crumb} /`} className={styles.heading} onClose={onClose}
-                           actions={
-                             <span className={own.delEmpty}>
-                               {rows.length > 0 && deletable.length === 0 ? (
-                                 /* (verify round 3) one reason for every row says it; rows kept for different reasons (a preset beside Dane's template) never
-                                    read "still in use" when a rule keeps them — each row says its own reason */
-                                 <Tooltip label={(() => { const k = [...new Set(rows.map(kept))]; return k.length === 1 && k[0] ? (rows.length > 1 && rows.every((t) => !!ruled(t)) ? plural(k[0]) : k[0]) : rows.some((t) => !!ruled(t)) ? `None of these ${noun.many} can be deleted for good — each row says why` : `Every deleted ${noun.one} is still in use — restore them instead` })()}><span><Button variant="secondary" appearance="outlined" isDisabled>Delete all forever</Button></span></Tooltip>
-                               ) : (
-                                 <Button variant="secondary" appearance="outlined" onPress={() => setConfirm({ kind: 'empty' })} isDisabled={deletable.length === 0}>Delete all forever</Button>
-                               )}
-                             </span>
-                           } />
-              <div className={styles.body} data-bulk={liveSelected.size > 0 || undefined}>
-                {sharedWhy ? <p className={own.delNote} data-testid="deleted-sheet-note"><Icon name={rows.every((t) => !!noRestore(t) || !!ruled(t)) ? 'lock' : 'info'} size={16} weight={300} />{sharedText}</p> : null}
-                {/* (REG-727) The table core: Selection + Title wear .pin, and Title — the last frozen column, data-pin-edge — draws
-                    the 1px edge at rest and the shadow while the card is scrolled sideways. */}
-                <div className={styles.card} role="table" aria-label={ariaLabel} data-cols="library-deleted" style={tracks ? ({ '--tracks': tracks } as React.CSSProperties) : undefined}
-                     onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0)}>
-                  <div className={styles.head} role="row">
-                    <div className={`${styles.hCell} ${styles.colSel} ${styles.pin}`} role="columnheader">
-                      <Checkbox isSelected={pickable.length > 0 && pickable.every((t) => liveSelected.has(t.id))} isIndeterminate={liveSelected.size > 0 && !pickable.every((t) => liveSelected.has(t.id))} isDisabled={!pickable.length} onChange={toggleAll} aria-label={`Select all deleted ${noun.many}`} />
-                    </div>
-                    <div className={`${styles.hCell} ${styles.colTitle} ${styles.pin}`} data-pin-edge="" role="columnheader"><span className={styles.hLabel}>{nameLabel}</span><ColumnResizer table="library-deleted" column="title" label={nameLabel} min={72} /></div>
-                    <div className={`${styles.hCell} ${styles.colVersion}`} role="columnheader"><span className={styles.hLabel}>{meta.label}</span><ColumnResizer table="library-deleted" column="version" label={meta.label} min={72} /></div>
-                    <div className={`${styles.hCell} ${styles.colDeleted}`} role="columnheader"><span className={styles.hLabel}>Deleted</span><ColumnResizer table="library-deleted" column="deleted" label="Deleted" min={72} /></div>
-                    <div className={`${styles.hCell} ${styles.colBy}`} role="columnheader"><span className={styles.hLabel}>{byLabel}</span><ColumnResizer table="library-deleted" column="by" label={byLabel} min={72} /></div>
-                    <div className={`${styles.hCell} ${styles.colQuotes}`} role="columnheader"><span className={styles.hLabel}>{usageLabel}</span><ColumnResizer table="library-deleted" column="quotes" label={usageLabel} min={72} /></div>
-                    <div className={`${styles.hCell} ${styles.colActions}`} role="columnheader"><span className={styles.hLabel}>Actions</span></div>
-                  </div>
-                  {rows.length === 0 ? <div className={styles.emptyRow}>No deleted {noun.many}.</div> : rows.map((t) => {
-                    const reason = kept(t)
-                    const locked = noRestore(t)
-                    return (
-                      <div key={t.id} className={styles.row} role="row" data-selected={liveSelected.has(t.id) || undefined} data-why={(!sharedWhy && !!whyOf(t)) || undefined} data-testid="deleted-library-row">
-                        <div className={`${styles.cell} ${styles.colSel} ${styles.pin}`} role="cell">{idle(t) ? <Tooltip label={noRestore(t)!}><span><Checkbox isSelected={false} isDisabled aria-label={`Select ${t.title}`} /></span></Tooltip> : <Checkbox isSelected={liveSelected.has(t.id)} onChange={() => toggle(t.id)} aria-label={`Select ${t.title}`} />}</div>
-                        <div className={`${styles.cell} ${styles.colTitle} ${styles.pin}`} data-pin-edge="" role="cell"><span className={styles.thumb} aria-hidden>{glyph(t)}</span>
-                          <span className={own.delNameStack}><span className={styles.name}>{t.title}</span>{!sharedWhy && whyOf(t) ? <span className={own.delWhy} data-testid="deleted-row-why">{whyOf(t)}</span> : null}</span></div>
-                        <div className={`${styles.cell} ${styles.colVersion}`} role="cell"><span className={styles.plain}>{meta.value(t)}</span></div>
-                        <div className={`${styles.cell} ${styles.colDeleted}`} role="cell"><span className={styles.plain}>{t.deletedAt ? displayDate(t.deletedAt) : '--'}</span></div>
-                        <div className={`${styles.cell} ${styles.colBy}`} role="cell">{t.author ? <><Avatar name={t.author} color={t.authorColor ?? 'var(--om-color-on-surface-secondary)'} size={24} tooltip={false} /><span className={styles.plain}>{t.author}</span></> : <span className={styles.plain}>--</span>}</div>
-                        <div className={`${styles.cell} ${styles.colQuotes}`} role="cell"><span className={`${styles.plain} ${own.delWide}`}>{usage(t)}</span>
-                          {/* (verify round 1) as a card (a phone, a touch tablet) the hidden columns' facts ride one labelled line — never a bare "Linked" */}
-                          <span className={own.delLine}>{[meta.value(t), usage(t) === '--' ? null : /\d/.test(usage(t)) ? usage(t) : `${usageLabel}: ${usage(t)}`, t.deletedAt ? `Deleted ${displayDate(t.deletedAt)}` : null, t.author ? `${byLabel} ${t.author}` : null].filter((x) => x && x !== '--' && x !== '—').join(' · ')}</span></div>
-                        <div className={`${styles.cell} ${styles.colActions}`} role="cell">
-                          {locked ? (
-                            <Tooltip label={locked}><button type="button" className={styles.link} aria-disabled="true" onClick={(e) => e.preventDefault()}>Restore</button></Tooltip>
-                          ) : <button type="button" className={styles.link} disabled={pending.has(t.id)} onClick={() => { prune([t.id]); void run([t.id], () => onRestore([t.id])) }}>Restore</button>}
-                          {reason ? (
-                            <Tooltip label={reason}><button type="button" className={styles.link} data-danger aria-disabled="true" onClick={(e) => e.preventDefault()}>Delete forever</button></Tooltip>
-                          ) : (
-                            <button type="button" className={styles.link} data-danger disabled={pending.has(t.id)} onClick={() => setConfirm({ kind: 'forever', ids: [t.id] })}>Delete forever</button>
-                          )}
-                        </div>
-                      </div>
-                    )
-                  })}
+      {/* (round 19, F-6) The house Dialog: the Deleted trio's shape — the crumb as the eyebrow, Empty Trash the one action before the close (on a phone, the line
+          under the title: the `heading` class), no foot, the full screen on a phone; the floating bar anchors on its panel. */}
+      <Dialog open={open} onClose={escape} title={title} eyebrow={`${crumb} /`} size="modal" width={1200} minHeight={480} phoneFull anchor capped tight headClassName={styles.heading} band={liveSelected.size > 0}
+              bodyProps={{ className: styles.body }}
+              actions={(
+                  <span className={own.delEmpty}>
+                    {rows.length > 0 && deletable.length === 0 ? (
+                      /* (verify round 3) one reason for every row says it; rows kept for different reasons (a preset beside Dane's template) never
+                         read "still in use" when a rule keeps them — each row says its own reason */
+                      <Tooltip label={(() => { const k = [...new Set(rows.map(kept))]; return k.length === 1 && k[0] ? (rows.length > 1 && rows.every((t) => !!ruled(t)) ? plural(k[0]) : k[0]) : rows.some((t) => !!ruled(t)) ? `None of these ${noun.many} can be deleted for good — each row says why` : `Every deleted ${noun.one} is still in use — restore them instead` })()}><span><Button variant="secondary" appearance="outlined" isDisabled>Delete all forever</Button></span></Tooltip>
+                    ) : (
+                      <Button variant="secondary" appearance="outlined" onPress={() => setConfirm({ kind: 'empty' })} isDisabled={deletable.length === 0}>Delete all forever</Button>
+                    )}
+                  </span>
+              )}>
+        {sharedWhy ? <p className={own.delNote} data-testid="deleted-sheet-note"><Icon name={rows.every((t) => !!noRestore(t) || !!ruled(t)) ? 'lock' : 'info'} size={16} weight={300} />{sharedText}</p> : null}
+        {/* (REG-727) The table core: Selection + Title wear .pin, and Title — the last frozen column, data-pin-edge — draws
+            the 1px edge at rest and the shadow while the card is scrolled sideways. */}
+        <div className={styles.card} role="table" aria-label={ariaLabel} data-cols="library-deleted" style={tracks ? ({ '--tracks': tracks } as React.CSSProperties) : undefined}
+             onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0)}>
+          <div className={styles.head} role="row">
+            <div className={`${styles.hCell} ${styles.colSel} ${styles.pin}`} role="columnheader">
+              <Checkbox isSelected={pickable.length > 0 && pickable.every((t) => liveSelected.has(t.id))} isIndeterminate={liveSelected.size > 0 && !pickable.every((t) => liveSelected.has(t.id))} isDisabled={!pickable.length} onChange={toggleAll} aria-label={`Select all deleted ${noun.many}`} />
+            </div>
+            <div className={`${styles.hCell} ${styles.colTitle} ${styles.pin}`} data-pin-edge="" role="columnheader"><span className={styles.hLabel}>{nameLabel}</span><ColumnResizer table="library-deleted" column="title" label={nameLabel} min={72} /></div>
+            <div className={`${styles.hCell} ${styles.colVersion}`} role="columnheader"><span className={styles.hLabel}>{meta.label}</span><ColumnResizer table="library-deleted" column="version" label={meta.label} min={72} /></div>
+            <div className={`${styles.hCell} ${styles.colDeleted}`} role="columnheader"><span className={styles.hLabel}>Deleted</span><ColumnResizer table="library-deleted" column="deleted" label="Deleted" min={72} /></div>
+            <div className={`${styles.hCell} ${styles.colBy}`} role="columnheader"><span className={styles.hLabel}>{byLabel}</span><ColumnResizer table="library-deleted" column="by" label={byLabel} min={72} /></div>
+            <div className={`${styles.hCell} ${styles.colQuotes}`} role="columnheader"><span className={styles.hLabel}>{usageLabel}</span><ColumnResizer table="library-deleted" column="quotes" label={usageLabel} min={72} /></div>
+            <div className={`${styles.hCell} ${styles.colActions}`} role="columnheader"><span className={styles.hLabel}>Actions</span></div>
+          </div>
+          {rows.length === 0 ? <div className={styles.emptyRow}>No deleted {noun.many}.</div> : rows.map((t) => {
+            const reason = kept(t)
+            const locked = noRestore(t)
+            return (
+              <div key={t.id} className={styles.row} role="row" data-selected={liveSelected.has(t.id) || undefined} data-why={(!sharedWhy && !!whyOf(t)) || undefined} data-testid="deleted-library-row">
+                <div className={`${styles.cell} ${styles.colSel} ${styles.pin}`} role="cell">{idle(t) ? <Tooltip label={noRestore(t)!}><span><Checkbox isSelected={false} isDisabled aria-label={`Select ${t.title}`} /></span></Tooltip> : <Checkbox isSelected={liveSelected.has(t.id)} onChange={() => toggle(t.id)} aria-label={`Select ${t.title}`} />}</div>
+                <div className={`${styles.cell} ${styles.colTitle} ${styles.pin}`} data-pin-edge="" role="cell"><span className={styles.thumb} aria-hidden>{glyph(t)}</span>
+                  <span className={own.delNameStack}><span className={styles.name}>{t.title}</span>{!sharedWhy && whyOf(t) ? <span className={own.delWhy} data-testid="deleted-row-why">{whyOf(t)}</span> : null}</span></div>
+                <div className={`${styles.cell} ${styles.colVersion}`} role="cell"><span className={styles.plain}>{meta.value(t)}</span></div>
+                <div className={`${styles.cell} ${styles.colDeleted}`} role="cell"><span className={styles.plain}>{t.deletedAt ? displayDate(t.deletedAt) : '--'}</span></div>
+                <div className={`${styles.cell} ${styles.colBy}`} role="cell">{t.author ? <><Avatar name={t.author} color={t.authorColor ?? 'var(--om-color-on-surface-secondary)'} size={24} tooltip={false} /><span className={styles.plain}>{t.author}</span></> : <span className={styles.plain}>--</span>}</div>
+                <div className={`${styles.cell} ${styles.colQuotes}`} role="cell"><span className={`${styles.plain} ${own.delWide}`}>{usage(t)}</span>
+                  {/* (verify round 1) as a card (a phone, a touch tablet) the hidden columns' facts ride one labelled line — never a bare "Linked" */}
+                  <span className={own.delLine}>{[meta.value(t), usage(t) === '--' ? null : /\d/.test(usage(t)) ? usage(t) : `${usageLabel}: ${usage(t)}`, t.deletedAt ? `Deleted ${displayDate(t.deletedAt)}` : null, t.author ? `${byLabel} ${t.author}` : null].filter((x) => x && x !== '--' && x !== '—').join(' · ')}</span></div>
+                <div className={`${styles.cell} ${styles.colActions}`} role="cell">
+                  {locked ? (
+                    <Tooltip label={locked}><button type="button" className={styles.link} aria-disabled="true" onClick={(e) => e.preventDefault()}>Restore</button></Tooltip>
+                  ) : <button type="button" className={styles.link} disabled={pending.has(t.id)} onClick={() => { prune([t.id]); void run([t.id], () => onRestore([t.id])) }}>Restore</button>}
+                  {reason ? (
+                    <Tooltip label={reason}><button type="button" className={styles.link} data-danger aria-disabled="true" onClick={(e) => e.preventDefault()}>Delete forever</button></Tooltip>
+                  ) : (
+                    <button type="button" className={styles.link} data-danger disabled={pending.has(t.id)} onClick={() => setConfirm({ kind: 'forever', ids: [t.id] })}>Delete forever</button>
+                  )}
                 </div>
               </div>
-              <DetailBulkBar inset count={liveSelected.size}
-                             actions={[{ label: 'Restore', onClick: () => { const ids = [...liveSelected].filter((id) => { const t = rows.find((x) => x.id === id); return t && !noRestore(t) }); prune(ids); if (ids.length) void run(ids, () => onRestore(ids)) } }, ...(purgeBlock ? [] : [{ label: 'Delete forever', tone: 'danger' as const, onClick: () => setConfirm({ kind: 'forever', ids: purgeable([...liveSelected]) }) }])]}
-                             onClear={() => setSelected(new Set())} />
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+            )
+          })}
+        </div>
+
+        <DetailBulkBar inset count={liveSelected.size}
+                       actions={[{ label: 'Restore', onClick: () => { const ids = [...liveSelected].filter((id) => { const t = rows.find((x) => x.id === id); return t && !noRestore(t) }); prune(ids); if (ids.length) void run(ids, () => onRestore(ids)) } }, ...(purgeBlock ? [] : [{ label: 'Delete forever', tone: 'danger' as const, onClick: () => setConfirm({ kind: 'forever', ids: purgeable([...liveSelected]) }) }])]}
+                       onClear={() => setSelected(new Set())} />
+      </Dialog>
       <Dialog nested open={confirm?.kind === 'forever'} onClose={() => setConfirm(null)} width={400}   /* (sweep S5 #27) over the open sheet: the lighter scrim */
               title={confirm?.kind === 'forever' && confirm.ids.length !== 1 ? `Delete ${confirm.ids.length} ${noun.many} forever?` : `Delete this ${noun.one} forever?`} subtitle={confirmTarget?.title}
               footer={<><Button variant="secondary" appearance="outlined" onPress={() => setConfirm(null)}>Cancel</Button>

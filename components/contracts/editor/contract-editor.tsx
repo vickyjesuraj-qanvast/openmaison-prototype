@@ -25,10 +25,10 @@ import { TABLET_DOWN, TABLET_LANDSCAPE, useMediaQuery } from '@/lib/breakpoint'
 import { useScrollLock } from '@/components/om/use-scroll-lock'
 import { Drawer } from '@/components/om/drawer'
 import { backLabel, withFrom } from '@/lib/nav'
-import { displayDate, inputDate, parseInputDate, phoneTyped, possessive } from '@/lib/format'
+import { displayDate, displayDateNear, inputDate, parseInputDate, phoneTyped, possessive } from '@/lib/format'
 import { CONTRACT_STATUSES, type ContractStatus } from '@/lib/leads/contract-filters'
 import { contractStatusLabel } from '@/lib/contracts/status-words'   // (the calm UI build 2026-10-27, W-363) the display words over the stored status
-import { quoteStatusLabel } from '@/lib/quotes/status-words'
+import { quoteStatusLabel, quoteStatusTone } from '@/lib/quotes/status-words'
 import { contractLink, firstName, longDate, reminderMessage, savedLabel, SIGN_SEND_LINE, signCodeLine, signingLink, signingMessage, tokenOf } from '@/lib/contracts/model'
 import { contractIssuer, issuerChoices } from '@/lib/contracts/issuer'
 import { money2 } from '@/lib/quotes/math'
@@ -84,6 +84,7 @@ import { useTypicalNote } from '../use-typical-note'   // (Cut 9 2026-11-07 — 
 import { wordsFor } from '@/lib/menu/model'
 import quoteStyles from '@/components/quotes/editor/quote-editor.module.css'
 import styles from './contract-editor.module.css'
+import { scrollBehavior } from '@/lib/motion'
 
 const AUTOSAVE_MS = 600
 /** (Contracts on the move, P-02) The Edit list's sections, as the address names them (`?edit=<key>`; `?edit=1` is the list). */
@@ -455,7 +456,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
       ? { label: `Draft the WhatsApp to ${clientFirst}`, answer: () => Promise.resolve({ title: 'Not ready to send yet', text: `The signing link’s WhatsApp is drafted in Send — it opens once this is fixed:`, rows: [fixRow(blockIssue, 0)] }) }
       : { label: `Draft the WhatsApp to ${clientFirst}`, run: () => setSendOpen(true) }] : []),
     ...(uploaded ? [] : [{ label: 'What’s in this contract?', answer: () => Promise.resolve(outline.length
-      ? { title: `${outline.length === 1 ? '1 heading' : `${outline.length} headings`}`, text: 'Its outline — open one to go to it on the paper.', rows: outline.map((h, i) => ({ id: `h-${i}`, label: h.text, run: () => { if (editor.current) editor.current.scrollToHeading(i); else if (narrow && !readOnlyMove) { pendingHeading.current = i; openSection('document', null, true) } else (document.querySelector('[data-testid="contract-signed-copy"]')?.querySelectorAll('h1, h2, h3')[i] as HTMLElement | undefined)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) } })) }
+      ? { title: `${outline.length === 1 ? '1 heading' : `${outline.length} headings`}`, text: 'Its outline — open one to go to it on the paper.', rows: outline.map((h, i) => ({ id: `h-${i}`, label: h.text, run: () => { if (editor.current) editor.current.scrollToHeading(i); else if (narrow && !readOnlyMove) { pendingHeading.current = i; openSection('document', null, true) } else (document.querySelector('[data-testid="contract-signed-copy"]')?.querySelectorAll('h1, h2, h3')[i] as HTMLElement | undefined)?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }) } })) }
       : { title: isBlankDoc(body) ? 'The document is empty' : 'No headings yet', text: isBlankDoc(body) ? 'Start writing, or insert a field — or start again from a template.' : 'Add a heading from the formatting bar and it shows here.' }) } satisfies MaisonSuggestion]),
     ...writeRows.map((r) => ({ label: r.label, run: () => writing.openAction(r.action, { html: body }) })),   // (pending modules S29)
   ]
@@ -493,7 +494,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
   const docLine = uploaded ? (pdf ? pdf.name : 'No PDF attached yet') : blank ? 'Empty — nothing written yet'
     : [`${outline.length} ${outline.length === 1 ? 'clause' : 'clauses'}`, fieldCount ? `${fieldCount} ${fieldCount === 1 ? 'field fills' : 'fields fill'} in` : null, signWords.length ? `${signWords.join(' and ')} sign${signWords.length === 1 ? 's' : ''}` : 'nowhere to sign yet'].filter(Boolean).join(' · ')
   const sectionRows: SectionRow<ContractEditKey>[] = [
-    { key: 'details', label: 'Details', summary: [recipientName || lead.name, phoneTyped(recipientPhone || lead.phone), displayDate(new Date(contractDate)), namedQuote?.number ?? 'No quote', entities.length > 1 ? issuer.name : null].filter(Boolean).join(' · ') },
+    { key: 'details', label: 'Details', summary: [recipientName || lead.name, phoneTyped(recipientPhone || lead.phone), displayDateNear(new Date(contractDate), clock), namedQuote?.number ?? 'No quote', entities.length > 1 ? issuer.name : null].filter(Boolean).join(' · ') },
     { key: 'document', label: 'Document', summary: docLine },
     { key: 'fields', label: 'Signature fields', summary: fieldsLine },
     { key: 'gates', label: 'Before the client signs', summary: gatesLine },
@@ -642,7 +643,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                                    <span className={styles.recipientName}>{namedQuote ? namedQuote.number : 'No quote'}</span>
                                    {namedQuote ? <span className={styles.recipientMeta}>· {money2(namedQuote.amountMinor)}</span> : null}
                                    {/* (UX audit C2) the quote's status, where the contract names it — a Draft reads as one */}
-                                   {namedQuote ? <span className={styles.quoteStatus} data-testid="contract-quote-status"><MetaChip color={namedQuote.status === 'Signed' ? 'green' : namedQuote.status === 'Draft' || namedQuote.status === 'Sent for Approval' ? 'yellow' : 'default'}>{quoteStatusLabel(namedQuote.status)}</MetaChip></span> : null}
+                                   {namedQuote ? <span className={styles.quoteStatus} data-testid="contract-quote-status"><MetaChip color={quoteStatusTone(namedQuote.status)}>{quoteStatusLabel(namedQuote.status)}</MetaChip></span> : null}
                                    {quoteGone ? <span className={styles.quoteWarn}><Icon name="warning" size={16} /></span> : null}
                                  </span>
                                )} />
@@ -701,7 +702,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
 
         <div className={styles.body}>
           {!uploaded && outlinePref && !narrow ? <OutlinePane items={outline} onClose={() => setOutlinePref(false)}
-                                                      onPick={(i) => { if (editor.current) editor.current.scrollToHeading(i); else (document.querySelector('[data-testid="contract-signed-copy"]')?.querySelectorAll('h1, h2, h3')[i] as HTMLElement | undefined)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }} /> : null}
+                                                      onPick={(i) => { if (editor.current) editor.current.scrollToHeading(i); else (document.querySelector('[data-testid="contract-signed-copy"]')?.querySelectorAll('h1, h2, h3')[i] as HTMLElement | undefined)?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }) }} /> : null}
           <div className={styles.stage}>
             {uploaded ? (
               /* (pending modules S03) the PDF itself, kept in the lead's Files › Contract & VOs — the client reads this very file on the link */
@@ -739,8 +740,8 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                             title={title.trim() || 'Untitled contract'} recipient={{ name: recipientName || lead.name, phone: recipientPhone || lead.phone, first: clientFirst }}
                             status={status} statusSlot={cs?.waiting ? <>{statusPill}<ToCountersignChip /></> : statusPill}
                             metaWords={[contract.templateId ? 'From template' : null /* (the restore 2026-10-31, R-208) the phone hero's word again */, uploaded ? (pdf?.picture ? 'Signed on paper · a photo' : 'Uploaded PDF') : null, contract.bundleId && status === 'Sent to Client' ? 'Sent together' : null].filter((w): w is string => !!w)}
-                            signedLine={status === 'Signed' ? `Signed${signedAt ? ` ${displayDate(signedAt)}` : ''} · ${contract.signedBy ? `by ${contract.signedBy} online` : 'marked by the studio'}` : null}
-                            contractDate={contractDate}
+                            signedLine={status === 'Signed' ? `Signed${signedAt ? ` ${displayDateNear(signedAt, clock)}` : ''} · ${contract.signedBy ? `by ${contract.signedBy} online` : 'marked by the studio'}` : null}
+                            contractDate={contractDate} now={clock}
                             quote={namedQuote ? { number: namedQuote.number, amountText: money2(namedQuote.amountMinor), status: namedQuote.status, gone: quoteGone } : null}
                             quoteSheet={quoteMenu(true)} onQuoteRow={() => { if (signedLock) openQuote(); else setQuoteOpen((o) => !o) }}
                             onDate={() => { if (!signedLock) openSection('details', 'date', true) }}
@@ -829,7 +830,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
 
         <Drawer open={!uploaded && narrow && outlineDrawer} onClose={() => setOutlineDrawer(false)} title="Outline" label="Outline" width="narrow">
           <OutlinePane inDrawer items={outline} onClose={() => setOutlineDrawer(false)}
-                       onPick={(i) => { setOutlineDrawer(false); if (editor.current) editor.current.scrollToHeading(i); else (document.querySelector('[data-testid="contract-signed-copy"]')?.querySelectorAll('h1, h2, h3')[i] as HTMLElement | undefined)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }} />
+                       onPick={(i) => { setOutlineDrawer(false); if (editor.current) editor.current.scrollToHeading(i); else (document.querySelector('[data-testid="contract-signed-copy"]')?.querySelectorAll('h1, h2, h3')[i] as HTMLElement | undefined)?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }) }} />
         </Drawer>
         <ESignPanel open={esign} onClose={() => setEsign(false)} hasStudioSignature={!!me?.signatureKind} onInsert={(html) => editor.current?.insertHtml(html)}
                     gates={gates} uploaded={uploaded} locked={signedLock} onGates={(p) => { setGates((g) => ({ ...g, ...p })); queue(p) }} />
@@ -843,7 +844,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                               {data.standardDocs > 0 ? <span className={styles.markSigned} data-testid="send-standard-docs"><span className={styles.footNote}>{data.standardDocs === 1 ? 'Your standard document goes with it' : `Your ${data.standardDocs} standard documents go with it`} through Send together.</span><Button appearance="text" onPress={() => { setSendOpen(false); go(`/leads/${lead.id}/contracts?bundle=${encodeURIComponent(contract.id)}`) }}>Send together</Button></span> : null}
                             </> : undefined}
                             onMarkSigned={() => { setSendOpen(false); setSignedOpen(true) }}   /* (UX audit C9) signed in person: the other way it comes back */
-                            notes={[...issues.filter((i) => !i.blocking).map((i) => i.label), ...typicalNote]}
+                            notes={[...issues.filter((i) => !i.blocking && !i.approves).map((i) => i.label), ...typicalNote]} approves={issues.find((i) => i.approves)?.label ?? null}
                             numberChange={numberChange}
                             draft={(name) => (contract.toRead ? letterMessage({ clientFirst: firstName(name), studio: values['studio.name'] ?? studio.name, title: title.trim() || 'letter', link, toRead: true }) : signingMessage({ clientFirst: firstName(name), studio: values['studio.name'] ?? studio.name, title: title.trim() || 'agreement', link }))}
                             onSend={async ({ name, phone, message }) => {

@@ -1,5 +1,6 @@
 'use client'
 
+import { DialogLead } from './dialog-lead'
 import { useRef, useState, type MouseEvent } from 'react'
 import { Button, Checkbox, SearchBar, Switch } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
@@ -127,7 +128,6 @@ export function PoDialog({ open, initial, context, projects, onPickProject, vend
   return (
     <>
       <Dialog open={open} onClose={onClose} title={initial ? `Edit ${initial.number}` : 'New purchase order'} size="form" width={1200} closeOnScrim={false}
-              subtitle={initial && (initial.vendorAnswer === 'changes' || initial.vendorAnswer === 'declined') ? 'Changed, it goes back to a Draft — send it again for the vendor to answer.' : 'For a sub-contractor or a supplier. It is saved as a Draft with its number; the vendor gets it on WhatsApp with a link to accept it.'}
               footer={<>
                 <Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button>
                 <Button variant="secondary" appearance="outlined" onPress={() => save('draft')} isDisabled={busy || !context} data-testid="po-save-draft">Save as draft</Button>
@@ -136,6 +136,7 @@ export function PoDialog({ open, initial, context, projects, onPickProject, vend
                   : <Button onPress={() => save(waits ? 'submit' : 'send')} isDisabled={busy || !context} data-testid="po-save-send">{busy ? 'Saving…' : sendLabel}</Button>}
               </>}>
         <div className={money.fields} data-testid="po-dialog">
+          <DialogLead>{initial && (initial.vendorAnswer === 'changes' || initial.vendorAnswer === 'declined') ? 'Changed, it goes back to a Draft — send it again for the vendor to answer.' : 'For a sub-contractor or a supplier. It is saved as a Draft with its number; the vendor gets it on WhatsApp with a link to accept it.'}</DialogLead>   {/* (round 19, ST-23) was the head's subtitle */}
           {projects && !initial ? (
             <TextField label="Project" mode="select" searchable required options={projects.map((p) => `${p.number} · ${p.name}`)} value={context ? `${context.project.number} · ${context.project.name}` : ''}
                        onChange={(v) => { const p = projects.find((x) => `${x.number} · ${x.name}` === v); if (p) onPickProject?.(p.id) }} error={tried && !context ? 'Pick the project it is for' : undefined} helper="A PO is for one project — its signed quote’s lines can be added" />

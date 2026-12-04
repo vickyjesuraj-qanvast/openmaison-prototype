@@ -203,6 +203,8 @@ export type LibraryGalleryProps<T extends LibraryItem> = {
   defaultView?: 'grid' | 'list'
   /** (UX audit S7) Narrow the list to one of the filters — a fresh object each time (an import's "just imported" to-do). */
   focusFilter?: { key: string } | null
+  /** (round 19, ST-04 — REG-8321) The filter the page opens on (Settings' count of what waits: `?filter=awaiting`); an unknown key stays on All. */
+  initialFilter?: string
   /** (UX audit S12) A library with one way to make an entry (Materials): a plain button with its name, in place of a New ▾ of one row. */
   newAction?: (place: LibraryPlace) => { label: string; onPress: () => void }
   /** (Contracts on the move, P-10 · C-01 C-02 C-03 C-05 C-07 · C-14 — his "please check and built accordingly" 2026-10-22; OPT-IN, Templates ›
@@ -302,13 +304,16 @@ export function LibraryGallery<T extends LibraryItem>(p: LibraryGalleryProps<T>)
   const welcome = firstRun ? p.empty.welcome ?? null : null
   /* (UX audit build) the shape this library opened on — its loading ghost draws the same one next time (lib/ghost-shape.tsx) */
   useRememberShape(libraryShape(p.tableKey), firstRun)
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useState(p.initialFilter ?? 'all')
   /* (UX audit S7) the caller's nudge onto one filter (render-phase adjust: a new object, a new narrowing) */
   const [seenFocus, setSeenFocus] = useState(p.focusFilter ?? null)
   if ((p.focusFilter ?? null) !== seenFocus) { setSeenFocus(p.focusFilter ?? null); if (p.focusFilter) setFilter(p.focusFilter.key) }
   const [listPref, setListPref] = useFlagPref(`om.${p.tableKey}.list`, p.defaultView === 'list')
   const view: 'grid' | 'list' = phone || rowsView || !listPref ? 'grid' : 'list'   // (P-10) the rows take the cards' place, and the list's
   const foldColumns = view === 'list' && tabletDown   // (verify round 3) Column settings in ⋮ at 768–1024
+  /* (round 19, ST-01 — REG-8340) At 768–1024 the Settings pane takes 200 of the row's width: the toolbar keeps the approvals pill, New ▾, the search glyph and
+     ⋮ — New folder and the List / Grid switch move into the ⋮ ("New folder", "View: Grid"), so the ⋮ always stays inside the frame (the record tab's rule) */
+  const foldTools = tabletDown && !phone
   const [newOpen, setNewOpen] = useState(false)
   const [statusOpen, setStatusOpen] = useState(false)
   const statusAnchor = useRef<HTMLButtonElement | null>(null)
@@ -389,7 +394,10 @@ export function LibraryGallery<T extends LibraryItem>(p: LibraryGalleryProps<T>)
   const folderCount = (f: Folder) => {
     const n = items.filter((t) => placeIdOf(t) === f.id).length
     const subs = foldersIn(flist, f.id).length
-    return [n || !subs ? countLine(n, noun.one, noun.many) : null, subs ? countLine(subs, 'folder', 'folders') : null].filter(Boolean).join(' · ')
+    /* (round 19, ST-04 — REG-8321) a folder holding what waits on someone says so — the template no longer hides in it: "· 1 waiting" */
+    const wait = (p.filters ?? []).find((x) => x.attention)
+    const waiting = wait ? items.filter((t) => { if (!wait.test(t)) return false; for (let at = placeIdOf(t); at; at = flist.find((x) => x.id === at)?.parentId ?? null) if (at === f.id) return true; return false }).length : 0
+    return [n || !subs ? countLine(n, noun.one, noun.many) : null, subs ? countLine(subs, 'folder', 'folders') : null, waiting ? `${waiting} waiting` : null].filter(Boolean).join(' · ')
   }
   /** Where a found entry lives, from where you stand: "BTO" inside HDB; nothing when it sits right here. */
   const placeText = (t: T) => { const at = placeIdOf(t); if (at === openId) return ''; return trailTo(flist, at).slice(trail.length).map((f) => f.name).join(' / ') }
@@ -564,9 +572,11 @@ export function LibraryGallery<T extends LibraryItem>(p: LibraryGalleryProps<T>)
 
   const kebab = (
     <LibraryKebab open={kebabOpen} onOpenChange={setKebabOpen} deletedCount={deleted.length} onDeleted={() => setDeletedOpen(true)} label={p.deletedLabel} sheetTitle={p.shell?.title}>
-      {foldColumns || pageRows.length ? (
+      {foldColumns || foldTools || pageRows.length ? (
         <>
           {foldColumns ? <DropdownItem onSelect={() => { setKebabOpen(false); setColumnsOpen(true) }}>Column settings</DropdownItem> : null}
+          {foldTools && !firstRun && !rowsView ? <DropdownItem onSelect={() => { setKebabOpen(false); setListPref(view !== 'list') }} help={`Switch to ${view === 'list' ? 'Grid' : 'List'}`}>View: {view === 'list' ? 'List' : 'Grid'}</DropdownItem> : null}
+          {foldTools && !firstRun && F ? <DropdownItem onSelect={() => { setKebabOpen(false); setNaming({ open: true, folder: null }) }} disabled={!!F.block} help={F.block ?? undefined}>New folder</DropdownItem> : null}
           {pageRows.map((it) => <DropdownItem key={it.label} onSelect={() => { setKebabOpen(false); it.onSelect() }} disabled={it.disabled} help={it.disabled ? it.title : undefined}>{it.label}</DropdownItem>)}
         </>
       ) : null}
@@ -613,8 +623,11 @@ export function LibraryGallery<T extends LibraryItem>(p: LibraryGalleryProps<T>)
           {/* (REG-666) A to-do shows only while something here waits for it; a press narrows the list to it. */}
           {(p.filters ?? []).filter((f) => f.attention && (counts[f.key] ?? 0) > 0).map((f) => (
             <span key={f.key} className={styles.todo}>
-              <ScopePill tone="attention" icon={f.icon ?? 'approval'} menu={false} label={f.attention!(counts[f.key] ?? 0)} short={String(counts[f.key] ?? 0)} selected={activeFilter === f.key}
-                         onClick={() => setFilter(activeFilter === f.key ? 'all' : f.key)} />
+              {/* (r19 regression 2026-12-04, needs-a-call 1 built as recommended) an approvals pill wears the approval mark's waiting tone —
+                  never purple (REG-8000); on a phone it says its count alone so the bar stays one row of chrome (the phone standard), its
+                  words its accessible name — REG-8321's word holds from 768 up */}
+              <ScopePill tone={(f.icon ?? 'approval') === 'approval' ? 'approval' : 'attention'} icon={f.icon ?? 'approval'} menu={false} label={f.attention!(counts[f.key] ?? 0)} selected={activeFilter === f.key}
+                         short={phone ? String(counts[f.key] ?? 0) : undefined} onClick={() => setFilter(activeFilter === f.key ? 'all' : f.key)} />
             </span>
           ))}
             <>
@@ -636,7 +649,7 @@ export function LibraryGallery<T extends LibraryItem>(p: LibraryGalleryProps<T>)
           {/* (REG-735) On the first run only ⋮ stays — New, the folder, search, Filters and the views have nothing to act on yet. */}
           {firstRun ? null : (<>
           {/* (REG-541) The tab's own New ▾ leads the cluster; its kebab (Deleted Templates) closes it — the tab toolbars' order. */}
-          {F ? (
+          {F && !foldTools ? (
             /* (REG-664) New Folder, as the Files tab's toolbar has it — in the open folder. (wave E, gallery-9) On a phone it rides New ▾ (its
                last row), so the one row keeps the scope, New, Search, Filters and ⋮; it stays out here when New ▾ is closed to this member. */
             <span className={styles.folderSlot} data-keep={p.newBlock || p.newAction ? '' : undefined}>
@@ -669,7 +682,7 @@ export function LibraryGallery<T extends LibraryItem>(p: LibraryGalleryProps<T>)
           {p.facets?.length ? <span className={styles.filterWrap}><Tooltip label="Filters" shortcut="filters"><IconButton icon="filter_list" data-kb="filters" data-kb-label="Filters" label={activeFacets.length ? `Filters (${activeFacets.length} active)` : 'Filters'} onClick={() => setFacetsOpen(true)} selected={activeFacets.length > 0} /></Tooltip>{activeFacets.length ? <span className={styles.filterBadge} aria-hidden>{activeFacets.length}</span> : null}</span> : null}
           {view === 'list' ? <span className={styles.columnsTool}><Tooltip label="Column settings"><IconButton icon="tune" label="Column settings" onClick={() => setColumnsOpen(true)} /></Tooltip></span> : null}
           {/* (P-10) the rows are the one view on a phone and a tablet held upright — no toggle there */}
-          {rowsView ? null : <span className={gallery.viewToggle} data-kb="view">
+          {rowsView || foldTools ? null : <span className={gallery.viewToggle} data-kb="view">
             <SegmentedIconToggle label="View" value={view} options={[{ value: 'list', icon: 'view_list', label: 'List view' }, { value: 'grid', icon: 'view_kanban', label: 'Grid view' }]} onChange={(v) => setListPref(v === 'list')} />
           </span>}
           </>)}
@@ -931,7 +944,7 @@ function LibraryTable<T extends LibraryItem>({ kbNoun, frozenKebab = false, rows
           <div className={`${table.cell} ${cls ?? ''} ${L.pinned(key) ? table.pin : ''}`} role="cell" data-col={key} data-pin-edge={L.edge(key) || undefined} style={L.style(key)}>{children}</div>
         )
         const render = (key: string): ReactNode => {
-          if (key === 'name') return cell('name', <>{selection ? <span className={styles.selBox} data-kb-select><Checkbox isSelected={selection.selected.has(f.id)} onChange={() => selection.toggle(f.id)} aria-label={`Select ${f.name}`} /></span> : null}<span className={table.thumb} aria-hidden><Icon name="folder" size={20} weight={300} /></span><Tooltip label={f.name} whenCut><button type="button" className={table.name} onClick={() => onOpenFolder?.(f)} aria-label={`Open ${f.name}`} data-kb-open>{f.name}</button></Tooltip><span className={styles.folderCount}>{folderCount?.(f)}</span></>, table.colName)
+          if (key === 'name') return cell('name', <>{selection ? <span className={styles.selBox} data-kb-select><Checkbox isSelected={selection.selected.has(f.id)} onChange={() => selection.toggle(f.id)} aria-label={`Select ${f.name}`} /></span> : null}<span className={table.thumb} aria-hidden><Icon name="folder" size={20} weight={300} /></span><Tooltip label={f.name} whenCut><button type="button" className={`${table.name} ${styles.folderRowName}`} onClick={() => onOpenFolder?.(f)} aria-label={`Open ${f.name}`} data-kb-open>{f.name}</button></Tooltip><span className={styles.folderCount}>{folderCount?.(f)}</span></>, table.colName)
           if (key === 'updated') return cell('updated', ago(f.updatedAt, now))
           return cell(key, '')
         }

@@ -288,7 +288,8 @@ export function MenuSettings({ state, team, canManage, studio, roleTable, editsR
                       studio menu's one Settings row (its ticks and ⋮, its line saying so) — never "Settings" twice in this group */}
                   <div role="rowgroup" aria-label="In the studio menu">
                     <div className={own.caption} role="row" data-card-caption=""><span role="cell">In the studio menu</span></div>
-                    {studioMenuKeys().filter((k) => !(IN_STUDIO_MENU.includes(k) && settingsInStudioMenu(s))).map((k) => placeRow(k, PLACES[k].zone, false))}
+                    {/* (r19 2026-12-03 — REG-8197's menu by frequency, said once) the rows in the studio menu's own order: its Settings, then Reports, Marketplace */}
+                    {[...studioMenuKeys()].sort((a, b) => MENU_ORDER(a) - MENU_ORDER(b)).filter((k) => !(IN_STUDIO_MENU.includes(k) && settingsInStudioMenu(s))).map((k) => placeRow(k, PLACES[k].zone, false))}
                   </div>
                 </div>
               </div>
@@ -438,7 +439,9 @@ function CallItDialog({ k, current, onClose, onSave }: { k: NamedPlace; current:
 
 /** (REG-7084) the line under a place the studio keeps in the studio menu *(invented copy)* — (One Settings 2026-11-27) its group's caption says
     "In the studio menu", so the line says only where in it: one line at a desk, two at most on a tablet (was "In the studio menu, above Settings") */
-const STUDIO_MENU_NOTE = 'Above Settings'
+/* (r19 2026-12-03 — REG-8197) the studio menu draws its Settings first, then Reports and Marketplace: the line says so *(invented copy)* */
+const STUDIO_MENU_NOTE = 'Below Settings'
+const MENU_ORDER = (k: string): number => ['company', 'settings', 'reports', 'marketplace'].indexOf(k)
 /** (One Settings 2026-11-27 — C14) …and under the menu's Settings, kept there: it is that menu's Settings row, there for everyone; its ticks are who
     opens its pages (Profile, Members, Templates and the rest — Company's, until now) *(invented copy)* */
 /* (the studio menu 2026-11-28 — REG-7195, the open list: "ticks: its pages" was terse) every studio's Settings row is held there now, so it says

@@ -5,7 +5,9 @@ import { isBlankDoc, signFieldsIn, TOKEN_LABEL, tokensIn, type TokenKey, type To
  * document that is empty or has nowhere for the client to sign. Worth saying: the studio signature box would print blank, no quote is
  * named, Smart Text records would print their labels in brackets. Client-safe; the server repeats the blocking ones.
  */
-export type ContractIssue = { label: string; blocking: boolean; /** what the snackbar offers: eSignatures · pick a quote · open the named quote */ fix?: 'esign' | 'quote' | 'open-quote' }
+export type ContractIssue = { label: string; blocking: boolean; /** what the snackbar offers: eSignatures · pick a quote · open the named quote */ fix?: 'esign' | 'quote' | 'open-quote'
+  /** (Round 19, DOC-10 — REG-8080) this send APPROVES the quote it names (an approver's send): the Send dialog says so in the approval look, apart from the other notes */
+  approves?: boolean }
 const QUOTE_KEYS: TokenKey[] = ['quote.number', 'quote.total', 'quote.validUntil', 'lead.projectRef']
 
 /** (UX audit C2) The quote a contract names, as its send checks read it. */
@@ -18,7 +20,7 @@ export type QuoteForSend = { number: string; status: string }
 export function quoteIssue(q: QuoteForSend | null | undefined, approvalRequired: boolean, /** (S44Q — row 334) the sender approves quotes */ approver = false): ContractIssue | null {
   if (!q) return null
   /* (S44Q — row 334, his UAT ask 2026-10-15) An approver's send approves it (lib/contracts/approve-named.ts) — said before it goes, never a dead end */
-  if (approvalRequired && approver && (q.status === 'Draft' || q.status === 'Sent for Approval')) return { label: `${q.number} is ${q.status === 'Draft' ? 'still a Draft' : 'waiting for approval'} — sending this approves it`, blocking: false, fix: 'open-quote' }
+  if (approvalRequired && approver && (q.status === 'Draft' || q.status === 'Sent for Approval')) return { label: `${q.number} is ${q.status === 'Draft' ? 'still a Draft' : 'waiting for approval'} — sending this approves it`, blocking: false, fix: 'open-quote', approves: true }
   if (q.status === 'Draft') return { label: approvalRequired ? `${q.number} is still a Draft — approve and send it first` : `${q.number} is still a Draft — send it first`, blocking: approvalRequired, fix: 'open-quote' }
   if (q.status === 'Sent for Approval' && approvalRequired) return { label: `${q.number} is waiting for approval — approve it first`, blocking: true, fix: 'open-quote' }
   return null

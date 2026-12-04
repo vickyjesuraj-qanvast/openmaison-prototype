@@ -32,7 +32,7 @@ import { removeMessage, sendInConversation } from '@/app/projects/messages-actio
 import { MESSAGE_MAX, conversationKey } from '@/lib/projects/messages-model'
 import { copyText } from '@/lib/clipboard'
 import { withFrom } from '@/lib/nav'
-import { displayDate, displayDateNear, displayTime, displayWhenNear, formatInputDateTime, studioDate, titleCaseName, possessive } from '@/lib/format'
+import { displayDate, displayDateNear, displayTime, displayWhenNear, formatInputDateTime, studioDate, possessive } from '@/lib/format'
 import { meetingStepHref, meetingStepLabel, meetingStepWords } from '@/lib/meetings/next-step'   // (S42G) the stage the studio's rule allows
 import type { LeadFile } from '@/lib/db/schema'
 import {
@@ -55,6 +55,7 @@ import { WriteUpDialog as WriteUpDialogLazy } from '../write-up-dialog'
 import { MOBILE, TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
 import styles from './room.module.css'
 import { countOf, wordsFor } from '@/lib/menu/model'
+import { leadNameOf } from '@/lib/leads/lead-name'   // (round 19 · LD-23) a name typed by hand is kept as typed
 
 type PhoneView = 'notes' | 'tips' | 'checklist' | 'estimate' | 'more'
 
@@ -78,7 +79,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
   const snackbar = useSnackbar()
   const { run, fail, refresh } = useRun()
   const here = () => `${window.location.pathname}${window.location.search}`
-  const first = firstOf(titleCaseName(data.lead.name))
+  const first = firstOf(leadNameOf(data.lead.name))
   const studio = data.studioName || 'Your studio'
   const live = m.status === 'live', held = m.status === 'held', planned = m.status === 'planned', cancelled = m.status === 'cancelled'
   useBusyWhile(live)   // (pending modules S41b-4 — 1.0's `useBusyWhile(!sessionEnded)`) no upgrade offer while a meeting is live
@@ -331,7 +332,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
 
   /* ── the header ── */
   const backHref = from ?? (data.project ? `/projects/${data.project.id}/meetings` : `/leads/${data.lead.id}/meetings`)
-  const crumbs = [{ label: data.project ? 'Projects' : 'Leads', href: data.project ? '/projects' : '/leads' }, { label: titleCaseName(data.lead.name), href: data.project ? `/projects/${data.project.id}` : `/leads/${data.lead.id}` }]
+  const crumbs = [{ label: data.project ? 'Projects' : 'Leads', href: data.project ? '/projects' : '/leads' }, { label: leadNameOf(data.lead.name), href: data.project ? `/projects/${data.project.id}` : `/leads/${data.lead.id}` }]
   const title = `${aimLabel(m.aim) === 'Other' ? 'Meeting' : aimLabel(m.aim)} with ${first}`
   const [kebab, setKebab] = useState(false)
   const [writeUpOpen, setWriteUpOpen] = useState(false)
@@ -607,7 +608,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
           title={send.kind === 'invite' ? 'Send the invitation' : 'Share the notes'}
           subtitle={send.kind === 'invite' ? `${first} gets the day and the place, a calendar invite, and a way to say if the time doesn’t suit.` : `${first} reads the summary and what you’ll do next, written to them — never the score, the concerns or your notes.`}
           link={absolute(clientMeetingPath(send.token))} copyDone={send.kind === 'invite' ? 'Invitation link copied' : 'Notes link copied'} phoneLabel="Client mobile" sendLabel="Send on WhatsApp"
-          defaults={{ name: titleCaseName(data.lead.name), phone: data.lead.phone }}
+          defaults={{ name: leadNameOf(data.lead.name), phone: data.lead.phone }}
           draft={(name) => send.kind === 'invite' ? inviteMessage({ client: name, studio, aim: m.aim, startsAt: m.startsAt, whereKind: m.whereKind, place: m.place, link: absolute(clientMeetingPath(send.token)) }) : notesMessage({ client: name, followUp: brief?.followUp ?? null, link: absolute(clientMeetingPath(send.token)) })}
           onCopy={() => (send.kind === 'invite' ? inviteClient(m.id, 'copy') : shareMeeting(m.id, shareNow)).then((x) => { if ('error' in x) { fail(send.kind === 'invite' ? 'record the invitation' : 'share the notes', refusalOf(x.error)); return false } snackbar({ message: send.kind === 'invite' ? 'Invitation link copied' : 'Notes link copied — they’re shared' }); refresh(); return true }, () => false)}
           extra={send.kind === 'notes' ? (hasBoards || hasEstimate ? (

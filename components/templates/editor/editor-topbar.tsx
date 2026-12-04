@@ -5,6 +5,7 @@ import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { MetaChip } from '@/components/om/meta-chip'
+import { ApprovalMark, type ApprovalWho } from '@/components/om/approval-mark'
 import { Tooltip } from '@/components/om/tooltip'
 import { Dropdown, DropdownDivider, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { SelectTrigger } from '@/components/om/select-trigger'
@@ -21,7 +22,7 @@ export type SourceOption = { key: string; label: string; sub?: string }
  * chips clip instead of running under the actions, and ⋯ › Rename template puts the caret in the name for whoever
  * never guessed the title is typed in place.
  */
-export function EditorTopbar({ name, onName, status, version, isDefault = false, hasChanges = false, savedLabel, saving, pages, source, sources, onSource, zoomLabel, onZoom, canUndo, canRedo, onUndo, onRedo, onHistory, preview, onPreview, onMenu, publishLabel, canPublish, onPublish, onBack, hasReference, compact, originLabel = null, backLabel = 'Back to Quote templates', canStart = false, readOnly = false }: {
+export function EditorTopbar({ name, onName, status, version, isDefault = false, hasChanges = false, savedLabel, saving, pages, source, sources, onSource, zoomLabel, onZoom, canUndo, canRedo, onUndo, onRedo, onHistory, preview, onPreview, onMenu, publishLabel, canPublish, onPublish, onBack, hasReference, compact, originLabel = null, backLabel = 'Back to Quote templates', canStart = false, readOnly = false, approval }: {
   name: string; onName: (v: string) => void
   status: TemplateStatus; version: number; /** (Vicky 2026-10-29: brought back) the Default and Edited since chips beside the status */ isDefault?: boolean; hasChanges?: boolean; savedLabel: string; saving: boolean; pages: number
   source: string; sources: SourceOption[]; onSource: (key: string) => void
@@ -34,6 +35,8 @@ export function EditorTopbar({ name, onName, status, version, isDefault = false,
   hasReference: boolean; compact?: boolean
   /** (REG-495) "Editing for OM-10008 · Vivien Lee" when opened from a quote; Back names where it returns. */
   originLabel?: string | null; backLabel?: string; canStart?: boolean
+  /** (round 19, ST-03 · ST-12 — REG-8322) A submission waits: the primary slot shows the approval mark ("you" when the reader is the approver) instead of a disabled filled button. */
+  approval?: ApprovalWho | undefined
 }) {
   const [menu, setMenu] = useState<'source' | 'more' | 'zoom' | null>(null)
   const [draft, setDraft] = useState<string | null>(null)
@@ -112,7 +115,7 @@ export function EditorTopbar({ name, onName, status, version, isDefault = false,
           </span>
           {!compact ? <span className={styles.rule} /> : null}
           {!compact ? <Tooltip label="Preview" shortcut="preview"><Button appearance="outlined" variant="secondary" onPress={() => onPreview(true)} data-kb="preview">Preview</Button></Tooltip> : null}
-          <Button onPress={onPublish} isDisabled={!canPublish}>{publishLabel}</Button>
+          {approval !== undefined ? <span data-testid="editor-approval"><ApprovalMark who={approval} /></span> : <Button onPress={onPublish} isDisabled={!canPublish}>{publishLabel}</Button>}
         </div>
       )}
     </header>

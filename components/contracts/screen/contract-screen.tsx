@@ -11,8 +11,8 @@ import { Dropdown, DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } fr
 import { ScreenBar } from '@/components/quotes/screen/screen-bar'
 import { Fold } from '@/components/quotes/screen/quote-screen'
 import type { ContractMoment, ContractNext, ContractPrimary } from '@/lib/contracts/next-step'
-import { displayDate, displayDateTime, phoneDigits, phoneLocal } from '@/lib/format'
-import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01) a quote's state in the one set of words
+import { displayDateNear, displayDateTime, phoneDigits, phoneLocal } from '@/lib/format'
+import { quoteStatusLabel, quoteStatusTone } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01) a quote's state in the one set of words
 import qs from '@/components/quotes/screen/quote-screen.module.css'
 import styles from './contract-screen.module.css'
 import { wordsFor } from '@/lib/menu/model'
@@ -43,7 +43,7 @@ export type ContractFolds = {
  * and its stylesheet is this screen's; nothing on it edits the contract — Edit opens the section list (P-02).
  */
 export function ContractScreen({
-  title, recipient, status, statusSlot, metaWords, signedLine, contractDate, quote, quoteSheet, onQuoteRow, onDate, onEditRecipient, numberNote = null,
+  title, recipient, status, statusSlot, metaWords, signedLine, contractDate, now, quote, quoteSheet, onQuoteRow, onDate, onEditRecipient, numberNote = null,
   next, onPrimary, onEdit, onBack, backLabel, onMenu, menu, document, folds, onEditSection, signed, inert = false,
 }: {
   title: string
@@ -56,6 +56,8 @@ export function ContractScreen({
   /** "Signed 31 Jul ’26 · by Ryan D’Souza online" — Signed only. */
   signedLine: string | null
   contractDate: number
+  /** (Round 19, DOC-13) the host's clock: this year's year is not said */
+  now: number
   quote: { number: string; amountText: string; status: string; gone: 'archived' | 'deleted' | null } | null
   /** The quote sheet (the editor's Dropdown — a sheet on a phone, anchored on a tablet), drawn under the quote row. */
   quoteSheet: ReactNode
@@ -131,9 +133,9 @@ export function ContractScreen({
           </div>
           {signedLine ? <div className={styles.signedLine} data-testid="hero-signed">{signedLine}</div> : null}
           <div className={styles.rows}>
-            <button type="button" className={styles.row} onClick={onDate} aria-label={`Contract date ${displayDate(new Date(contractDate))}${signed ? '' : ' — change it in Details'}`} data-testid="hero-date">
+            <button type="button" className={styles.row} onClick={onDate} aria-label={`Contract date ${displayDateNear(new Date(contractDate), now)}${signed ? '' : ' — change it in Details'}`} data-testid="hero-date">
               <span className={styles.rowIcon}><Icon name="event" size={20} weight={300} /></span>
-              <span className={styles.rowText}><span className={styles.rowLabel}>Contract date</span><span className={styles.rowValue}>{displayDate(new Date(contractDate))}</span></span>
+              <span className={styles.rowText}><span className={styles.rowLabel}>Contract date</span><span className={styles.rowValue}>{displayDateNear(new Date(contractDate), now)}</span></span>
               {signed ? null : <span className={styles.rowChev} aria-hidden><Icon name="chevron_right" size={24} /></span>}
             </button>
             <span className={qs.anchor} style={{ display: 'flex' }}>
@@ -143,7 +145,8 @@ export function ContractScreen({
                 <span className={styles.rowText}>
                   {quote ? <>
                     <span className={styles.rowValue}>{quote.number} · {quote.amountText}</span>
-                    <MetaChip color={quote.status === 'Signed' ? 'green' : quote.status === 'Draft' || quote.status === 'Sent for Approval' ? 'yellow' : 'default'}>{quoteStatusLabel(quote.status)}</MetaChip>
+                    {/* (Round 19, DOC-27 — REG-8105) a Draft quote is plain, the quote list's tone */}
+                    <MetaChip color={quoteStatusTone(quote.status)}>{quoteStatusLabel(quote.status)}</MetaChip>
                     {quote.gone ? <span className={styles.rowWarn} title={`The quote was ${quote.gone}`}><Icon name="warning" size={16} /></span> : null}
                   </> : <span className={styles.rowLabel}>No quote named</span>}
                 </span>

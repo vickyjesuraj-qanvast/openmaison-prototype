@@ -1,4 +1,5 @@
 'use client'
+import { scrollBehavior } from '@/lib/motion'
 import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) the tab's top is Schedule first's
 
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -33,7 +34,6 @@ import { ChoiceCard, type ChoiceAction, type OptionAction } from './choice-card'
 import { ChoiceDialog } from './choice-dialog'
 import { ChooseDialog } from './choose-dialog'
 import { OptionDialog } from './option-dialog'
-import { screenOnly } from '@/lib/breakpoint'   // (the pending pass 2026-11-03, B-H3)
 import { TopNeeds, useRememberTop } from '@/components/projects/overview/tab-top'   // (the project page 2026-11-24) Design's top
 import ov from '@/components/projects/project-overview.module.css'
 import { tabNeedsOf } from '@/lib/projects/needs-you'
@@ -44,7 +44,7 @@ import styles from './choices.module.css'
 function pulse(id: string) {
   const el = document.querySelector<HTMLElement>(`[data-choice-id="${CSS.escape(id)}"]`)
   if (!el) return false
-  el.scrollIntoView({ block: 'center', behavior: window.matchMedia(screenOnly('(prefers-reduced-motion: reduce)')).matches ? 'auto' : 'smooth' })   // (the pending pass 2026-11-03, B-H3) through the house's screen rule, as every JS query (a motion query is left as it is)
+  el.scrollIntoView({ block: 'center', behavior: scrollBehavior() })   // (the pending pass 2026-11-03, B-H3) through the house's screen rule, as every JS query (a motion query is left as it is)
   el.removeAttribute('data-fresh'); void el.offsetWidth; el.setAttribute('data-fresh', '')
   window.setTimeout(() => el.removeAttribute('data-fresh'), 1500)
   return true

@@ -17,7 +17,7 @@
 .handle:active { cursor: grabbing; }
 .handleSpace { width: 20px; flex-shrink: 0; }
 .row { display: flex; align-items: center; gap: 2px; min-height: 44px; border-radius: var(--om-radius-1); padding-right: var(--om-spacing-1); }
-.row:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .row:hover { background: var(--om-color-hover-04p); } }
 .row[data-on] { background: var(--om-color-primary-variant); }
 .row[data-hidden] .rowMain { opacity: .5; }
 .rowMain { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--om-spacing-2); min-height: 44px; padding: var(--om-spacing-1) var(--om-spacing-2); border: 0; background: none; cursor: pointer; text-align: left; color: var(--om-color-on-surface-default); border-radius: var(--om-radius-1); }
@@ -31,7 +31,8 @@
 /* (responsive audit 2026-10-23, W6 — load order) doubled: the house icon button's own transition is the same weight, so which faded was the order the
    build emitted the two sheets (the eye's opacity in `next dev`, the button's hover fill on the production builds) — both now */
 .eye.eye { transition: opacity var(--motion-hover), background-color var(--motion-hover), border-color var(--motion-hover), color var(--motion-hover); }
-.row:hover .eye, .row[data-hidden] .eye, .row[data-on] .eye { opacity: 1; }
+.row[data-hidden] .eye, .row[data-on] .eye { opacity: 1; }
+@media (hover: hover) { .row:hover .eye { opacity: 1; } }
 .marker { display: flex; align-items: center; gap: var(--om-spacing-2); padding: var(--om-spacing-2) var(--om-spacing-2) var(--om-spacing-1) 28px; font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); }   /* (REG-729) no letter-spacing */
 .marker::after { content: ''; flex: 1; height: 1px; background: var(--om-color-surface-variant); }
 .pagesNote { padding: var(--om-spacing-3) var(--om-spacing-2) var(--om-spacing-1) 28px; font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); }

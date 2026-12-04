@@ -6,6 +6,7 @@ import { Dialog } from '@/components/om/dialog'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { TextField } from '@/components/om/text-field'
+import { approvalTone } from '@/components/om/approval-mark'
 import { ago } from '@/lib/templates/ago'
 import styles from './review-bar.module.css'
 
@@ -14,7 +15,7 @@ import styles from './review-bar.module.css'
  * gets Request changes · Approve and publish; the designer sees that it waits. Changes requested: the owner's note, until
  * the designer submits again.
  */
-export function ReviewBar({ submitted, reviewNote, canApprove, now, busy, onApprove, onRequestChanges, onDismissNote }: {
+export function ReviewBar({ submitted, reviewNote, canApprove, now, busy, onApprove, onRequestChanges, onDismissNote, foot = false }: {
   submitted: { by: { name: string; color: string } | null; at: number; note: string } | null
   reviewNote: string | null
   canApprove: boolean
@@ -23,11 +24,13 @@ export function ReviewBar({ submitted, reviewNote, canApprove, now, busy, onAppr
   onApprove: () => void
   onRequestChanges: () => void
   onDismissNote: () => void
+  /** (round 19, ST-02 — REG-8323) a phone's read-only view: the bar is a pinned foot — the note over Request changes · Approve and publish at 48 */
+  foot?: boolean
 }) {
   if (submitted) {
     return (
-      <div className={styles.bar} data-tone="await" role="status" data-testid="review-bar">
-        <span className={styles.icon}><Icon name="approval" size={20} weight={300} /></span>
+      <div className={`${styles.bar} ${styles.await}`} data-tone="await" role="status" data-testid="review-bar" data-foot={foot || undefined} data-page-foot={foot ? '' : undefined}>
+        <span className={`${styles.icon} ${approvalTone.ink}`}><Icon name="approval" size={20} weight={300} /></span>
         <span className={styles.text}><b>{submitted.by?.name ?? 'A designer'}</b> submitted this for approval {ago(submitted.at, now)}{submitted.note ? <> — <span className={styles.note}>{submitted.note}</span></> : null}</span>
         {canApprove ? (
           <span className={styles.actions}>

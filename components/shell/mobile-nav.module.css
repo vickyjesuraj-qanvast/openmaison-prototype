@@ -7,7 +7,7 @@
      (REG-308) The height token already carries env(safe-area-inset-top); padding-top spends it, so the drawn 60
      sits below the status bar and the side insets keep the lockup and marks off a landscape notch. */
   .bar {
-    position: sticky; top: 0; z-index: 80;
+    position: sticky; top: 0; z-index: var(--om-z-foot);
     display: flex; align-items: center; gap: var(--om-spacing-3);
     height: var(--app-mobile-bar-height); flex-shrink: 0;
     padding-top: env(safe-area-inset-top, 0px);
@@ -22,7 +22,7 @@
   /* (REG-1050) The dock's frame is its own class so the client portal's phone bar wears it too (portal.module.css composes it and decides
      when it shows); `.dock` composes it and keeps the studio's rule for when it shows. */
   .dockFrame {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 85;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--om-z-foot);
     justify-content: space-between; align-items: flex-start; gap: var(--om-spacing-1);
     height: var(--app-mobile-dock-height);
     padding-top: var(--om-spacing-2);
@@ -35,8 +35,9 @@
        against a dock pinned to the bottom edge it drew nothing at all and the page simply ran into the dock's
        white. The mock's own render is the spec: sampled at x=30 in 1082:23305, the #f2f2f2 canvas darkens from
        242 to 235 over the 18px above the dock — this shadow reproduces that curve. */
-    box-shadow: 0 -2px 32px rgba(0, 0, 0, 0.06);
   }
+  /* (round 19, F-1 — CODE-05) …and the band lifts at the page's end: nothing runs under the dock there, so nothing to lift off (scroll-edges.ts writes the page's end on <html>; a page that fits is at its end too) */
+  :global(:root:not([data-at-end])) .dockFrame { box-shadow: 0 -2px 32px rgba(0, 0, 0, 0.06); }
   /* (REG-362, user 2026-09-06: "I don't want the global header in any of pages other than the level 1 page")
      The lockup and its four marks are the level-1 chrome. A detail screen has its own header — the back arrow,
      the lead's name and its actions (1186:2453) — and stacking the global bar over it spent 60px of a phone
@@ -80,7 +81,8 @@
   color: var(--om-color-on-surface-default);
   transition: background-color var(--motion-hover);
 }
-.barIcon:hover, .barIcon:active { background: var(--om-color-hover-08p); }
+.barIcon:active { background: var(--om-color-hover-08p); }
+@media (hover: hover) { .barIcon:hover { background: var(--om-color-hover-08p); } }
 /* (UX audit V3) The rail's counts on a phone: the bell's unread on the bar's bell, a dot on More when a row inside counts, the count on the
    row — the rail's badge (app-rail.module.css .badge: the DS Badge's count look), composed, never copied. */
 .barIcon { position: relative; }
@@ -185,6 +187,11 @@
 @media (max-width: 767px) {
   .dock { transition: transform var(--motion-toggle), padding-right var(--motion-toggle); }
   :global(body[data-om-dock-spark]) .dock { padding-right: calc(var(--om-spacing-2) + 64px + env(safe-area-inset-right, 0px)); }
+  /* (r19 regression 2026-12-04 — a bug fix, REG-8470) Since REG-8210 the Ask rests at the page's END and is the ✦ everywhere else, so the room is the
+     Dashboard's usual state: it is there from the first paint — the loader (`data-maison-dock-ghost`) and the page (`data-maison-dock`) carry it in
+     their markup — and goes only while the field is out (maison-dock.tsx writes `body[data-om-dock-field]`). The dock's items no longer jump left once
+     the page's script has run. */
+  :global(body:has([data-maison-dock], [data-maison-dock-ghost]):not([data-om-dock-field])) .dock { padding-right: calc(var(--om-spacing-2) + 64px + env(safe-area-inset-right, 0px)); }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   .dock { transition: transform var(--motion-toggle); }   /* the room comes at once; the auto-hide's slide (REG-401) stays as it was */
@@ -204,3 +211,9 @@
 /* (the phone pass 2026-11-29 — REG-7200) …the house 8 dot at the avatar's top-right corner, as the rail's: named with its host, so no rule for the
    avatar's frame and no load order reaches it */
 .avatarBtn > .avatarDot.avatarDot { position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: var(--om-radius-full); }
+
+/* (Round 19 — ASK-C · REG-8200) the approvals' count on the bar's bell and the dock's Dashboard slot: the rail's approval badge (app-rail.module.css),
+   named with its host so no load order reaches it */
+.barIcon > .barApproval.barApproval { position: absolute; top: 4px; right: 2px; box-sizing: border-box; width: auto; min-width: 16px; height: 16px; padding: 0 3px; font: var(--om-type-caption-xs); outline: 2px solid var(--om-color-surface-default); pointer-events: none; }
+.dockIcon > .dockApproval.dockApproval { position: absolute; top: -2px; right: -2px; box-sizing: border-box; width: auto; min-width: 16px; height: 16px; padding: 0 3px; font: var(--om-type-caption-xs); outline: 2px solid var(--om-color-surface-default); pointer-events: none; }
+.dockIcon > .dockApproval.dockApproval { right: 6px; }

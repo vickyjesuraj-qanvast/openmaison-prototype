@@ -26,6 +26,7 @@ import styles from './table.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import type { ListDivider } from '@/lib/listing-divider'   // (round 9 2026-11-24 — lane PL, P17)
 import { sourceWords } from '@/lib/studios/partner-words'   // (round 18 lane F, REG-7980) the source in a non-partner studio's words
+import { useScrollEdgesRef } from '@/components/om/scroll-edges'   // (round 19, F-1) the one edges hook
 
 export type ColumnKey =
   | 'name' | 'stage' | 'inStage' | 'tasks' | 'assignees' | 'source' | 'budget' | 'propertyType' | 'created' | 'address' | 'lastContact' | 'district' | 'nextFollowUp'
@@ -161,8 +162,10 @@ const nextDue = (row: LeadRow) => row.tasks.find((t) => t.dueAt) ?? null
 /** (REG-728) The row kebab opens through the body portal, as every row menu does (components/leads/quotes/quotes-table.tsx): the
  *  table's sideways scroller can no longer clip it, and PortalMenu flips on the viewport itself — the menu-side.ts measure retired
  *  here. Each row owns its anchor, so the menu hangs from its own kebab. Items, tones and the phone sheet are the inline menu's. */
-function RowMenu({ row, open, canDelete, onToggle, onClose, onDelete, onReturn, onOpenProject }: {
+function RowMenu({ row, open, canDelete, onToggle, onClose, onDelete, onReturn, onOpenProject, onEdit }: {
   row: LeadRow; open: boolean; canDelete: boolean
+  /** (round 19 · LD-18) under a finger the row keeps only this ⋮ — Edit is its first row (a mouse's hover Edit button stays beside it) */
+  onEdit?: (row: LeadRow) => void
   onToggle: () => void; onClose: () => void; onDelete: (row: LeadRow) => void; onReturn: (row: LeadRow) => void
   /** (fix-E, A-09) A lead with a live project: Open project, and Delete refused in the row (Q-27). */
   onOpenProject?: (row: LeadRow) => void
@@ -177,7 +180,9 @@ function RowMenu({ row, open, canDelete, onToggle, onClose, onDelete, onReturn, 
         </Tooltip>
       </span>
       <PortalMenu open={open} anchor={anchor} onClose={onClose} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={row.name}>
-        {/* (the restore 2026-10-31 — R-30) the row's Edit is its own button again, beside this ⋮; the ⋮'s Edit row the calm build added went */}
+        {/* (the restore 2026-10-31 — R-30) the row's Edit is its own button again, beside this ⋮; the ⋮'s Edit row the calm build added went —
+            (round 19 · LD-18) under a finger Edit is this menu's first row again, as the phone card's: one tool per row, not two on 24 rows */}
+        {onEdit ? <DropdownItem onSelect={() => { onClose(); onEdit(row) }} testId="lead-row-edit">Edit</DropdownItem> : null}
         {row.project && onOpenProject ? <DropdownItem onSelect={() => { onClose(); onOpenProject(row) }} help={row.project.number}>Open project</DropdownItem> : null}
         {canDelete ? <DropdownItem tone="danger" disabled={!!row.project} title={row.project ? projectHoldsDelete(row.project.number) : undefined} onSelect={() => { onClose(); onDelete(row) }}>Delete</DropdownItem> : null}
         {canReturnLead(row) ? (
@@ -329,7 +334,7 @@ export function LeadsTable({
   /* (REG-733, owner 2026-09-29: "the buttons are hovering over the cell data … i like the way you have done in the quote editor > items
      table total") With a mouse the row ends on a band as wide as the hover pair needs (Edit + kebab, 16 in, 12 clear of the data), so
      at rest and scrolled to the end the pair floats over that band, never over the last column's value; nothing moves on hover. */
-  const band = useMediaQuery(TOUCH_TABLET) ? 120 : ACTIONS_BAND   /* (the restore 2026-10-31 — R-30) a finger's frozen Edit + ⋮ again, 134 */
+  const band = useMediaQuery(TOUCH_TABLET) ? 60 : ACTIONS_BAND   /* (the restore 2026-10-31 — R-30) a finger's frozen Edit + ⋮ again, 134 — (round 19 · LD-18) the ⋮ alone under a finger: 8 + 44 + 8 */
   const touch = useMediaQuery(NO_HOVER)   /* (the calm Leads listing 2026-11-21, L6) the person-plus's ink: grey with a mouse, purple under a finger */
   // Pinned columns stack from the left; only the LAST one carries the 2px divider + shadow (user rule 2026-08-27).
   const pinOffset: Partial<Record<ColumnKey, number>> = {}
@@ -354,6 +359,7 @@ export function LeadsTable({
      observer now lives in an effect keyed on the only input that can change the scale, and the width comes off the
      observer's own entry, so nothing reads layout on the commit path. */
   const tableEl = useRef<HTMLDivElement>(null)
+  const edgesRef = useScrollEdgesRef({ axis: 'x' })   // (round 19, F-1) where the scroller stands sideways: the frozen name's shadow, the parked band
   useEffect(() => {
     const el = tableEl.current
     if (!el) return
@@ -361,9 +367,7 @@ export function LeadsTable({
       el.style.setProperty('--col-scale', String(Math.max(1, (w - band) / minWidth)))
       /* (leads on the move, P-06) a touch tablet's frozen ⋮ casts its shadow only while more table lies to its left — (Vicky's pending calls
          2026-11-25, R10-26) and with a mouse the parked pair's band (the table core's `.band`) does the same: the scroller says whether it runs
-         sideways (`data-overflow`) and whether it is at its end */
-      const box = el.parentElement
-      if (box) requestAnimationFrame(() => { box.toggleAttribute('data-overflow', box.scrollWidth > box.clientWidth + 1); box.toggleAttribute('data-at-end', box.scrollLeft + box.clientWidth >= box.scrollWidth - 2) })
+         sideways and whether it is at its end — (round 19, F-1) through `useScrollEdgesRef` below, no handler of its own */
     }
     if (typeof ResizeObserver === 'undefined') { apply(el.clientWidth); return }
     // The first notification carries the initial size and is delivered before paint, so the scale is never a frame late.
@@ -612,7 +616,7 @@ export function LeadsTable({
 
   return (
     <div className={styles.card}>
-      <div className={styles.scroller} data-scroll-box onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 2) }}>
+      <div ref={edgesRef} className={styles.scroller} data-scroll-box>
         <div ref={tableEl} className={styles.table} role="table" data-drag-root="" aria-label="Leads" data-kb-list="lead" data-selectable={selectable || undefined} data-selecting={selected.size > 0 || undefined} data-tablet={touchTablet || undefined}
              style={{ minWidth: minWidth + band, ...(taskFloor !== TASK_FLOOR ? { '--task-floor': `${taskFloor}px` } as React.CSSProperties : {}) }}>
           <div className={styles.headRow} role="row">
@@ -669,10 +673,12 @@ export function LeadsTable({
                 <span className={styles.rowActionsInner}>
                   {/* 606:75167 / REG-163: the DS primary outlined Button + the row's ⋮, as the Lead Details tables build them — (the restore
                       2026-10-31 — R-30) the hover Edit is back; it carries the handle the calm build's ⋮ row had (`lead-row-edit`) */}
+                  {touchTablet ? null : (
                   <span className={styles.float}>
                     <Button variant="primary" appearance="outlined" onPress={() => onEditRow(row)} data-testid="lead-row-edit">Edit</Button>
                   </span>
-                  <RowMenu row={row} open={menuRow === row.id} canDelete={canDelete}
+                  )}
+                  <RowMenu row={row} open={menuRow === row.id} canDelete={canDelete} onEdit={touchTablet ? onEditRow : undefined}
                            onToggle={() => setMenuRow((m) => (m === row.id ? null : row.id))} onClose={closeMenu}
                            onDelete={onDeleteRow} onReturn={onReturnRow} onOpenProject={onOpenProject} />
                 </span>

@@ -20,7 +20,7 @@ import styles from './cards.module.css'
  * Benjamin Han · yesterday"). "All n photos" in the head shows the rest in place (there is no studio-wide page of them to open).
  */
 export function OnSiteCard({ data }: { data: SiteData | null }) {
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the card's phone count is a ≤767 layout
   const [all, setAll] = useState(false)
   if (!data?.photos.length) return null
   const cap = phone ? SITE_SHOWN_PHONE : SITE_SHOWN

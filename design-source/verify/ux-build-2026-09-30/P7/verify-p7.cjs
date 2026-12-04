@@ -70,7 +70,9 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     const unread = Number(q(`SELECT count(*) FROM notifications WHERE member_id='dane' AND read_at IS NULL`))
     await page.goto(`${B}/leads`); await page.waitForTimeout(900)
     const bell = page.locator('[data-notifications-tile]')
-    check(`the rail’s badge counts the unread notices only (${unread})`, ((await bell.getAttribute('aria-label')) ?? '') === `Notifications (${unread} unread)`, await bell.getAttribute('aria-label'))
+    /* (r19 2026-12-03, a deliberate change — REG-8200) the bell's name leads with the approvals waiting on you, then the unread notices — still only the notices, never a due row */
+    const unreadOf = (l) => (l ?? '').replace(/^Notifications \(\d+ waiting for your approvals?(, )?/, 'Notifications (').replace(/ \(\)$/, '')
+    check(`the rail’s badge counts the unread notices only (${unread})`, unreadOf(await bell.getAttribute('aria-label')) === `Notifications (${unread} unread)`, await bell.getAttribute('aria-label'))
     await bell.click(); await page.waitForTimeout(1200)
     const panel = page.getByTestId('notifications-panel')
     const due = page.getByTestId('notifications-due'), notices = page.getByTestId('notifications-notices')
@@ -79,7 +81,9 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     const late = await due.locator('[data-late]').count()
     const firstGroup = await panel.locator('section').first().getAttribute('data-testid')
     /* (pending modules S18, a deliberate change of this rule — one-home N-14: the bell's notices are headed Notices, no longer Updates) */
-    check('the notices are headed Notifications, and lead unless a Due row is late (then Due leads)', (await notices.locator('h3').innerText()).toLowerCase().startsWith('notifications') && firstGroup === (late > 0 ? 'notifications-due' : 'notifications-notices'), `${firstGroup} · late ${late}`)
+    /* (r19 2026-12-03, a deliberate change — REG-8190, ASK-A) one order: Waiting on you pinned on top, then the notices, then Due — red while a row is late (`data-late`), never moved */
+    const lateMark = await panel.getAttribute('data-late')
+    check('the notices are headed Notifications, after Waiting on you; a late Due row turns Due red (r19 2026-12-03, a deliberate change)', (await notices.locator('h3').innerText()).toLowerCase().startsWith('notifications') && ['notifications-waiting', 'notifications-notices'].includes(firstGroup) && (late > 0) === (lateMark !== null), `${firstGroup} · late ${late} · mark ${lateMark}`)
     check('…due rows sit in their own group, headed Due', (await due.locator('h3').innerText()).toLowerCase().startsWith('due') && await page.getByTestId('notifications-due-fold').count() === 0)
     const meta = await due.locator('[data-testid="notification-row"]').first().locator('[class*="meta"]').innerText()
     /* (REG-891, Dane UAT 5.13) a date people plan by wears its day: "Due Mon, 5 Oct ’26 · 15 h late" */
@@ -90,7 +94,7 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     await page.getByRole('button', { name: 'Mark all as read' }).click(); await page.waitForTimeout(1500)
     check('Mark all as read says the due ones stay', /All read — \d+ follow-ups? (is|are) due/.test(await snackText(page)), await snackText(page))
     await page.keyboard.press('Escape'); await page.goto(`${B}/leads`); await page.waitForTimeout(900)
-    check('…and the badge clears', ((await page.locator('[data-notifications-tile]').getAttribute('aria-label')) ?? '') === 'Notifications')
+    check('…and the badge clears (the approvals waiting on you stay counted — r19 2026-12-03, a deliberate change)', unreadOf(await page.locator('[data-notifications-tile]').getAttribute('aria-label')) === 'Notifications')
     await page.locator('[data-notifications-tile]').click(); await page.waitForTimeout(1200)
     check('…while the due rows stay listed', (await page.getByTestId('notifications-due').locator('[data-testid="notification-row"]').count()) > 0)
     await page.keyboard.press('Escape')
@@ -377,7 +381,11 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     await p.goto(`${B}/leads`); await p.waitForTimeout(1500)
     const bell = p.locator('header button[aria-label^="Notifications"]')
     /* (the menu 2026-11-19, a deliberate change) REG-5475: dots only — the count is the bell's name, the glyph wears a dot */
-    check(`the top bar’s bell carries the unread count (${unread}) in its name, a dot on the glyph`, (await bell.getAttribute('aria-label')) === `Notifications (${unread} unread)` && !/\d/.test(await bell.innerText()) && (await bell.locator('[data-badge="dot"]').count()) === 1)
+    /* (r19 2026-12-03, a deliberate change — REG-8200) the name leads with the approvals waiting on you; while any wait the glyph wears their count (the approval tone's disc), else the unread dot */
+    const bl = (await bell.getAttribute('aria-label')) ?? ''
+    const waits = Number(/^Notifications \((\d+) waiting for your approval/.exec(bl)?.[1] ?? 0)
+    const unreadOf2 = (l) => l.replace(/^Notifications \(\d+ waiting for your approvals?(, )?/, 'Notifications (').replace(/ \(\)$/, '')
+    check(`the top bar’s bell carries the unread count (${unread}) in its name, and the approvals' count (${waits}) or a dot on the glyph (r19 2026-12-03, a deliberate change)`, unreadOf2(bl) === `Notifications (${unread} unread)` && (waits > 0 ? (await bell.innerText()).includes(String(waits)) : !/\d/.test(await bell.innerText()) && (await bell.locator('[data-badge="dot"]').count()) === 1), bl)
     const more = p.locator('nav[aria-label="Primary"]').getByRole('button', { name: /^More/ })
     const moreLabel = (await more.getAttribute('aria-label')) ?? ''
     check('More wears a dot when a row inside counts', /^More \(/.test(moreLabel) && (await more.locator('[class*="moreDot"]').count()) === 1, moreLabel)

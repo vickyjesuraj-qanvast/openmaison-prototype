@@ -7,7 +7,7 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { useStuck } from '@/components/om/use-stuck'
-import { useEscapeLayer } from '@/components/om/surface'
+import { useCloseOnBack, useEscapeLayer } from '@/components/om/surface'
 import { ScreenBar } from '@/components/quotes/screen/screen-bar'
 import { useSectionScreen } from '@/components/quotes/screen/screen-context'
 import styles from './section-card.module.css'
@@ -82,6 +82,7 @@ export function SectionCard({ id, title, open, onToggle, actions, onHandlePointe
     (onBack ?? noop)()
   }, [onBack])
   useEscapeLayer(isScreen, card, back)
+  useCloseOnBack(isScreen, back)   // (round 19, F-2) the phone's system Back leaves the section screen for the list, not the quote
   if (screen) {
     return (
       <section ref={card} id={id} className={styles.screen} data-open="" data-screen="" aria-labelledby={`${id}-title`} tabIndex={-1} data-om-surface="" data-testid="section-screen">

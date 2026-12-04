@@ -99,6 +99,7 @@ CLAUDE.md › Map › Rounds — never a paragraph in CLAUDE.md.
 85. [The sales demo — the audit's ten stoppers, fixed as recommended (REG-7468…7472, 2026-11-30)](85-the-sales-demo.md)
 86. [The sales demo, round 2 — the audit's remaining rows built as recommended, in five lanes and the pending items after it (REG-7480…7920, 2026-12-01)](86-the-sales-demo-round-2.md)
 87. [The sales demo's leftovers — the kit walked, its faults fixed (REG-7951…7987, 2026-12-03)](87-the-sales-demo-leftovers.md)
+88. [Round 19 — the whole-app audit built: the house pieces, approvals you can't miss, the full-height bell, the Settings head, Dyel's VO from a signed quote (REG-8000…8470, 2026-12-03)](88-the-whole-app-audit-built.md)
 
 ## The status paragraph that opened CLAUDE.md (as of 2026-11-26, kept verbatim)
 

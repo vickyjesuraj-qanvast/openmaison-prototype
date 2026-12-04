@@ -149,10 +149,12 @@ async function measure(b, opts, url, blocks, max = 30) {
       ok(await row(d, 'Serena Koh', 'lead-team').count() === 1 && await row(d, 'Serena Koh', 'lead').count() === 1, 'Serena Koh twice: her Team conversation (the studio’s) and her own (Lead)')
       /* (the restore 2026-10-31, a deliberate change — R-151) each row wears its kind again: Direct · Group · Studio, Team, and a lead's blue Client */
       const chipOf = async (loc) => ((await loc.first().locator('[class*="rowName"]').innerText().catch(() => '')) || '').replace(/\s+/g, ' ')
-      ok(/\bdirect\b/i.test(await chipOf(d.locator('[data-testid="chat-row"][data-chat="direct"]').filter({ hasText: 'Germaine' })))
-        && /\bgroup\b/i.test(await chipOf(d.locator('[data-testid="chat-row"][data-chat="group"]').filter({ hasText: 'Site team' })))
-        && /\bstudio\b/i.test(await chipOf(row(d, `Everyone at ${studioName}`, 'chat')))
-        && /\bteam\b/i.test(await chipOf(row(d, 'Serena Koh', 'lead-team'))) && /\bclient\b/i.test(await chipOf(row(d, 'Serena Koh', 'lead'))), 'the rows wear their kind: Direct · Group · Studio · Team · a lead’s Client')
+      /* (r19 2026-12-03, a deliberate change — REG-8155: two tags that match the filters) a conversation is tagged Team or Client: the two of you,
+         a group and the studio's room are the team's; a lead's own conversation is the Client's (the data-chat kinds stay) */
+      ok(/\bteam\b/i.test(await chipOf(d.locator('[data-testid="chat-row"][data-chat="direct"]').filter({ hasText: 'Germaine' })))
+        && /\bteam\b/i.test(await chipOf(d.locator('[data-testid="chat-row"][data-chat="group"]').filter({ hasText: 'Site team' })))
+        && /\bteam\b/i.test(await chipOf(row(d, `Everyone at ${studioName}`, 'chat')))
+        && /\bteam\b/i.test(await chipOf(row(d, 'Serena Koh', 'lead-team'))) && /\bclient\b/i.test(await chipOf(row(d, 'Serena Koh', 'lead'))), 'the rows wear their tag: Team · a lead’s Client (r19 2026-12-03, a deliberate change)')
       /* the rail's count is the rows with unread lines, minus the muted */
       const rows = await rowsOf(d).evaluateAll((els) => els.map((e) => ({ unread: e.hasAttribute('data-unread'), muted: e.hasAttribute('data-muted') })))
       ok(await railCount(d) === rows.filter((r) => r.unread && !r.muted).length, 'the rail’s count = the conversations with an unread line, none muted', `rail ${await railCount(d)}`)
@@ -211,7 +213,7 @@ async function measure(b, opts, url, blocks, max = 30) {
       ok(listed.includes('huimin') && !listed.includes('priya') && !listed.includes('dane'), 'A member › lists the studio’s members who open Messages — never Accounting, never you', listed.join(','))
       await d.locator('[data-testid="chat-new-member"][data-member="huimin"]').click(); await settle(d, 1500)
       ok((await d.getByTestId('chat-open-title').innerText()).trim() === nameOf('huimin') && /Just the two of you/.test(await d.getByTestId('conversation-who').innerText()), 'it opens the two of you — titled by the other')
-      ok(/\bdirect\b/i.test(await d.getByTestId('project-conversation').locator('[class*="convStart"]').first().innerText().catch(() => '')), 'its head wears Direct, as the row does (the restore 2026-10-31, a deliberate change — R-151)')
+      ok(/\bteam\b/i.test(await d.getByTestId('project-conversation').locator('[class*="convStart"]').first().innerText().catch(() => '')), 'its head wears Team, as the row does (r19 2026-12-03, a deliberate change — REG-8155; was Direct, the restore R-151)')
       const pair = json(`select c.id, (select count(*) from conversation_participants p where p.conversation_id = c.id) n from conversations c where c.pair_key = 'dane|huimin'`)
       ok(pair.length === 1 && pair[0].n === 2, 'one conversation for the pair, with its two people')
       await send(d, 'Hui Min, can you check the PO for Ryan’s carpentry before Friday?')

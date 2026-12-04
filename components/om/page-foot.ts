@@ -21,6 +21,9 @@ import { useEffect } from 'react'
  * it rode up onto the last row's ⋮ and tucked away. A foot held on the screen's bottom lifts it at every width; a phone keeps it riding above
  * its pinned quick add.
  * A foot inside a dialog or a sheet is the sheet's (the button is under the sheet; the sheet lifts the snackbar itself, `useSheetFootLift`).
+ * (round 19, F-4 — CODE-17) It is the one watcher of the bottom edge: the variables it writes (`--page-foot`, `--page-foot-pinned`) compose, with the dock, an
+ * open sheet's foot (`--sheet-foot`, sheet.tsx) and the keyboard (`--om-keyboard`, components/shell/keyboard-room.tsx), into `--om-inset-bottom`
+ * (app/globals.css) — what every floating piece rests above, at `calc(var(--om-inset-bottom) + 16px)`. The old names stay as written.
  * The desk (≥1025, and a mouse at 768–1024) never runs it — byte-identical. One watcher for the page however many pieces ask (the button, the
  * snackbar host): counted.
  */
@@ -93,7 +96,7 @@ function start(): () => void {
   const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later)
   const observeFeet = () => { ro?.disconnect(); for (const el of Array.from(document.querySelectorAll('[data-page-foot]'))) ro?.observe(el) }
   const mo = new MutationObserver(() => { observeFeet(); later() })
-  let tick = 0, on = false
+  let on = false
   /* the observers run only where the rule applies (a phone, a touch tablet) — a desk never pays for them */
   const enable = () => {
     if (on) return
@@ -102,14 +105,18 @@ function start(): () => void {
     observeFeet()
     window.addEventListener('scroll', later, { passive: true, capture: true })
     window.addEventListener('resize', later)
-    tick = window.setInterval(later, 1000)   // a slide (a foot that rises) moves no box an observer sees
+    /* (round 19, F-4 — CODE-19) no 1 s interval: a foot that rises moves no box an observer sees, but it always ends a transition or an animation —
+       caught once on the body (capture), whichever foot it was; a foot's own show / hide is the mutation observer's `hidden` / `data-page-foot` */
+    body.addEventListener('transitionend', later, { capture: true })
+    body.addEventListener('animationend', later, { capture: true })
     measure()
   }
   const disable = () => {
     if (!on) return
     on = false
     window.removeEventListener('scroll', later, { capture: true }); window.removeEventListener('resize', later)
-    window.clearInterval(tick); ro?.disconnect(); mo.disconnect(); if (frame) { cancelAnimationFrame(frame); frame = 0 }
+    body.removeEventListener('transitionend', later, { capture: true }); body.removeEventListener('animationend', later, { capture: true })
+    ro?.disconnect(); mo.disconnect(); if (frame) { cancelAnimationFrame(frame); frame = 0 }
     clear()
   }
   const sync = () => (mq.matches ? enable() : disable())

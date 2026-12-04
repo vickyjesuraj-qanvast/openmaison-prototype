@@ -44,18 +44,12 @@
 .siteItem.siteItem { max-width: none; }   /* (responsive audit 2026-10-23, W6 — load order) doubled: the dock item's 64 is the same weight — `next dev` and this round's build drew the bar's own, the build before the dock's */
 .siteIcon { composes: dockIcon from '../shell/mobile-nav.module.css'; }
 .siteLabel { composes: dockLabel from '../shell/mobile-nav.module.css'; }
-/* (responsive audit 2026-10-23, W3-11) The lead's frame drops the FAB's band on an empty tab (`.centre:has([data-testid$='-empty'])`, one card
-   that fills the body) — but a project's Overview with nothing waiting says "Nothing waits on you" (`needs-empty`) above a full page of cards,
-   so on a phone with no site bar (Setting up, Completed) the Maison AI button sat over the last card's ↗ at the page's end. The Overview keeps
-   the page's band. */
-@media (max-width: 767px) {
-  .centre.centre[data-tab='overview'] { --fab-clearance: inherit; }
-}
+/* (round 19, F-1) the page's end clearance is the shell's (`--om-page-end`, which already counts the dock height set below); no per-page copy of it */
 @media (max-width: 767px) {
   .siteBar { display: flex; }
-  .siteBar.siteBar { justify-content: space-around; }   /* (W6 — load order) doubled over the dock frame's space-between, as its items' width above */
+  .siteBar.siteBar { justify-content: space-around; }
+  :global(:root[data-at-end]) .siteBar.siteBar { box-shadow: none; }   /* (round 19, F-1) the bar's soft lift only while more of the page is below it */   /* (W6 — load order) doubled over the dock frame's space-between, as its items' width above */
   :global(html) :global(body):has(.siteBar) { --app-mobile-dock-height: calc(70px + env(safe-area-inset-bottom, 0px)); }
-  .body:has(.siteBar) .centre { padding-bottom: calc(var(--fab-clearance, 96px) + var(--app-mobile-dock-height)); }
 }
 
 /* ── Projects on the move (2026-11-02 — Urban Home's UAT rows 604 · 627, note P-1; his "build the recommendations") ─────────────────────────

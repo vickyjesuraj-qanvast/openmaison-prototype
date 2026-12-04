@@ -48,6 +48,7 @@ export type LeadEventKind = 'member_removed' | 'field_edited' | 'task_deleted' |
   | 'project_review_asked'   // (Vicky's pending calls 2026-11-25, R9-12) a completed project's client asked for a review on WhatsApp
   /* (Projects round 5) money in: a variation order's creation and approval, the rebalance, an invoice's every step */
   | 'project_vo_created' | 'project_vo_approved' | 'project_money_rebalanced'
+  | 'project_vo_joined'   // (Round 19, ASK-E) a variation order made before the project joined it
   | 'project_vo_reopened'   // (fix-D, D-01)
   | 'project_invoice_submitted' | 'project_invoice_sent_back' | 'project_invoice_sent' | 'project_invoice_voided' | 'project_invoice_edited'
   /* (Projects round 9) the portal, part two: someone else from the household added, sent the link, withdrawn, removed, first opening it; a

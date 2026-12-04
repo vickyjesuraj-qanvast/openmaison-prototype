@@ -107,12 +107,12 @@ export function FilesTable({ rows, selected, onSelect, onOpenFolder, onOpenFile,
     onSelect(next)
   }
 
-  /* ≤1024 the card is the table's own horizontal scroller (REG-269) and `data-scrolled` lifts the frozen
-     column's shadow — the listing's one-liner (components/leads/table.tsx .scroller); at rest the 1px edge
+  /* ≤1024 the card is the table's own horizontal scroller (REG-269) and `data-at-start-x` (the house scroll edges) lifts
+     the frozen column's shadow — the listing's (components/leads/table.tsx .scroller); at rest the 1px edge
      is all that shows, and no React state is touched on scroll. */
   const colWidths = useColumnWidths('lead-files')
   /* (Leads on the move, L4 — C-07) a touch tablet: its tracks, and the row's ⋮ as a frozen cell at the right (the head draws its column) */
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the phone's cards are a ≤767 stylesheet; held sideways the table is the tablet's
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
   const shownColumns = useMemo(() => (touchTablet ? columns.map((c) => ({ ...c, track: TABLET_TRACKS[c.key] ?? c.track })) : columns), [columns, touchTablet])
   /* (pending modules S06) a viewer who reads only has nothing to do in bulk — no selection column (the folder pieces' rule) */
@@ -124,8 +124,7 @@ export function FilesTable({ rows, selected, onSelect, onOpenFolder, onOpenFile,
   const [frame, overflowing] = useOverflowX()   // REG-430: the card scrolls sideways only once its tracks run past it
   return (
     <div ref={frame} className={styles.card} role="table" data-drag-root="" aria-label="Files" data-kb-list="file" data-cols="lead-files" data-overflow={overflowing || undefined}
-         style={{ '--tracks': tracks } as React.CSSProperties}
-         onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) }}>
+         style={{ '--tracks': tracks } as React.CSSProperties}>
       {/* Head row 56 (931:40168 Type=HD): Selection p16/0/16/16 + six sortable heads p16/24/16/16. */}
       <div ref={headRow} className={styles.head} role="row">
         {readOnly ? null : <div className={`${styles.hCell} ${styles.colSel} ${styles.pin}`} role="columnheader" data-col="sel" data-kb-select-all data-pin-edge={L.edge('sel') || undefined} style={L.style('sel')}>

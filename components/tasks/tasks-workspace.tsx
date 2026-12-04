@@ -1,14 +1,16 @@
 'use client'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
+import { useRouter } from 'next/navigation'
+import { leaveThen } from '@/components/company/leave-guard'
+import { withFrom } from '@/lib/nav'
+import { DASHBOARD } from '@/lib/dashboard/model'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { PageHeader } from '@/components/shell/page-header'
 import { TasksListGhost } from '@/components/shell/list-ghosts'
 import { LeadTasks } from '@/components/leads/tasks/lead-tasks'
-import { setCountPref } from '@/lib/prefs'
 import type { StudioTasksData } from '@/lib/leads/tasks'
-import { APPROVALS_COUNT_KEY, ApprovalsLine } from './approvals-line'
 import pageStyles from '@/app/leads/leads.module.css'
 
 /**
@@ -22,13 +24,13 @@ import pageStyles from '@/app/leads/leads.module.css'
  * (the calm UI build 2026-10-27 took the line off, the audit's 1-03; Vicky 2026-10-29: brought back, with Dane's phone strip — one button with a ›)
  */
 export function TasksWorkspace({ data, approvals = 0 }: { data: StudioTasksData; approvals?: number }) {
+  const router = useRouter()
   const merged = useMemo<StudioTasksData>(() => ({ ...data, leads: [...data.leads, ...(data.projectLeads ?? [])], projectLeads: [] }), [data])
-  useEffect(() => { setCountPref(APPROVALS_COUNT_KEY, approvals) }, [approvals])   // (REG-708) the loader draws the line next time as the page drew it now
   return (
-    <PageReveal skeleton={<TasksListGhost approvals={approvals} />}>   {/* (REG-708) the page's own ghost, as its loading.tsx */}
+    <PageReveal skeleton={<TasksListGhost />}>   {/* (REG-708) the page's own ghost, as its loading.tsx */}
       <div className={pageStyles.body} style={{ position: 'relative' }}>
         {/* The Leads header's shape (owner 2026-09-16): the primary Add Task with the plus, then the kebab, in the header itself. */}
-        <LeadTasks leadId={null} data={merged} header={(c) => <PageHeader title={wordsFor('todo').place} actions={<>{c.add}{c.more}</>} />} notice={<ApprovalsLine count={approvals} />} />
+        <LeadTasks leadId={null} data={merged} header={(c) => <PageHeader title={wordsFor('todo').place} actions={<>{c.add}{c.more}</>} />} approvals={{ count: approvals, onOpen: () => leaveThen(() => router.push(withFrom(DASHBOARD, '/tasks'))) }} />   {/* (round 19 · LD-M1) the sentence is the strip's "Approvals · n" pill; it opens the Dashboard's Needs your OK as the sentence's door did — NeedsInbox's drawer needs the Dashboard's own data and providers, so it can't open in place from here */}
       </div>
     </PageReveal>
   )

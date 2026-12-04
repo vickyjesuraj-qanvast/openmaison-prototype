@@ -41,6 +41,9 @@ function DateTip({ at, now }: { at: Date; now?: number }) {
  *  Preview and Share · Copy Link · Download as PDF · Print · Archive · Delete. (UX audit C5 · C9) After Copy Link: Send a reminder (out for
  *  signature) and Mark as signed… (not signed yet). (Contracts on the move, C4 — A-13) On touch "Download as PDF · Print" are one Share PDF
  *  (the print sheet stand-in, as the quote Preview's — `pdf`). */
+/** (Round 19, DOC-20) What a signed copy's file name says it is — the column shows this, the tooltip the name. */
+const fileKindOf = (name: string): { icon: string; word: string } =>
+  /\.pdf$/i.test(name) ? { icon: 'picture_as_pdf', word: 'PDF' } : /\.(jpe?g|png|heic|webp|gif)$/i.test(name) ? { icon: 'image', word: 'Photo' } : { icon: 'description', word: 'File' }
 export type ContractRowAction = 'share' | 'copy' | 'remind' | 'signed' | 'pdf' | 'print' | 'archive' | 'delete' | /** (pending modules S03) */ 'stop' | 'signedCopy'
 
 export type ContractsTableProps = {
@@ -130,7 +133,7 @@ export function ContractsTable({ contracts, onStatus, onView, onRowMenu, leadOf,
   const [menuRow, setMenuRow] = useState<string | null>(null)
   const [statusRow, setStatusRow] = useState<string | null>(null)
   const colWidths = useColumnWidths('lead-contracts')
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the phone's cards are a ≤767 stylesheet; held sideways the table is the tablet's
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
   /* (P-08 · A-04) the tracks tighten on a touch tablet — the mock's 555 Title floor alone took most of a 768 frame; a dragged width still wins (REG-427) */
   const tabletColumns = useMemo(() => (touchTablet ? columns.map((c) => ({ ...c, track: TABLET_TRACKS[c.key] ?? c.track })) : columns), [columns, touchTablet])
@@ -145,8 +148,7 @@ export function ContractsTable({ contracts, onStatus, onView, onRowMenu, leadOf,
   return (
     <div ref={frame} className={styles.card} role="table" data-drag-root="" aria-label="Contracts" data-kb-list="contract" data-cols="lead-contracts" data-overflow={overflowing || undefined} data-lead={columns.some((c) => c.key === 'lead') || undefined}
          data-select-mode={phone && !!selected && selected.size > 0 ? '' : undefined} data-selecting={(selected?.size ?? 0) > 0 || undefined}
-         style={{ '--tracks': tracks } as React.CSSProperties}
-         onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) }}>
+         style={{ '--tracks': tracks } as React.CSSProperties}>
       {/* Head row 56 (931:38691 "Table / Row / Contracts" Type=HD) — no selection head in this table. */}
       <div ref={headRow} className={styles.head} role="row">
         {/* (P-08) the ⋮ column's head on a touch tablet — frozen right with the rows' cell, so the column reads as one */}
@@ -370,7 +372,8 @@ function ContractRowView({
         {/* (pending modules S03) a signed contract's copy opens — the kept file, else the copy kept at signing */}
         {contract.status === 'Signed' && contract.signedCopy
           /* (the consistency round 2026-11-25 — A4-09, REG-6346) a name the column cuts says itself in the house tooltip (it was the browser's own title) */
-          ? <Tooltip label={contract.signedCopy} whenCut><button type="button" className={`${styles.oneLine} ${styles.copyLink}`} onClick={() => onRowMenu(contract, 'signedCopy')} data-testid="contract-signed-copy-cell">{contract.signedCopy}</button></Tooltip>
+          /* (Round 19, DOC-20 — REG-8097) the part of a name that differs between rows is the part the column cut: the cell says the kind of file — a glyph and "PDF" · "Photo" · "File" — and the tooltip holds the name whole */
+          ? <Tooltip label={contract.signedCopy}><button type="button" className={`${styles.oneLine} ${styles.copyLink}`} onClick={() => onRowMenu(contract, 'signedCopy')} aria-label={`Open ${contract.signedCopy}`} data-testid="contract-signed-copy-cell" data-file-name={contract.signedCopy}><Icon name={fileKindOf(contract.signedCopy).icon} size={20} weight={300} /> {fileKindOf(contract.signedCopy).word}</button></Tooltip>
           : <span className={styles.oneLine}>{contract.signedCopy ?? EMPTY}</span>}
       </div>
       <div className={`${styles.cell} ${styles.colSent} ${L.pinned('sent') ? styles.pin : ''}`} role="cell" data-col="sent" data-pin-edge={L.edge('sent') || undefined} style={L.style('sent')}>

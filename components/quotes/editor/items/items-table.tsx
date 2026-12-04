@@ -41,6 +41,7 @@ import { VendorMenu } from './vendor-menu'   // (the pending calls build 2026-11
 import { tradeVendorOf } from '@/lib/quotes/trade-vendors'
 import { inSortedOrder, sortBuckets, sortValueOf, type ItemsSort, type SortValue } from '@/lib/quotes/items-sort'   // (Cut 8 — c3, Yash's INV-118) the sort as a view
 import { useSortRule } from './items-sort'
+import { useScrollEdges } from '@/components/om/scroll-edges'   // (round 19, F-1) the one edges hook
 
 /** The table's key in the user's stored column widths (lib/table-widths.ts). */
 export const ITEMS_TABLE = 'quote-items'
@@ -448,24 +449,16 @@ export function ItemsTable({
   const sentinel = useRef<HTMLDivElement>(null)
   const headRef = useRef<HTMLDivElement>(null)
   const headStuck = useStuck(headBar, sentinel)   // (REG-570) the held head casts its rule + shadow
-  const [more, setMore] = useState(true)
-  const [scrolled, setScrolled] = useState(false)
   const stored = useColumnWidths(ITEMS_TABLE)   // the widths the user dragged (REG-427)
   const [fit, setFit] = useState<Partial<Record<ColumnKey | 'total', number>>>({})
   // The fit is measured in the cells' font: once the webfont has landed the measure runs again (first paint can be the fallback face).
   const [fontsReady, setFontsReady] = useState(false)
   useEffect(() => { let on = true; document.fonts?.ready.then(() => { if (on) setFontsReady(true) }); return () => { on = false } }, [])
   // The frozen TOTAL's sideways shadow shows only while columns are still hidden under it (the frozen-column rule, mirrored);
-  // the frozen ITEM block (≤1024) casts its own only once the table has been panned.
-  useEffect(() => {
-    const el = scroller.current
-    if (!el) return
-    const update = () => { setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 1); setScrolled(el.scrollLeft > 0) }
-    update()
-    el.addEventListener('scroll', update, { passive: true })
-    const ro = new ResizeObserver(update); ro.observe(el)
-    return () => { el.removeEventListener('scroll', update); ro.disconnect() }
-  }, [items.length, columns.length])
+  // the frozen ITEM block (≤1024) casts its own only once the table has been panned. (round 19, F-1) The one hook writes where the body stands
+  // sideways on the scroller (`data-overflows-x` · `data-at-end-x` · `data-at-start-x`, no state, no re-render on a scroll); the stylesheet reads it
+  // from the wrap, which holds both the head bar and the body.
+  useScrollEdges(scroller, { axis: 'x' }, `${items.length}:${columns.length}`)
   /* (REG-570) The head bar and the body scroll sideways as one: each follows the other's scrollLeft. A value one side set on the other
      comes back as that side's own scroll event a frame later — that echo is recognised and dropped, otherwise it would write a stale
      offset back into a body that is mid-way through a smooth pan and stop it. */
@@ -997,7 +990,7 @@ export function ItemsTable({
   return (
     <RevisionGridContext.Provider value={revGrid}>
     <div ref={wrap} className={styles.wrap} role="table" aria-label="Quote items" data-kb-own data-rev={revGrid.column || undefined} data-nonum={autonumber ? undefined : ''} data-cols={ITEMS_TABLE} data-drag-root="" data-touch-grid={touchGrid || undefined}
-         data-more={more || undefined} data-scrolled={scrolled || undefined} data-internal-block={split && split.internal.length ? '' : undefined} data-range={wideRun || undefined} onKeyDown={onGridKey} onKeyDownCapture={onGridKeyCapture} onPaste={onPaste} onMouseDownCapture={onRunPress} onClickCapture={onRunClick} onFocusCapture={holdSort} onBlurCapture={releaseSort}>
+         data-internal-block={split && split.internal.length ? '' : undefined} data-range={wideRun || undefined} onKeyDown={onGridKey} onKeyDownCapture={onGridKeyCapture} onPaste={onPaste} onMouseDownCapture={onRunPress} onClickCapture={onRunClick} onFocusCapture={holdSort} onBlurCapture={releaseSort}>
       <div ref={sentinel} className={styles.sentinel} aria-hidden />
       {/* (REG-570) The column heads: a sticky bar above the body's scroller, scrolled sideways in step with it. */}
       <div ref={headBar} className={styles.headBar} role="rowgroup" data-head-bar="" data-stuck={headStuck || undefined}>
@@ -1364,7 +1357,7 @@ function AddItemRow({ number, autonumber, priceBook, sections, propertyType, onC
     /* (card c06) nothing is added to a confirmed or signed quote: the row keeps only Export… (read-only) */
     <div className={styles.addRow} role="row" data-add-item="" data-locked="">
       <div className={styles.addInner} role="cell">
-        <button type="button" className={styles.link} onClick={onExport}>Export…</button>
+        <button type="button" className={styles.link} onClick={onExport} data-testid="items-locked-export">Export</button>   {/* (Round 19, DOC-22 — REG-8092) no dots, and the row's own 16 inset: it sat flush on the card's edge */}
       </div>
     </div>
   )

@@ -1,30 +1,15 @@
 /*
  * Return Lead wizard — ModalComponent 800 wide (l-modal), r12 (931:48813 step 1 · 931:48882 reason form · 931:48930 filled
  * · 931:49009 terms). Spec: design-source/context/lead-return/01-wizard-details.txt; plan 00-build-plan.md.
- * Shell (.overlay/.panel) copied from components/leads/tasks/tasks-filters-modal.module.css; the attachment tiles from
+ * (round 19, F-6) The shell — scrim, panel, head, foot, body padding, the step slide and the phone's bottom sheet (held sideways too) — is the house
+ * Dialog's (components/om/dialog.tsx); the attachment tiles from
  * components/leads/notes/attachments-column.module.css (150×158); the attempts buttons wear the Choice chip selected look
  * (components/leads/move-stage/fields.module.css .chip[data-selected]) at 86×48 / 16 Semi Bold.
  * (REG-725) The panel's look, the head and the foot are the house's (surfaceClasses.panel · SurfaceHead · SurfaceFoot,
  * components/om/dialog.tsx): r12 at level 5; the 84 two-line head (20 + 24 title + 4 + 16 subtitle + 20) with its rule
  * inside; the 68 foot, its top rule always and its shadow while the body scrolls (REG-322).
  */
-.overlay {
-  overscroll-behavior: contain;
-  position: fixed; inset: 0; z-index: 110;   /* (REG-725) the dialogs' layer; the Attach files modal stacks on it, later in the page */
-  background: var(--om-color-overlay-60p);
-  display: flex; align-items: safe center; justify-content: center;
-  padding: var(--om-spacing-12) 0; overflow-y: auto;
-}
-/* Height follows the content, viewport-capped (48 margin top and bottom). */
-.panel {
-  width: var(--om-modal-l); max-height: calc(100vh - 96px);
-}
-
-/* Step host between the head and the footer: the current body fills it; an exiting body (AnimatePresence popLayout) is
-   lifted out of the flow inside it, so the ±16px step slide never resizes the panel (audit 2026-08-30, WIZARD-STEP-MOTION). */
-.steps { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; }
 /* modal-body 800×516: V g24 p24 → H g24: form column 468 + tips box 260 (468 + 24 + 260 = 752). Scrolls when taller than the cap. */
-.body { flex: 1; min-height: 0; width: 100%; overflow-y: auto; overscroll-behavior: contain; padding: var(--om-spacing-6); }
 .columns { display: flex; gap: var(--om-spacing-6); align-items: flex-start; }
 .form { width: 468px; flex-shrink: 0; display: flex; flex-direction: column; gap: var(--om-spacing-9); }   /* form-items V g36 */
 
@@ -157,8 +142,6 @@
    whatever the tips box leaves; mobile is the full-screen sheet with one column. The head and the footer
    keep flex-shrink: 0, so Cancel / Next / Confirm are always reachable and the body scrolls between them. */
 @media (max-width: 1024px) {
-  /* dvh, not vh: a mobile browser's shrinking chrome must never sit over the footer. */
-  .panel { max-width: calc(100vw - var(--om-modal-xxl-margin)); max-height: calc(100dvh - 96px); }
   /* The mock's fixed 468 + 24 + 260 = 752 body no longer fits a clamped panel. The form takes the room
      that is left (at the mock's own 800 panel it still resolves to exactly 468) and the tips box keeps
      its 260 while there is space for it. */
@@ -169,27 +152,8 @@
 /* (held calls 2026-10-24, K-9 — his "fix all of it") …and on a phone held sideways (PHONE_SIDEWAYS, return-lead-wizard.tsx `usePhoneLayout`): the
    phone's sheet there, where the desk's centred window stood 374 tall. */
 @media (max-width: 767px), (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
-  /* 1) (REG-396, canvas 3l) The BOTTOM SHEET every other form modal became under REG-353: full width on the
-     bottom edge, rounded on top, a grabber above the heading, as tall as its content up to 88dvh — the lead
-     stays visible above it. It used to take the whole screen, which the canvas does not draw and which left a
-     column of white under the last field on step 2. */
-  .overlay { padding: 0; align-items: flex-end; justify-content: stretch; overflow: hidden; }
-  .panel {
-    width: 100vw; max-width: 100vw;
-    height: auto; max-height: min(88dvh, calc(100dvh - 56px));
-  }
-  .panel::before {
-    content: ''; flex-shrink: 0; align-self: center;
-    width: 56px; height: 4px; margin: var(--om-spacing-2) 0 var(--om-spacing-1);
-    border-radius: var(--om-radius-full); background: var(--om-color-surface-variant);
-  }
-  /* Qualified, so they hold over the house panel, head and foot (components/om/dialog.module.css) whichever stylesheet loads first. */
-  .overlay .panel { border-radius: var(--om-radius-3) var(--om-radius-3) 0 0; padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }   /* (K-9) a notched phone held sideways: out of the notch; 0 elsewhere */
-  /* 2) Content padding 24 → 16 (responsive.md ground rule); the column's own 36 rhythm is unchanged. */
-  .panel .head { padding: var(--om-spacing-3) var(--om-spacing-4) var(--om-spacing-4); }
-  .body { padding: var(--om-spacing-4); }
-  .panel .footer { padding: var(--om-spacing-4); }
-  .panel .footer { padding-bottom: calc(var(--om-spacing-4) + env(safe-area-inset-bottom, 0px)); }   /* (REG-308) clears the home indicator (viewport-fit=cover); 16 where env() is 0 */
+  /* The sheet's head keeps its 12 above and its 16 below (the Dialog's head: 12 above, the title block's own 20 below). */
+  .head.head { padding-bottom: var(--om-spacing-4); }
   /* 3) The two-up body stacks: the form first, its tips underneath (they read as guidance for the form,
      and the mock's own reading order is form → tips). Both columns go fluid. */
   .columns { flex-direction: column; }

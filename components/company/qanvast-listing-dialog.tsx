@@ -17,6 +17,7 @@ import {
   type ListingView, type ProofKind,
 } from '@/lib/qanvast-listing/model'
 import styles from './qanvast-listing.module.css'
+import { scrollBehavior } from '@/lib/motion'
 
 /** Where a fact that isn't on record yet is kept on this page: the card's id, and its field's label. */
 export type RecordDoor = { card: string; field?: string }
@@ -68,7 +69,7 @@ export function ListingDialog({ open, onClose, data, onSent, onRecord }: {
     setTried(true)
     if (errors.uen || errors.description) {
       /* the first thing to fix comes into view (the records' UEN, else the description) */
-      window.requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="qanvast-dialog"] [data-error]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+      window.requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="qanvast-dialog"] [data-error]')?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }))
       return
     }
     setBusy(true)

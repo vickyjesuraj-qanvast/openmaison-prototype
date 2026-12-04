@@ -1,0 +1,839 @@
+[
+ {
+  "id": "PRJ-01",
+  "module": "Projects › a project › Schedule",
+  "surface": "/projects/<id>/schedule summary · Next payment",
+  "widths": [
+   "desk",
+   "tabletUp",
+   "phone"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "bug",
+  "severity": "major",
+  "title": "Schedule says \"30% due 7 Nov\" in red for an invoice that was never sent; Payments says it is not due until 7 days after it is sent",
+  "what": "Ryan D’Souza (P-2026-001): the Schedule summary shows Next payment \"30% due 7 Nov\" in red. The same invoice on Payments is \"READY TO SEND — Due 7 days after it’s sent\" and the Overview Needs row says \"The Mid-Project invoice is ready to send\". Aisha Rahman (on hold) shows the same \"30% due 7 Nov\" for a Commencement invoice that is also only ready to send. nextPaymentWords() prints \"due\" whenever the milestone has passed (`n.passed`), whatever the invoice state.",
+  "why": "Two tabs give the owner two different stories about the same money; red \"due 7 Nov\" a month ago reads as a client who hasn’t paid, when the studio hasn’t billed. A studio could chase a client for an invoice it never sent.",
+  "fix": "For a ready or draft invoice say what waits on the studio: \"30% ready to send\" (plain, not red; or red with \"Send it\" if the rule calls it the studio’s own overdue work). Keep \"due {day}\" only for a sent invoice, and say \"overdue since {day}\" (dueChip’s words) past its due. One helper for both tabs.",
+  "rule": "Honest data (DESIGN-PRINCIPLES 11) · One fact, one number · \"A past-due open thing is overdue\" · Say a due in dueChip’s words",
+  "decided": "The studio knobs 2026-11-27 call 14 brought the Next payment figure back for the standard; the wording for an unsent invoice is not decided.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-desk-schedule.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-tabletUp-schedule.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-desk-hold-schedule.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-demo-money.jpg"
+  ],
+  "code": "lib/projects/schedule-model.ts:605 · components/projects/schedule/project-schedule.tsx:731"
+ },
+ {
+  "id": "PRJ-02",
+  "module": "Client portal › Home",
+  "surface": "/my/<slug> home hero + progress card",
+  "widths": [
+   "phone"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "bug",
+  "severity": "major",
+  "title": "The client’s Home says \"Electrical is under way · 2 of 7 done\" while its own latest update says Carpentry fabrication is under way and the studio shows 3 of 7 done",
+  "what": "Preview of Ryan D’Souza’s portal: hero \"Electrical is under way; handover is planned for Sun 20 Dec\", progress card \"Electrical is under way · 2 of 7 milestones done\". Further down the same Home, the published update reads \"CARPENTRY FABRICATION — Carpentry fabrication is under way\". The studio’s Schedule shows Electrical & plumbing Done 20 Oct – 7 Nov and 3 of 7 done, and says the client sees the schedule shared on 19 Nov — after Electrical finished.",
+  "why": "The client gets two different \"now\" stages on one screen, and a snapshot that was out of date the day it was shared. Clients judge the studio on exactly this page.",
+  "fix": "Check the demo’s share snapshot of 19 Nov against the records (a repair rule: a snapshot holds what the schedule held on its share day — REG-343). Then make the Home’s hero say the snapshot’s day (\"As shared on 19 Nov\") so a newer update never contradicts it. Unsure whether the cause is the seed or the snapshot writer; the contradiction is on screen either way.",
+  "rule": "Honest data · Demo data must be consistent (REG-343) · The portal reads the shared schedule snapshot",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/portal-phone-home-full.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-urban-home-schedule.jpg"
+  ],
+  "code": "components/portal/portal-home.tsx"
+ },
+ {
+  "id": "PRJ-03",
+  "module": "Projects › a project › Needs your attention",
+  "surface": "Needs row \"The {stage} invoice is ready to send\"",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "copy",
+  "severity": "major",
+  "title": "A Needs row says \"Hacking & demolition is under way\" for a milestone the Schedule shows Done",
+  "what": "Aisha Rahman (P-2026-003): \"The Commencement invoice is ready to send — Hacking & demolition is under way · ready 26 days\". The Schedule on the same project: \"Hacking & demolition — Done · 7 – 14 Nov\". The line prints the invoice’s trigger (\"is under way\" for a stage due at a milestone’s start) as if it were the milestone’s state today.",
+  "why": "The owner reads a status that is weeks out of date and doubts the Schedule.",
+  "fix": "Say the trigger in the past: \"Hacking & demolition began 7 Nov\" / \"… finished 7 Nov\". Read the milestone’s current state when the words describe it.",
+  "rule": "Honest data · Say a fact once, and give each thing one name",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-phone-hold.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-desk-hold-schedule.jpg"
+  ],
+  "code": "lib/projects/money-needs.ts:220"
+ },
+ {
+  "id": "PRJ-04",
+  "module": "Projects › a project › Overview / Payments / Activity",
+  "surface": "Needs rows and Activity money format",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "major",
+  "title": "The same money fact appears as \"S$4,066.74\" on a Needs row and \"S$ 4,067\" on the Payments tile — the Needs row skips moneyCard",
+  "what": "Overview › Needs your attention: \"The studio is funding this project — S$4,066.74 more is paid out than collected\". Payments › Profit tile: \"The studio is funding it — S$ 4,067 more paid out than collected\". The PO-over row uses money2 too. Activity rows print \"(S$7,630.00)\". money2 = no space, cents.",
+  "why": "Two numbers for one fact on neighbouring tabs; cents add noise where the studio scans.",
+  "fix": "Route every Needs and Activity money through moneyCard (\"S$ 4,067\"); keep money2 for papers only. Also lift \"collect what is owed before paying further vendors\" into the row’s verb, not the sentence.",
+  "rule": "Money on rows, tiles and Needs rows goes through moneyCard (Standing rules › Time, money and numbers) · One fact, one number",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-demo-root.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-demo-money.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-desk-activity.jpg"
+  ],
+  "code": "lib/finance/profit.ts:164 · lib/finance/profit.ts:170"
+ },
+ {
+  "id": "PRJ-05",
+  "module": "Projects › a project › Schedule",
+  "surface": "header filled step + grey banner + Gantt row + Needs card",
+  "widths": [
+   "desk",
+   "tabletUp"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "cognitive-load",
+  "severity": "major",
+  "title": "One request for more time is said three or four times on the Schedule — and its banner is grey",
+  "what": "Demo Schedule: header filled \"Review the ask for more time\"; a grey banner \"Michelle asks for more time on Carpentry fabrication. Open it\"; the row \"Carpentry fabrication +15 days — More time asked, to Sat 19 Dec · ends Sat 12 Dec · was Fri 27 Nov\". Urban Home Schedule: the Needs card \"Approvals · 1 — Michelle Sim asks for 7 days more … Approve\" plus the same row. \"+15 days\" and \"7 days more\" sit side by side with no key. The header’s filled step also stays on Payments, Files and Notes, where nothing about it is drawn.",
+  "why": "The owner has to work out that four things are one request, and which \"+n days\" is the ask. The grey banner is the least visible of the four (ask c).",
+  "fix": "One approval door per screen: the Needs/Approvals row (with Approve and Say no) where a Needs card is drawn, otherwise the header’s filled step; drop the grey banner. On the Gantt row say \"Asks 7 more days (to 19 Dec)\" and move \"+15 days vs plan\" into the tooltip.",
+  "rule": "Say a fact once per screen · One door, not two · Calm screens: one filled button",
+  "decided": "Counts: \"the header’s filled step steps back on the tab that draws its row\" (REG-6260…) — it does on the Overview, not on Schedule where the banner draws it.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-desk-schedule.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-tabletUp-schedule.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-urban-home-schedule.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-demo-money.jpg"
+  ],
+  "code": "components/projects/schedule/project-schedule.tsx"
+ },
+ {
+  "id": "PRJ-06",
+  "module": "Projects › a project › Payments (ask c)",
+  "surface": "approvals on Money: invoices, POs, bills, expenses, milestones",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "usability",
+  "severity": "major",
+  "title": "Approvals on Money are shown five different ways, and none of them stands out",
+  "what": "An invoice waiting for approval: yellow outlined tag \"WAITING FOR APPROVAL\" in the Invoice column. A PO / bill / expense: a Needs row with a text verb (\"Approve\", \"Change it\") inside \"Needs your attention · 5\", collapsed behind \"Show 2 more\" on desk and \"Show 3 more\" on a phone. The Overview groups them under \"Approvals · 1\", a 14px semibold head no stronger than the other groups. A schedule ask is a grey banner (\"Open it\"). The bell’s Approvals bucket is the only place that counts them all.",
+  "why": "Approvals are the one thing only an Owner/Admin can unblock; folded under \"Show n more\" and drawn in grey, they get missed — the team’s ask (c).",
+  "fix": "One Approvals treatment everywhere: the Needs card always leads with an \"Approvals · n\" group that never folds, each row with the yellow \"Needs your approval\" tag (the house tone for waiting) and its verb; the tab badge says \"n approvals\" on hover. Rows the viewer can’t approve say who can.",
+  "rule": "Calm screens: nothing hidden without a count · Every page answers What needs me first",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-demo-money.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-demo-root.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-phone-demo-money.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-desk-schedule.jpg"
+  ],
+  "code": "components/projects/money/project-money.tsx:247 · lib/projects/money.ts:202"
+ },
+ {
+  "id": "PRJ-07",
+  "module": "House pieces › Sheet (seen on the project ⋮, Stage, every phone sheet)",
+  "surface": "components/om/sheet.tsx",
+  "widths": [
+   "phone",
+   "phoneSide"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "gesture",
+  "severity": "major",
+  "title": "Phone sheets draw a grabber but ignore a swipe down",
+  "what": "On the project’s ⋮ sheet (phone), a finger swipe from the grabber 480px down (CDP touch events, 15 steps) left the sheet open. The Sheet renders `<span className={styles.grabber}>` and has no pointer or touch handler; it closes only on the scrim, Esc or the ×.",
+  "why": "Every phone user expects the grabber to drag; the sheet feels stuck, and a 1,208px-tall ⋮ sheet has to be scrolled to its top to reach the ×.",
+  "fix": "Give the house Sheet a drag-to-dismiss on the grabber and head (follow the finger, close past 30% or a fast flick, spring back otherwise, `bottomSheet` motion tokens, honour reduced motion). One change reaches every sheet.",
+  "rule": "Motion with purpose (DESIGN-PRINCIPLES 10) · Every width is designed",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-phone-kebab-sheet.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-phone-after-sheet-swipe.jpg"
+  ],
+  "code": "components/om/sheet.tsx:143"
+ },
+ {
+  "id": "PRJ-08",
+  "module": "House pieces › foot shadows (ask d)",
+  "surface": "Sheet / Dialog / Drawer feet, the project action bar, the app dock",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "major",
+  "title": "Pinned feet keep their shadow at the end of the scroll; only three surfaces opt out",
+  "what": "`useOverflow()` defaults to `untilEnd = false`, so a foot’s shadow stays while the body overflows, even scrolled to its end. Dialog and Drawer accept `footShadowUntilEnd` (used only by Tickets); the Sheet passes nothing (no opt-in). 19 callers use the default. On a phone project tab the action bar (Photos · Done · Note · Message) keeps \"0 -2px 32px rgba(0,0,0,.06)\" at the end of every tab. Measured end gaps: phone Payments ≈150px between the last VO card and the bar (the FAB’s rest room); desk project tabs 16px from the window edge; Activity popup 38px; Client details popup 24px; ⋮ sheet body 8px; portal pages 0–12px above the dock (Updates and Issues 0).",
+  "why": "At the end the shadow still says \"more below\"; the team asked for it to go.",
+  "fix": "Make `untilEnd` the default in useOverflow (Dialog, Drawer and Sheet) and drop the prop; give page feet (the project action bar, the portal dock) the same end-aware shadow through `components/om/page-foot.ts`. Set one end room for every scroller (24px, the desk’s top padding) through a shared token.",
+  "rule": "Team ask (d) · REG-725 (the foot’s shadow only while the body scrolls under it)",
+  "decided": "REG-725 decided the shadow only while the body scrolls; the until-end variant exists as an opt-in (Dane’s Tickets review 2026-10-26).",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/end-phone-money.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-phone-kebab-sheet.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-desk-activity.jpg"
+  ],
+  "code": "components/om/use-overflow.ts:17 · components/om/sheet.tsx:127 · components/om/dialog.tsx:71 · components/om/drawer.tsx:55"
+ },
+ {
+  "id": "PRJ-09",
+  "module": "Projects › a project › ghosts",
+  "surface": "loading.tsx ghost vs page: phone Payments, Urban Home Schedule",
+  "widths": [
+   "phone",
+   "desk"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "layout",
+  "severity": "major",
+  "title": "Ghost and page don’t match: the phone Payments page jumps ≈300px and Urban Home’s Open to-dos card shrinks from ≈780 to ≈210px",
+  "what": "Phone Payments: the ghost draws three one-line Needs rows (card 482–1012px in the 2× shot); the page puts each verb on its own line (card 508–1312), so the To collect tile lands ≈150 css px lower. Urban Home desk Schedule: the ghost’s right column is a tall to-do list with three groups; the page’s Open to-dos card holds \"New to-do\", \"Next 7 days · 1\" and one row.",
+  "why": "The page visibly jumps as it loads on the screens studios open most.",
+  "fix": "Draw the phone Needs row bone in the phone’s shape (verb line under the text) and size the Open to-dos bone from the record’s own layout seed (`A record’s ghost seed comes from its own layout`).",
+  "rule": "Ghosts: loading.tsx and PageReveal draw the same ghost, on the page’s own classes",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/ghost-phone-money-a.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/ghost-phone-money-b.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/ghost-desk-uh-schedule-a.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/ghost-desk-uh-schedule-b.jpg"
+  ],
+  "code": "components/projects/money/money-ghost.tsx · components/projects/schedule/schedule-ghost.tsx"
+ },
+ {
+  "id": "PRJ-10",
+  "module": "Projects › listing",
+  "surface": "/projects on a phone held sideways (844×390)",
+  "widths": [
+   "phoneSide"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "responsive",
+  "severity": "major",
+  "title": "On a phone held sideways the Projects page shows no project at all on its first screen",
+  "what": "At 844×390 the page header, five 230px stat tiles and the toolbar fill the whole height; the table head starts at 308 and the first row is below the fold. It is the tablet layout (rail, tiles, table) on a 390px-high screen.",
+  "why": "A site visit with the phone held sideways opens to tiles, not projects; the work is a scroll away.",
+  "fix": "At a sideways phone, take the phone’s model: the tiles become the one-line chip rail (as at 390) and the list starts in the first screen; keep only the tab strip pinned.",
+  "rule": "A phone held sideways takes the phone’s sheets and step screens (Layout, widths and touch) · Every width is designed",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/list-phoneSide-demo-owner.jpg"
+  ],
+  "code": "components/projects/projects-workspace.tsx"
+ },
+ {
+  "id": "PRJ-11",
+  "module": "Client portal",
+  "surface": "/my/<slug> on a phone held sideways (844×390)",
+  "widths": [
+   "phoneSide"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "responsive",
+  "severity": "major",
+  "title": "The portal on a sideways phone cuts the studio’s name to \"Demo …\", cuts the tab rail, and its message box is 14px (iOS zooms)",
+  "what": "At 844×390: the header holds the mark, \"Demo …\", a rail of ten sections starting mid-word (\"lates\" for Updates) and the bell; the preview banner + header use 246 of 390px. The Messages composer is 14px (phone upright: 16px).",
+  "why": "The client loses the studio’s name and half the sections; tapping the box zooms the page on iPhone and hides the thread.",
+  "fix": "Give the sideways phone the phone’s portal: the dock (or a compact rail) and the studio name whole; inputs at 16 at every touch width.",
+  "rule": "Inputs, textareas and selects at 16 (≤1024) · A phone held sideways takes the phone’s model",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/portal-phoneSide-messages.jpg"
+  ],
+  "code": "components/portal/portal-frame.tsx:92"
+ },
+ {
+  "id": "PRJ-12",
+  "module": "Projects › listing",
+  "surface": "phone project card",
+  "widths": [
+   "phone",
+   "narrow"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "The phone project card carries five lines of facts and says its stage twice",
+  "what": "Card for Marcus Teo: name · \"Added 21 Nov\" · ⋮; phone + WhatsApp; address; \"P-2026-004 · Starts 12 Dec\"; \"No schedule yet\"; \"Deposit invoice ready for 12 days · Setting up for 12 days\"; members; \"SETTING UP\" tag. Four cards fill 1,626px of scroll.",
+  "why": "Scanning four projects takes two screens; the stage reads twice on one card.",
+  "fix": "Phone standard card: name · state in the head; meta 1 = client phone · address; meta 2 = the next milestone or the first reason; drop \"Setting up for n days\" when the tag says Setting up; the number and dates move into the project. Keep the rest one press away.",
+  "rule": "Phone standard: a card has at most two meta lines (REG-7200…) · Say a fact once",
+  "decided": "REG-7320 placed the ⋮ in the head corner; the meta-line count was not revisited.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/list-phone-demo-owner.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/list-phone-demo-owner-full.jpg"
+  ],
+  "code": "components/projects/project-cards.tsx:55-103"
+ },
+ {
+  "id": "PRJ-13",
+  "module": "Projects › a project › Overview (standard page)",
+  "surface": "header + info column + Progress card",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "The Overview states the stage three times and the phone number twice",
+  "what": "Header \"Stage: IN PROGRESS\"; Project info › Stage \"In progress\"; Progress card \"In progress · current · 67 days\". The client’s number is in the header chip (9755 1246 + copy + WhatsApp) and again under the name in the info column.",
+  "why": "Repeats make the page longer and slower to read.",
+  "fix": "Keep the Stage pill and the Progress card; drop Stage from Project info. Keep the number in the identity block (the door) and drop the header chip on Overview, or the reverse — one copy.",
+  "rule": "Say a fact once per screen (One door, not two)",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-demo-root.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "PRJ-14",
+  "module": "Projects › a project › on hold",
+  "surface": "Overview on a project on hold",
+  "widths": [
+   "phone",
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "On hold, the Maison AI brief and the first Needs row say the same hold and reason in full",
+  "what": "Aisha Rahman: Maison AI \"On hold since 21 Nov — “Aisha is away until the new year — the works pause”. Resumes 5 Jan ’27…\"; Needs row \"On hold since 21 Nov — Resumes 5 Jan ’27 — “Aisha is away until the new year — the works pause” · Resume\"; plus the ON HOLD Stage pill.",
+  "why": "The first screen on a phone is the same sentence twice.",
+  "fix": "When a Needs row carries the hold, the brief speaks to what’s next only (its one house action) and never restates the reason.",
+  "rule": "A brief never repeats a Needs row’s action (Leads, to-dos and stages) · Say a fact once",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-phone-hold.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "PRJ-15",
+  "module": "Projects › Schedule · listing · Payments",
+  "surface": "dates next year",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "minor",
+  "title": "Next year’s dates lose their year on the Schedule but keep it on the Overview and listing",
+  "what": "Schedule: \"Handover moves to Mon 4 Jan, 15 days later\", \"On hold since 21 Nov, resumes Tue 5 Jan\". Overview: \"Target end 4 Jan ’27\"; Maison AI: \"Resumes 5 Jan ’27\"; listing: \"On hold till: Tue 5 Jan ’27\" (a colon and a weekday). Desk timeline: \"The line marks today, Thu 3 Dec\".",
+  "why": "One date reads three ways; a January date without the year reads as already past.",
+  "fix": "Use the …Near helpers everywhere (year only when not this year), no weekday on list lines, and \"On hold till 5 Jan ’27\" without the colon.",
+  "rule": "Dates on screen never carry this year’s year; use the …Near helpers (Words and dates)",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-desk-schedule.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-desk-hold-schedule.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-demo-root.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/list-desk-demo-owner.jpg"
+  ],
+  "code": "lib/projects/schedule-model.ts (dayLabel)"
+ },
+ {
+  "id": "PRJ-16",
+  "module": "Projects › a project › Payments",
+  "surface": "invoice and VO state tags",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "\"Ready to send\" wears the green \"done\" tone and a client’s \"Declined\" wears red",
+  "what": "INVOICE_STATE_TONE: ready → green (the same as paid). The VO \"DECLINED BY THE CLIENT\" tag is red. The house tone map: green done · blue new or with the client · yellow waiting · red only for the studio’s own overdue.",
+  "why": "A green tag tells the owner the job is done when the invoice still has to go out.",
+  "fix": "ready → yellow (waits on the studio) or plain; a client’s decline → plain with the words.",
+  "rule": "A state on every list is the DS outlined Tag with its tone map (REG-6540…) · Red is only for the studio’s own overdue work",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-demo-money.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/end-phone-money.jpg"
+  ],
+  "code": "lib/projects/money.ts:205-208"
+ },
+ {
+  "id": "PRJ-17",
+  "module": "Projects › Schedule · Client portal",
+  "surface": "amber due text",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "Dues are still printed in amber on the Schedule and on the client’s Home and Payments",
+  "what": "Schedule payment marks \"30% · 27 Sep\", \"30% · 4 Jan\" in amber; portal Home \"S$648.00 is due 8 Dec\" and portal Payments \"Due 8 Dec\" in the yellow-variant ink.",
+  "why": "Amber reads as a warning for a payment that is simply upcoming.",
+  "fix": "dueChip’s words and tones: plain until overdue, red only when overdue.",
+  "rule": "Say a due in dueChip’s words everywhere: no amber (K1; REG-5950…)",
+  "decided": "Portal: fix-F F-09 (board 7) drew \"S$20,784.94 is due now\" in the due colour.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-desk-schedule.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/portal-phone-home-full.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/portal-phone-money-full.jpg"
+  ],
+  "code": "components/portal/money/money.module.css:51"
+ },
+ {
+  "id": "PRJ-18",
+  "module": "Client portal › Home · Payments",
+  "surface": "money format",
+  "widths": [
+   "phone",
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "The portal quotes the contract to the cent (\"S$81,355.42\") while the studio says \"S$ 81,355\"",
+  "what": "Portal Home and Payments: \"S$17,790.01 of S$81,355.42\", \"Your signed quote S$77,900.12 + one change you approved S$3,455.30\", stage rows to the cent. Studio Payments: \"S$ 17,790 collected of S$ 81,355\".",
+  "why": "Studio and client read different numbers on a call; cents crowd a phone tile.",
+  "fix": "moneyCard on the portal’s tiles and rows; cents stay on the invoice, receipt and quote papers.",
+  "rule": "Money on rows and tiles goes through moneyCard; documents keep cents",
+  "decided": "fix-F F-09 board 7 drew the portal Home with cents; worth revisiting under the later standing rule.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/portal-phone-home-full.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/portal-phone-money-full.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-demo-money.jpg"
+  ],
+  "code": "components/portal/portal-home.tsx:220"
+ },
+ {
+  "id": "PRJ-19",
+  "module": "Projects › Timeline (listing) · a project’s Schedule on a phone/tablet",
+  "surface": "today line",
+  "widths": [
+   "phone",
+   "tabletUp"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "layout",
+  "severity": "minor",
+  "title": "The \"today\" line is drawn over row text",
+  "what": "Phone Projects › Timeline: the line runs through \"Setting up · No schedule yet\", \"In progress · On hold\" and across the Done card. Tablet upright and phone Schedule: the line crosses the phase rows and their bars.",
+  "why": "Text under a rule is harder to read; it looks unfinished.",
+  "fix": "Draw the line only in the bar lane (behind the bars), or stop it at each row’s text block; z-index under text.",
+  "rule": "Every screen is whole",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/list-timeline-phone.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-phone-urban-home-sarah-messages.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-tabletUp-schedule.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "PRJ-20",
+  "module": "Projects › listing",
+  "surface": "view switch on a phone",
+  "widths": [
+   "phone",
+   "narrow"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "The listing’s three views are three bare icons on a phone, against the \"View: X ▾\" rule",
+  "what": "At 390 the Table · Timeline · Workload switch is a three-icon segmented control leading the chip rail (list, calendar, people icons, no words).",
+  "why": "A first-time owner can’t tell that the calendar is Timeline and the people icon is Workload.",
+  "fix": "On a phone the pill \"Table ▾\" (the view alone), as REG-7817 does for a project’s views.",
+  "rule": "Views that don’t fit, or three or more held upright, take the \"View: X ▾\" pill; on a phone the pill says the view alone (REG-7817)",
+  "decided": "The Projects polish 2026-11-26 put the switch on the chips’ line (projects-toolbar.tsx:107).",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/list-phone-demo-owner.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/list-timeline-phone.jpg"
+  ],
+  "code": "components/projects/projects-toolbar.tsx:107-118"
+ },
+ {
+  "id": "PRJ-21",
+  "module": "Projects › listing › Workload",
+  "surface": "project blocks",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "usability",
+  "severity": "minor",
+  "title": "Workload’s red dots and purple blocks have no key",
+  "what": "Three of four project blocks carry a red dot (any attention reason, `p.attention.length`); running projects are purple-filled, on hold is grey. The meaning is in a hover tooltip only.",
+  "why": "Red reads as overdue; purple blocks read as selected. On a touch tablet there is no hover.",
+  "fix": "A one-line key under the board (as the Timeline has), the dot in the neutral attention tone, blocks in the surface tone with the purple only on the one you point at.",
+  "rule": "Red is only for the studio’s own overdue work · Purple only for the action, the place and what’s on",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/list-workload-desk.jpg"
+  ],
+  "code": "components/projects/workload/workload-view.tsx:81-85"
+ },
+ {
+  "id": "PRJ-22",
+  "module": "Projects › a project › Payments",
+  "surface": "Profit tile",
+  "widths": [
+   "desk",
+   "tablet"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "The Profit tile says \"HEALTHY\" in green and \"The studio is funding it\" in the same breath",
+  "what": "Payments › Profit: \"S$ 34,946\" in green, tag HEALTHY, then \"The studio is funding it — S$ 4,067 more paid out than collected\".",
+  "why": "Mixed signals on money: is the job fine or not?",
+  "fix": "Keep profit and cash apart: Profit tile = profit + its tag; the funding warning is the Needs row only (it is there already).",
+  "rule": "Say a fact once · One fact, one number",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-demo-money.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-phoneSide-money-scrolled.jpg"
+  ],
+  "code": "components/finance/books/project-profit.tsx:37"
+ },
+ {
+  "id": "PRJ-23",
+  "module": "Projects › a project › header ⋮",
+  "surface": "project menu",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "accessibility",
+  "severity": "minor",
+  "title": "A refused \"See it as {client}\" says why in a native title, and a ⋮ row carries a help line that isn’t a refusal",
+  "what": "project-menu.tsx:118 passes `title={seeAs.why}` to a disabled DropdownItem. Line 119 adds help \"Its quotes and contracts\" to \"Open the lead’s record\". (Read in the code; I didn’t reach a refused state in the demo.)",
+  "why": "A native title never shows under a finger, so a phone user can’t learn why the row is off.",
+  "fix": "Say the refusal on the row (help line) or through the house Tooltip on tap (REFUSED_KEY); drop the non-refusal help line.",
+  "rule": "A refusal says why in the row, or on a tap, never in a native title · A ⋮ has help lines only for refusals",
+  "decided": "REG-728 (older) allowed a second line that \"names what it opens\"; the standing rule now says refusals only.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-desk-kebab.jpg"
+  ],
+  "code": "components/projects/project-menu.tsx:118-119"
+ },
+ {
+  "id": "PRJ-24",
+  "module": "Projects › a project (phone) · Client portal (phone)",
+  "surface": "type under 14 at ≤1024",
+  "widths": [
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "responsive",
+  "severity": "minor",
+  "title": "Values and names under 14px on phone project and portal pages",
+  "what": "Measured: project Messages role \"· Client\" 12px; Choices meta \"Needed by Sat 5 Dec\" 12px; portal Home \"S$648.00 · due 8 Dec\" 12px and \"Welcome to your renovation\" 12px; portal Payments \"Receipt\" and \"Received, waiting for Demo Studio to confirm\" 12px; portal Schedule chips \"All · 7\", \"Payments · 3\" 12px.",
+  "why": "Hard to read on site; a value at 12 breaks the phone scale.",
+  "fix": "Apply the ≤1024 scale: 16 body, 14 secondary for every value, name and sentence; keep 12 only for tab badges and tags.",
+  "rule": "The ≤1024 scale: 14 secondary, never under 14 for a value, a name or a sentence",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-phone-demo-messages.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/portal-phone-home-full.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/portal-phone-money-full.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "PRJ-25",
+  "module": "Projects › a project (phone) · Client portal (phone)",
+  "surface": "touch targets",
+  "widths": [
+   "phone",
+   "narrow"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "responsive",
+  "severity": "minor",
+  "title": "Several text links and boxes are far under 44 under a finger",
+  "what": "Measured (not IconButtons, which carry a 44 overlay on touch): portal \"Receipt\" 43×15; portal Schedule \"Invoice INV-2026-001\" 177×17 and \"Scroll right\" 28×28; \"Show fixed marks\" checkbox 13×13 (portal and project Floor plan); Files \"Select all folders\" boxes 13×13; Designs \"Open the project’s layout\" 24×24; Overview \"Edit details\" 20×20, copy phone 16×16; UH Schedule \"Open “Book the handover…”\" 199×20.",
+  "why": "Missed taps on site; the 13px boxes are unusable with a thumb.",
+  "fix": "Give each a 44 hit area (the house tap overlay, or min-height on the row), never `button::after { inset }`.",
+  "rule": "44 targets at ≤1024",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/portal-phone-money-full.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-phone-demo-root.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "PRJ-26",
+  "module": "Projects › Messages · Client portal",
+  "surface": "copy: the client’s name",
+  "widths": [
+   "phone",
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "both",
+  "category": "copy",
+  "severity": "polish",
+  "title": "A suggested reply and the portal greeting use the client’s full name",
+  "what": "Messages suggestion: \"Thank you, Ryan D’Souza — that means a lot to the team!\"; portal: \"Hello Ryan D’Souza\". Elsewhere the app says \"Ryan said no to Bathroom tiles\".",
+  "why": "Reads like a form letter to the client.",
+  "fix": "First name in anything said to the client (\"Thank you, Ryan\", \"Hello Ryan\").",
+  "rule": "Plain words (DESIGN-PRINCIPLES 3)",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-phone-demo-messages.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/portal-phone-home-full.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "PRJ-27",
+  "module": "Client portal (phone)",
+  "surface": "Messages placement and composer",
+  "widths": [
+   "phone"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "usability",
+  "severity": "minor",
+  "title": "The client’s one conversation sits under More, and its box isn’t pinned",
+  "what": "Phone dock: Home · Schedule · Updates · Payments · More; Messages is in More. On Messages the composer is in the page flow under the thread, followed by \"Rather talk? Message Michelle Sim on WhatsApp\". (Preview is read-only, so I could not test the keyboard over the composer.)",
+  "why": "Asking the studio a question is two taps and a scroll away on a long thread.",
+  "fix": "Swap Updates into More and put Messages on the dock (or a message button on Home), and pin the composer as `data-page-foot` above the keyboard (visualViewport), like the studio’s chat.",
+  "rule": "Frequency decides place",
+  "decided": "REG-1050 chose four tabs and More, as the studio’s dock.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/portal-phone-messages.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/portal-phone-home-full.jpg"
+  ],
+  "code": "components/portal/portal-frame.tsx:43-48"
+ },
+ {
+  "id": "PRJ-28",
+  "module": "Design apps › Floorplan to 3D",
+  "surface": "/floorplan-3d on a phone",
+  "widths": [
+   "phone"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "copy",
+  "severity": "minor",
+  "title": "On a phone the upload says \"Drop the floor plan here or browse\" under two sample images",
+  "what": "At 390: the examples (\"What you’ll get\") come first, then the heading, then the dashed \"Drop the floor plan here or browse\" box below the fold line; the Maison AI button covers the demo note.",
+  "why": "There is no dropping on a phone; the main action is a scroll away.",
+  "fix": "Under a finger say \"Take a photo or choose a file\" (two buttons), put the action under the heading, and the samples after.",
+  "rule": "Plain words · Every width is designed",
+  "decided": "REG-2800…2804 rebuilt 1.0’s tool; the touch wording is not covered.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/app-phone-floorplan-3d.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "PRJ-29",
+  "module": "Design apps › AI Visualizer",
+  "surface": "/visualizer intro banner on a phone",
+  "widths": [
+   "phone",
+   "tablet"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "The Visualizer’s intro is a purple-filled marketing banner",
+  "what": "At 390 the first card is a lavender-filled box: \"Turn a room photo into a finished design in seconds — and show the client before a single tile is ordered.\" with a 24×24 Dismiss.",
+  "why": "Purple used for decoration pulls the eye from the work; the dismiss is hard to hit.",
+  "fix": "House intro (FoldText on a phone) on the surface tone; dismiss with a 44 target.",
+  "rule": "Calm screens: purple only for the action, the place and what’s on · Words before the content fold (FoldText)",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/app-phone-visualizer.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "PRJ-30",
+  "module": "Projects › a project › Schedule (desk)",
+  "surface": "Gantt rows at rest",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "Unshared rows wear a violet wash, and the current row’s ✓ shows at rest in a purple square",
+  "what": "Desk Schedule: Carpentry, Painting, Cleaning and Handover rows are tinted (legend \"Not shared yet\"); the current row carries a purple-outlined ✓ button at the row’s end with the pointer away. (Unsure whether the ✓ is meant to rest as the milestone’s primary.)",
+  "why": "Half the board reads as selected; a tool at rest breaks the calm desk.",
+  "fix": "Mark unshared rows by a small \"Not shared\" marker in the bar, not a row wash; show the ✓ on hover/focus like every row tool.",
+  "rule": "A row’s tools rest at a desk · Purple only for the action, the place and what’s on",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/i-desk-schedule.jpg"
+  ],
+  "code": "components/projects/schedule/schedule.module.css:555"
+ },
+ {
+  "id": "PRJ-31",
+  "module": "Projects › a project (Urban Home, Designer)",
+  "surface": "tab strip by address",
+  "widths": [
+   "phone"
+  ],
+  "studio": "urban-home",
+  "role": "Designer",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "For a Designer, the Payments tab appears in the strip only when you land on it",
+  "what": "Sarah in Urban Home: from the Schedule the strip is \"Schedule · Files · Notes & logs\"; opening /money directly shows \"Schedule · Payments · Files · Notes & logs\" with the lock card \"Payments are the project team’s\". Client and Design addresses land on Schedule with a snackbar \"Client is closed for Designers at Urban Home Design — opened Schedule\" (good).",
+  "why": "The strip changes shape with the address; the lock card is a door that exists only once you’re through it.",
+  "fix": "Same rule for Payments as for Client/Design: land on the Schedule with the snackbar (or always show Payments locked in the strip). One behaviour.",
+  "rule": "A control shows where it can act · Back returns where you came from",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-phone-urban-home-sarah-money.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-phone-urban-home-sarah-messages.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "PRJ-32",
+  "module": "Projects › listing",
+  "surface": "stat tiles",
+  "widths": [
+   "tabletUp",
+   "phoneSide"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "layout",
+  "severity": "polish",
+  "title": "Stat tile numbers sit at different heights when a label wraps",
+  "what": "At 768 upright and 844 sideways: \"Needs your attention\" and \"Completing this month\" wrap to two lines, pushing their numbers 16px below \"In progress 3\" and \"Waiting on client 3\".",
+  "why": "A row of figures that doesn’t line up looks unfinished.",
+  "fix": "Bottom-align values in StatTile (or clamp the label to one line with the full words on tap).",
+  "rule": "Every width is designed",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/list-tabletUp-demo-owner.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/list-phoneSide-demo-owner.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "PRJ-33",
+  "module": "Projects › a project › Needs rows",
+  "surface": "repeated words in a row",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "copy",
+  "severity": "polish",
+  "title": "Rows repeat their own facts",
+  "what": "\"Ryan D’Souza says they paid INV-2026-002 — Commencement · paid 22 Nov · reference INV-2026-002\"; the extra invoice \"XR-1042 · sent 24 Nov · due 8 Dec · due in 5 days\".",
+  "why": "Noise on the busiest card.",
+  "fix": "Drop the reference when it equals the invoice number; say the due once (\"due 8 Dec, in 5 days\").",
+  "rule": "Say a fact once",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-desk-demo-money.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/end-phone-money.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "PRJ-34",
+  "module": "Projects › a project (phone)",
+  "surface": "phone Schedule summary line",
+  "widths": [
+   "phone"
+  ],
+  "studio": "urban-home",
+  "role": "Designer",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "The phone Schedule’s summary is four facts glued with dots",
+  "what": "\"15 days later · handover Mon 4 Jan · 32 days · 3 of 7 done\" wraps after \"15 days later ·\"; \"32 days\" carries no noun.",
+  "why": "The owner has to decode the line before the timeline.",
+  "fix": "Two short lines: \"Handover 4 Jan ’27 · 15 days later\" and \"32 days to go · 3 of 7 done\".",
+  "rule": "Plain words",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-phone-urban-home-sarah-messages.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "PRJ-35",
+  "module": "Shell › Maison AI button on project pages (phone)",
+  "surface": "FAB over content",
+  "widths": [
+   "phone"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "layout",
+  "severity": "polish",
+  "title": "The Maison AI button covers a money figure on the phone Overview",
+  "what": "Phone Overview: the button sits on \"S$ 13,…\" of the first Needs row; on Floorplan to 3D it covers the end of the demo note; on Visualizer a card’s meta.",
+  "why": "The amount a studio scans for is hidden until a scroll.",
+  "fix": "Let the button’s tuck rule count a row’s amount and text as well as controls, or rest it above the action bar’s right edge with the row padded.",
+  "rule": "The Maison AI button tucks away when it would cover a quarter of a control",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/p-phone-demo-root.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/app-phone-floorplan-3d.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/PRJ/app-phone-visualizer.jpg"
+  ],
+  "code": null
+ }
+]

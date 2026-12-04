@@ -120,7 +120,7 @@ export function LeadQuestionnaire({ data, noun = 'lead', views, setUpHref = null
      while there are no questions, the tooltip saying why (REG-75) — as before the calm build hid it. */
   /* (the phone pass 2026-11-29 — B15, REG-7277; standard rule 1) on a phone Ask {client} is the toolbar's square (its words its name and tooltip)
      and the studio's new questions a row of the toolbar's ⋮ — beside a project's view switch the labelled button stood alone on a second row */
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the phone's toolbar form is a ≤767 stylesheet
   const [moreOpen, setMoreOpen] = useState(false)
   const moreAnchor = useRef<HTMLSpanElement>(null)
   const askWords = first ? `Ask ${first}` : 'Ask the client'

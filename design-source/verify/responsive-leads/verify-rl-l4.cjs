@@ -554,7 +554,7 @@ const ok = (cond, name, detail) => { if (cond) { pass++; console.log('  ✓', na
       ok(await add.locator('[data-col="due"] button[aria-label="Set due date"]').count() === 1 && !(await add.locator('[data-col="status"]').isVisible().catch(() => false)) && /Add tags/.test(await add.locator('[data-col="tags"]').innerText()), '1440: the add row’s inert calendar and "+ Add tags" — R-98; its OPEN rests with the Status column')   // (To-dos round 2 2026-11-20, a deliberate change) D7
       await p.keyboard.press('Escape'); await settle(p, 400)
       await go(p, `/leads/${OLIVIA}`)
-      ok(/* (the consistency round 2026-11-25, a deliberate change) R1: no comma after the day */ /^·\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} \w{3}$/.test((await p.locator('[data-testid="my-work-date"]').innerText().catch(() => '')).replace(/\s+/g, ' ').trim()), '1440: Open tasks says today’s date in its head — R-101')
+      ok(/* (r19 2026-12-03, a deliberate change) LD-12: the head is "Open to-dos · n", no date */ await p.locator('[data-testid="my-work-date"]').count() === 0 && await p.locator('[data-testid="my-work-count"]').count() === 1, '1440: Open tasks says its count in its head, no date — R-101')
       const none = sql(`select l.id from leads l where l.deleted_at is null and ifnull(l.direct, 0) = 0 and not exists (select 1 from lead_tasks t where t.lead_id = l.id) and not exists (select 1 from projects j where j.lead_id = l.id) limit 1`)
       if (none) {
         await go(p, `/leads/${none}/tasks`)

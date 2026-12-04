@@ -1,0 +1,730 @@
+[
+ {
+  "id": "ST-01",
+  "module": "Settings › Templates · Price book",
+  "surface": "/company/templates/quotes and /company/price-book toolbars beside the Settings pane",
+  "widths": [
+   "tabletUp",
+   "tablet768mouse"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "bug",
+  "severity": "major",
+  "title": "At 768 the Templates and Price book toolbars run off the Settings frame and their ⋮ can't be reached",
+  "what": "With the 200 px Settings pane beside the row, the frame `.body.framed` clips sideways (overflow-x: clip, content 692 wide). Templates › Quotes' toolbar needs 754 and Price book › Items' 793: the ⋮ \"More options\" sits at x 782–818 (Quotes) and x 821–857 (Price book) on a 768 screen, and the List/Grid toggle is cut in half. Same with a mouse at 768. T&Cs & Notes (692) just fits.",
+  "why": "On a tablet held upright the gallery's ⋮ (Deleted templates, Import, Manage…) and the grid/list switch are gone — a control with no home at that width, and nothing says it is there.",
+  "fix": "Apply the record-tab toolbar rule (the tools wrap under the title only when they don't fit — REG-6700…6873) to the library toolbars, or at 768–1024 fold New folder and the view switch into the ⋮ so the ⋮ always stays in the frame. Add both pages to the 768 overflow scan (design-source/verify/responsive-all).",
+  "rule": "DESIGN-PRINCIPLES \"every width is designed\"; Standing rules › Layout \"Every desk control has a home\"; Lose nothing",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/tabletUp-company_price_book.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/tabletUp-company_templates_quotes.jpg"
+  ],
+  "code": "components/company/company-shell.tsx:95 (framed body) · components/company/templates/library-gallery.tsx (toolbar)"
+ },
+ {
+  "id": "ST-02",
+  "module": "Templates › quote template editor",
+  "surface": "/templates/<id> for a submitted template, opened on a phone",
+  "widths": [
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "usability",
+  "severity": "major",
+  "title": "An Owner can't approve or send back a submitted template from a phone",
+  "what": "On a phone the editor is read-only (\"Templates are edited on a tablet or computer. This is a view.\" + See it as printed). The ReviewBar (Approve and publish · Request changes) only renders when `!readOnly`, so on the phone it is gone. Sarah's \"Showflat Presentation\" waiting for approval opened at 390 shows the DRAFT tag and the page, with no way to act.",
+  "why": "The Owner is told a template waits on them (bell, Settings count) and lands on a screen that can't do the one thing asked. Approving needs no editing.",
+  "fix": "Render the ReviewBar on the phone's read-only view too: the submitter's note, Request changes (text) and Approve and publish (the one filled button, in a 48 foot via SavePair's bar model). Keep the design read-only.",
+  "rule": "Standing rules › Who sees what: \"an approver opens what waits on them (quoteReach)\"; page-checklist \"every screen is whole\"",
+  "decided": "REG-493: templates are viewed, not edited, on a phone — the approval verbs were not part of that call.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ed-phone-qt-review.jpg"
+  ],
+  "code": "components/templates/editor/template-editor.tsx:433-438"
+ },
+ {
+  "id": "ST-03",
+  "module": "Settings › Templates · Price book · Finance",
+  "surface": "every place that shows \"Waiting for approval\"",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "major",
+  "title": "\"Waiting for approval\" is drawn five different ways — and only Finance makes it yellow",
+  "what": "Price book list: a purple word \"Waiting for approval\" + \"by Sarah Chua\" (templates-table.module.css:61 `statusWord[data-tone=await]` = primary). Price book grid: a yellow MetaChip. Quote template card: a ribbon (tone await). The template editor: a DRAFT tag plus a disabled filled \"Waiting for approval\" button. Finance › Expenses: the yellow DS Tag \"WAITING FOR APPROVAL\". Settings' list: grey 12 px \"1 approval\".",
+  "why": "The team's ask (c): users miss approvals. A state that changes colour and shape per page can't be learnt; purple text reads as a link, grey reads as done.",
+  "fix": "One look: the DS outlined Tag, yellow (\"waits on the studio\") wherever a record waits for approval — Price book list and grid, template cards and rows, the editor's top bar (instead of the disabled filled button). Counts that wait on you use the house count badge (see ST-04).",
+  "rule": "Standing rules › CSS and tables: \"A state on every list is the DS outlined Tag with its tone map … yellow waiting\" (REG-6540…); status-words.ts tone map",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/c-pricebook-desk.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskT-company_finance_money_out_kind_expenses.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ed-desk-qt-review.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskT-company_templates_quotes.jpg"
+  ],
+  "code": "components/company/templates/templates-table.module.css:61 · components/company/price-book/price-book-items.tsx:225,248"
+ },
+ {
+  "id": "ST-04",
+  "module": "Settings › list · Templates",
+  "surface": "Settings list counts, Templates › Quotes gallery",
+  "widths": [
+   "desk",
+   "tabletUp",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "usability",
+  "severity": "major",
+  "title": "What waits on the Owner in Settings is a grey 12 px \"1 approval\", and the template itself hides in a folder",
+  "what": "The list says \"1 approval\" beside Templates and Price book in body-s grey (settings-list.module.css .count). In Templates › Quotes the only cue is the toolbar pill \"1 approval\"; the waiting \"Showflat Presentation\" sits inside the \"Show flats\" folder, whose card says \"1 template\". On a phone (and at 768) the pill reads a stamp glyph and \"1\".",
+  "why": "Ask (c): an approval is the one thing in Settings that blocks a Designer. Grey type at 12 px beside a row label reads like metadata; a folder that hides it adds a press; \"1\" alone doesn't say what.",
+  "fix": "Give \"waits on you\" the house count look used by the tab badge (\"Needs your attention 30\") or the rail's dot — primary-variant pill, 14 px, on the row; a folder card holding a waiting template says \"1 template · 1 waiting\"; the gallery pill keeps its word at every width (\"1 approval\"), and the Settings count opens the gallery already on Waiting for approval.",
+  "rule": "Calm screens: \"Purple only for the action, the place and what's on\"; \"Nothing hidden without a count\"; every page answers What needs me first",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/b-before-desk-profile.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskT-company_templates_quotes.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ph-company_templates_quotes.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/tabletUp-company_templates_quotes.jpg"
+  ],
+  "code": "components/company/settings-list.module.css:49 · components/company/settings-list.tsx:66-70"
+ },
+ {
+  "id": "ST-05",
+  "module": "Finance › Costs · Client payments",
+  "surface": "/company/finance/money-out?kind=bills, /company/finance/money-in",
+  "widths": [
+   "desk",
+   "tablet",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "usability",
+  "severity": "major",
+  "title": "Finance lists open on \"Status: All\" with paid records first, so the ones to act on sit at the bottom",
+  "what": "Supplier bills opens with nine PAID bills (2 Oct → 26 Oct) before any open one; the page is 3,387 px long and its last row is the \"Approve\" one. Client payments shows the OVERDUE INV-2026-006 as row 11, under seven PAID invoices. The list order is the stored order (finance-workspace.tsx:262 `bills` as filtered, no open-first sort).",
+  "why": "The owner opens Costs to pay or approve and has to scroll past history; an overdue invoice reads as one more row.",
+  "fix": "Use the house list rule: open on the open ones (listsOpenOn) or, on All, open items first with one divider row; a sort by head drops the divider. Keep \"Status: All\" one press away.",
+  "rule": "Standing rules › Leads, to-dos and stages: \"Lists open by listsOpenOn … An All list puts open items first with one divider row\" (REG-6454; REG-6200…)",
+  "decided": "Unsure whether REG-6454 was meant to cover Finance's lists — I found no Finance decision either way.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskT-company_finance_money_out_kind_bills.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskT-company_finance_money_in.jpg"
+  ],
+  "code": "components/finance/finance-workspace.tsx:261-266"
+ },
+ {
+  "id": "ST-06",
+  "module": "Finance › Costs",
+  "surface": "Supplier bills table on a touch tablet held sideways",
+  "widths": [
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "responsive",
+  "severity": "major",
+  "title": "On a sideways tablet the bills table hides Status, Next step and the row ⋮ past the right edge",
+  "what": "At 1024×768 touch the frame shows Bill · Project · PO · Issued · Due · Amount; STATUS, NEXT STEP (Approve / Pay) and the ⋮ sit beyond x 1016 — the first row's ⋮ centre is off-screen (elementFromPoint misses it). Client payments has a frozen end for touch tablets (REG-5376); bills doesn't.",
+  "why": "The state and the verb are what a bill row is for; on the tablet they need a sideways swipe nobody knows to make.",
+  "fix": "Give bills (and POs, expenses) the touch-tablet set Client payments has: `tabletHidden` for PO and Issued, and the status + next step frozen at the end (`.endFrozen`).",
+  "rule": "Standing rules › Tables: \"Tablet sets use tabletHidden\"; \"Status columns hold their longest word at every width\"",
+  "decided": "REG-5376 did this for Client payments only.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/tablet-company_finance_money_out_kind_bills.jpg"
+  ],
+  "code": "components/finance/cost-tables.tsx (BillTable column defs)"
+ },
+ {
+  "id": "ST-07",
+  "module": "Settings (Urban Home Design)",
+  "surface": "/company/profile in Urban Home Design",
+  "widths": [
+   "desk"
+  ],
+  "studio": "urban-home",
+  "role": "Owner",
+  "category": "bug",
+  "severity": "major",
+  "title": "Urban Home Design's Profile prints Demo Studio's email, website, socials and review link",
+  "what": "Company name \"Urban Home Design\", but Email hello@demostudio.sg, Website www.demostudio.sg, Instagram/Facebook …/demostudio.sg, Review link g.page/r/demo-studio/review, and the same UEN 201234567M, address, phone, fax and HDB licence as Demo Studio. The card says this is \"What your quotes and contracts print\".",
+  "why": "In a sales demo of the second studio a prospect sees another studio's contact on the studio's own profile and on its papers.",
+  "fix": "Give Urban Home Design its own profile values in the demo data (a repair rule, then db:baseline), consistent with its brand kit.",
+  "rule": "REG-343 demo data internally consistent; DESIGN-PRINCIPLES \"honest data\"; the sales demo REG-7468…",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/uhD-company_profile.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "ST-08",
+  "module": "Settings · Templates · Finance (dialogs and drawers)",
+  "surface": "Dialog / Drawer foot (SurfaceFoot)",
+  "widths": [
+   "phone",
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "motion",
+  "severity": "major",
+  "title": "A dialog's foot keeps its shadow after the body has scrolled to its end",
+  "what": "Dialog and Drawer call `useOverflow({ untilEnd: footShadowUntilEnd })`; only the New ticket form opts in. Measured on Finance › New › Purchase order as a phone sheet (390): body end gap 32 px, the foot's `0 -12px 24px -12px rgba(0,0,0,.25)` shadow is on at the top and still on at the end. Every form in this lane (PO, bill, expense, vendor, Settings dialogs) inherits it.",
+  "why": "Ask (d): the shadow says \"more below\" when there is none, so the end never reads as the end.",
+  "fix": "Make `untilEnd` the default in `useOverflow` for SurfaceFoot (dialog.tsx, drawer.tsx) and drop the opt-in; keep the 1 px top rule always (REG-322). The 32 px end gap is right — keep it as the house end padding.",
+  "rule": "The team's ask (d); REG-322 (foot shadow only while the body scrolls under it)",
+  "decided": "REG-322 drew the shadow \"while the body scrolls\" — the opt-in shows the end case was left to each form.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/d-phone-po-sheet-end.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/d-phone-po-sheet-top.jpg"
+  ],
+  "code": "components/om/dialog.tsx:64,71 · components/om/drawer.tsx:55"
+ },
+ {
+  "id": "ST-09",
+  "module": "Settings › list",
+  "surface": "the list pane's head and search (ask b)",
+  "widths": [
+   "desk",
+   "desk1025",
+   "tablet",
+   "tabletUp"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "The Settings list has no head divider: the main header's rule stops at the pane and the search box sits where it would run",
+  "what": "At 1440 the pane head \"Settings\" is 68 tall (y 8–76, padding 0 16, 20/24 bold, text y 30–54) — level with the main header (y 8–76, padding 16 24, title y 30–54). The main header's 1 px inside rule is at y 75 from x 308 to 1432; the pane draws none. The DS SearchBar (outlined md, 216×36 at x 80, y 76–112; 176×44 at y 76–120 on a touch tablet, pane 200) sits flush under the head, its top stroke at y 76; groups start at y 120 (128 touch).",
+  "why": "Ask (b): two heads side by side that don't share a line read as two different surfaces; the always-open field spends 44–52 px of the pane on a tool used rarely.",
+  "fix": "The spec in ST-proposal.md move 1: the head becomes a 68 row with the title and a bare 36 search IconButton at its right, the header's inside rule on the same y (75), the field opening in place.",
+  "rule": "House pieces: reuse PageHeader's head rule; the team's ask (b)",
+  "decided": "One Settings 2026-11-27 (C1 · C3 · C4, \"as recommended\", settings-list.tsx header comment) drew the field under the head.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/b-before-desk-profile.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/b-before-desk1025-quotes.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/b-before-tablet-profile.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/b-before-tabletUp-quotes.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/b-before-phone-list.jpg"
+  ],
+  "code": "components/company/settings-list.tsx:149-155 · components/company/settings-list.module.css:24-27"
+ },
+ {
+  "id": "ST-10",
+  "module": "Settings › list",
+  "surface": "the list's search and the \"/\" key",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "accessibility",
+  "severity": "minor",
+  "title": "\"/\" doesn't reach the Settings search; it reaches a row's own search where there is one",
+  "what": "On /company/profile, pressing \"/\" leaves the focus on <main>: the list's SearchBar never registers `useSearchTarget`. On /company/templates/quotes \"/\" focuses \"Search templates\" (the gallery's own, with its \"/\" hint).",
+  "why": "The ? panel lists \"/\" as Find on this page; on most Settings rows (Profile, Roles, Menu, Lead management, Quote rules…) it does nothing.",
+  "fix": "Register the list's search as a fallback target: it answers \"/\" only where the open row has no search of its own (the row's search keeps \"/\" on Templates, Price book, Plan › Usage, Client portal › Clients). Don't take ⌘F (the browser's Find). See the spec, move 1.",
+  "rule": "Keys: lib/keys/registry.ts `find` \"/\"; components/shell/search-focus.ts",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/b-search-gst-desk.jpg"
+  ],
+  "code": "components/company/settings-list.tsx:151-154 · components/shell/search-focus.ts:23"
+ },
+ {
+  "id": "ST-11",
+  "module": "Settings · Finance (touch tablets)",
+  "surface": "sentences and fields on a touch tablet",
+  "widths": [
+   "tablet",
+   "tabletUp"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "responsive",
+  "severity": "major",
+  "title": "On a touch tablet the lane's sentences read at 12 px and its fields type at 14",
+  "what": "At 1024×768 touch: Profile's card descriptions (\"What your quotes and contracts print…\", \"Handles or links…\", \"The page where clients review you…\"), Quote rules' intro and card helps, and Finance's list head lines (\"Supplier bills on every project…\") are 12 px. The house TextField types at 14 on 768–1024 touch (its 16 rule is ≤767 only, text-field.module.css:120; REG-306's iOS guard covers ≤767 and a sideways phone, not an iPad), and Finance's toolbar search types at 14 while the Settings list's and ToolbarSearch's type at 16.",
+  "why": "Tablets are the testers' main pain: 12 px grey on a held tablet is hard to read, and a 14 px field may zoom the page on focus (I am not sure iPadOS's desktop mode zooms — check on a device).",
+  "fix": "Apply the ≤1024 scale under a finger: card descriptions and list heads at body-m (14); TextField and the Finance search at body-l (16) at (hover: none) and (max-width: 1024px), as settings-list.module.css:81-88 already does for its own field.",
+  "rule": "Standing rules › Layout: \"The ≤1024 scale: 16 body, 14 secondary (never under 14 for a sentence) … Inputs at 16\" (REG-2540…; REG-2810…)",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/b-before-tablet-profile.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/tablet-company_finance_money_out_kind_bills.jpg"
+  ],
+  "code": "components/om/text-field.module.css:112-124 · components/finance/finance.module.css:144 · app/globals.css:61-64"
+ },
+ {
+  "id": "ST-12",
+  "module": "Templates › quote template editor",
+  "surface": "/templates/<id> in review, desk",
+  "widths": [
+   "desk",
+   "desk1025"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "The template in review shows two filled buttons, two purple bands and says \"waiting for approval\" twice",
+  "what": "Top bar: a DRAFT tag and a disabled filled \"Waiting for approval\" button. Under it a lavender hint (\"…press Publish when it looks right\") and a lavender review bar with the filled \"Approve and publish\". 96 px of purple bands; the hint tells the approver to press \"Publish\", which isn't on screen.",
+  "why": "The approver has one decision; the screen gives three purple signals and a word that doesn't match the button.",
+  "fix": "For an approver in review: no hint bar, the top bar's primary slot shows the yellow \"Waiting for approval\" Tag (not a disabled filled button), and the review bar keeps the one filled verb. The hint, when it shows, names the button on screen.",
+  "rule": "Calm screens: one filled button; purple only for the action, place and what's on; say a fact once",
+  "decided": "REG-501: \"awaiting = a submission on the record, not a status\" — the disabled button is how that state shows today.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ed-desk-qt-review.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ed-desk1025-qt-review.jpg"
+  ],
+  "code": "components/templates/editor/template-editor.tsx:426-438"
+ },
+ {
+  "id": "ST-13",
+  "module": "Settings › Quote rules",
+  "surface": "/settings?section=quotes · Quote approval card",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "copy",
+  "severity": "minor",
+  "title": "Quote rules names the states by their stored words: \"Sent for Approval → Sent to Client\"",
+  "what": "The Required option reads \"A quote runs Draft → Sent for Approval → Approved → Sent to Client → Signed.\" Every list says Waiting for approval and With client.",
+  "why": "The owner setting the rule learns names the app never shows.",
+  "fix": "Build the sentence through `quoteStatusLabel` (Draft → Waiting for approval → Approved → With client → Signed); the same for Not required.",
+  "rule": "Standing rules › Words: \"Quote and contract states come only from lib/quotes/status-words.ts\"; display words only",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/b-before-desk1025-quotes.jpg"
+  ],
+  "code": "lib/settings/types.ts:58"
+ },
+ {
+  "id": "ST-14",
+  "module": "Templates › quote template editor",
+  "surface": "left pane tabs",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "minor",
+  "title": "\"Quote settings\" names two different things, and the tab breaks onto two lines at 1440",
+  "what": "The editor's third left tab reads \"Quote settings\" (template-editor.tsx:358) and wraps \"Quote / settings\" in its ~100 px tab at 1440. The Quotes ⋮'s door to Settings › Quote rules is also \"Quote settings\" (REG-7154).",
+  "why": "One name, two places: the template's defaults vs the studio's quote rules. A two-line tab label breaks the strip.",
+  "fix": "Name the tab for what it sets, one line: back to REG-569's \"New quotes\" or \"Defaults\"; keep the ⋮ door's words.",
+  "rule": "Standing rules: \"give each thing one name\"",
+  "decided": "The calm build W-274 renamed REG-569's \"New quotes\" to this.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ed-desk-qt-review.jpg"
+  ],
+  "code": "components/templates/editor/template-editor.tsx:358"
+ },
+ {
+  "id": "ST-15",
+  "module": "Templates · Settings › Integrations",
+  "surface": "editor headers, Integrations lines",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "minor",
+  "title": "This year's year shows on screen: \"Saved 12 Nov ’26\", \"Last sync: 15 Nov ’26・3:20 PM\"",
+  "what": "`savedLabel` falls back to `displayDate` (with the year) after a day — every template editor header reads \"Saved 7 Nov ’26\" / \"Saved 12 Nov ’26\". Integrations prints \"last …\", webhook \"Last:\", Gmail \"Last sync:\", Xero \"Connected …\" through `displayDateTimeDot` (year included).",
+  "why": "Dates read heavier than the rest of the app, and the house rule says otherwise.",
+  "fix": "savedLabel → `displayDateNear(d, now)`; Integrations → `displayDateTimeDotNear` (lib/format.ts:96-99). Exports keep the year.",
+  "rule": "Standing rules › Words and dates: \"Dates on screen never carry this year's year\" (round 10 R1; REG-5661…)",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ed-desk-task.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ed-desk-contract.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ed-desk-qt-review.jpg"
+  ],
+  "code": "lib/format.ts:527 · components/company/integrations-view.tsx:194,325,348,373,423"
+ },
+ {
+  "id": "ST-16",
+  "module": "Settings › Studio notifications · Plan & AI credits",
+  "surface": "row tools at rest on a desk",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "Row tools show at rest on a desk: \"Edit wording\" on every notification row, ⋮ on every member's credit row",
+  "what": "Studio notifications: \"Edit wording\" stands on all 12 area rows. Plan & AI credits › By member: a bare ⋮ (\"Set …'s monthly limit\") on all 9 rows (usage-view.tsx:211, no `.restTool`). The same table's STATUS column reads \"—\" for all nine.",
+  "why": "Twelve identical purple-ish words and nine ⋮ make the rows noisy; the eye can't find the one switch that is different.",
+  "fix": "Use table-core's `.restTool`: the verb and the ⋮ show on hover, keyboard focus or under a finger. Let STATUS rest (deskHidden) until a member has a state.",
+  "rule": "Standing rules › CSS and tables: \"A row's tools rest at a desk\" (REG-5750…); calm screens: columns earn their place",
+  "decided": "REG-7443 (1.0's rows) kept Edit wording as each row's door; resting it at a desk keeps the door.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskS-settings_section_notifications.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskS-company_plan.jpg"
+  ],
+  "code": "components/company/plan/usage-view.tsx:211"
+ },
+ {
+  "id": "ST-17",
+  "module": "Settings › every module row",
+  "surface": "the module intro (Roles & access, Menu, Lead management, Quote rules, Project rules, Finance rules, Notifications)",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "Every Settings module opens with 2–4 lines of preamble, including the same \"Your profile\" door on each",
+  "what": "Before the first card: the module's sentence, \"Related:\" purple doors, \"Your own details, signature and notifications: Your profile\", and on Finance rules a fourth paragraph. The first card starts at y 241 (Roles), 241 (Menu), 277 (Finance rules) at 1440.",
+  "why": "A first-time owner reads three lines before the first setting; the Your profile door is the same on every module and not about the module.",
+  "fix": "Keep the one sentence (FoldText at ≤767 already) and Related; move Your profile to one home — the studio menu already has it — and drop it from the modules. Finance rules' extra paragraph becomes part of Related (\"Profile · Payment schedules\").",
+  "rule": "One door, not two; frequency decides place; say a fact once (spot-repeats-proactively)",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskS-settings_section_studio.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskS-settings_section_menu.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskS-settings_section_finance.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "ST-18",
+  "module": "Settings",
+  "surface": "saving across Settings rows",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "Three save models on one Settings: header Save changes, a card-foot Save, and save-on-change",
+  "what": "Profile saves through the header's Discard · Save changes (SavePair). Finance rules › Document numbers has its own Discard · Save at the card's foot. Most other cards (Roles, Menu, Quote rules, Notifications switches) save the moment they change, with no word.",
+  "why": "An owner can't tell which page needs a press and which already saved.",
+  "fix": "Say it once per model: live cards confirm with the house snackbar or an inline \"Saved\"; a form card that needs a press uses the header SavePair, never a second pair in a card. Decide with Vicky which cards are forms.",
+  "rule": "One system (DESIGN-PRINCIPLES); house SavePair (REG-7204)",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/b-before-desk-profile.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskS-settings_section_finance.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "ST-19",
+  "module": "Finance",
+  "surface": "money on rows across Finance's tabs",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "polish",
+  "title": "The same bill reads \"S$ 1,400\" on Needs your attention and \"S$1,400.00\" on Costs",
+  "what": "Needs your attention rows use moneyCard (\"S$ 5,530\"); Costs, Client payments, Commission rows use \"S$4,888.00\" (no space, cents), cards on a phone too.",
+  "why": "Two money looks one tab apart make a studio double-check the number.",
+  "fix": "Keep REG-1388's cents if Vicky wants them, but say them the house way (\"S$ 4,888.00\", with the space) so the two read as one family.",
+  "rule": "Words: moneyCard on rows and tiles",
+  "decided": "REG-1388: \"the Money tab, invoices and Finance keep their cents\"; Needs rows go through moneyCard.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskT-company_finance_todo.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskT-company_finance_money_out_kind_bills.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ph-company_finance_money_out_kind_bills.jpg"
+  ],
+  "code": "components/finance/cost-tables.tsx"
+ },
+ {
+  "id": "ST-20",
+  "module": "Finance › Xero (Accounting)",
+  "surface": "/company/finance/accounting as Accounting",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Accounting",
+  "category": "copy",
+  "severity": "minor",
+  "title": "Accounting is pointed at \"Settings › Integrations\", which Accounting can't open",
+  "what": "Priya (Accounting) sees \"…Its connection is kept in Settings › Integrations.\" Her Settings is Finance rules alone (no list, no Integrations row).",
+  "why": "A pointer to a place that isn't there for this person is a dead end in words.",
+  "fix": "Show the sentence only where the reader opens Integrations (`useOpens`); for Accounting the card's own Connect Xero is the home.",
+  "rule": "Standing rules › The menu: \"useOpens() hides doors that land on a gate\"",
+  "decided": "FB-114: Accounting runs Xero (connect, map, push) — the tab is right.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/prD-company_finance_accounting.jpg"
+  ],
+  "code": "components/finance/books/accounting-view.tsx"
+ },
+ {
+  "id": "ST-21",
+  "module": "Finance › Needs your attention",
+  "surface": "/company/finance/todo on a phone held sideways",
+  "widths": [
+   "phoneSide"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "responsive",
+  "severity": "minor",
+  "title": "On a phone held sideways the Finance chrome fills the screen: the first row starts at y 376 of 390",
+  "what": "Header (New ▾ · Reports · ⋮), tab strip, the chip row, the search on a row of its own, then \"Approvals\" with its line — no table row is visible on arrival.",
+  "why": "A sideways phone shows only chrome; the work needs a scroll before anything can be done.",
+  "fix": "On a sideways phone fold the search into its icon in the chip row (ToolbarSearch) and let the header scroll away (pin only the tab strip, as the rule says).",
+  "rule": "Standing rules › Layout: \"A phone held sideways … pins only the tab strip\"; the phone standard: one row of chrome per level",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/phoneSide-company_finance_todo.jpg"
+  ],
+  "code": "components/finance/finance.module.css:144"
+ },
+ {
+  "id": "ST-22",
+  "module": "Settings › Profile",
+  "surface": "/company/profile on a phone held sideways",
+  "widths": [
+   "phoneSide"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "responsive",
+  "severity": "minor",
+  "title": "A sideways phone keeps Discard · Save changes in the header instead of the phone's save bar",
+  "what": "At 844×390 Profile draws the desk pair in the L2 header; SaveBar renders only where `useSheetLayout()` (≤767).",
+  "why": "The phone standard moves a form's save to a foot; turning the phone breaks it.",
+  "fix": "Let SavePair treat PHONE_SIDEWAYS as a phone (lib/breakpoint.ts) — the sideways phone already takes the phone's sheets.",
+  "rule": "The phone standard rule 4 (REG-7204); \"a phone held sideways takes the phone's sheets\"",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/phoneSide-company_profile.jpg"
+  ],
+  "code": "components/om/save-bar.tsx:32"
+ },
+ {
+  "id": "ST-23",
+  "module": "Finance (dialogs)",
+  "surface": "New purchase order / bill / expense dialogs",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "Finance's form dialogs carry a description in their head; on a phone it pins three lines over the form",
+  "what": "New purchase order's head is title + \"For a sub-contractor or a supplier. It is saved as a Draft…\" (~110 px at 1440, not the 64 head). As a phone sheet the head holds the title and three lines (~150 px of a 743 sheet) that never scroll away.",
+  "why": "The pinned head eats a fifth of the sheet the form needs; the text is read once.",
+  "fix": "Keep the 64 head (title only); move the line to the body's top as FoldText (first sentence + More) so it scrolls away.",
+  "rule": "CLAUDE.md modal head standard (64, 779-26016); the phone standard: FoldText for words before the content",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/d-desk-dlg-Purchaseorder.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/d-phone-po-sheet-end.jpg"
+  ],
+  "code": "components/finance/po-dialog.tsx"
+ },
+ {
+  "id": "ST-24",
+  "module": "Settings › list search",
+  "surface": "search results for \"gst\"",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "usability",
+  "severity": "minor",
+  "title": "Searching \"gst\" doesn't name the GST switch where it lives (Profile)",
+  "what": "Results: Quote rules › GST \"the rate\"; Quote rules; New quotes start with; Reports · on the menu › Finance reports; Profile › \"Issuing entities & bank details — bank, account and PayNow QR\". The Profile line never says GST.",
+  "why": "The GST switch lives on Profile (standing rule); the search's line hides it.",
+  "fix": "Give the Profile hit its own words: \"GST registered, Reg. No. and issuing entities\" (settingsHits sub line).",
+  "rule": "Standing rules: \"Registrations, GST switch and Reg. No. live on Profile\"",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/b-search-gst-desk.jpg"
+  ],
+  "code": "lib/global-search/model.ts (settingsHits)"
+ },
+ {
+  "id": "ST-25",
+  "module": "Templates › galleries (768)",
+  "surface": "Price book folder rows at 768",
+  "widths": [
+   "tabletUp"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "layout",
+  "severity": "polish",
+  "title": "Folder names are cut while their count keeps room: \"Electrical and lig… 12 items\"",
+  "what": "At 768 with the pane, Price book rows read \"Electrical and lig…\", \"Flooring and ceili…\", \"Painting and finis…\" with the \"n items\" count beside them in full.",
+  "why": "The key word is the one cut.",
+  "fix": "Let the name take two lines or move the count to the line under it at ≤1024 (the pane's rows do this for their counts already).",
+  "rule": "page-checklist › Rows that overflow",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/tabletUp-company_price_book.jpg"
+  ],
+  "code": "components/company/price-book/price-book-items.tsx"
+ },
+ {
+  "id": "ST-26",
+  "module": "Templates › quote template editor",
+  "surface": "canvas at 1025",
+  "widths": [
+   "desk1025"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "layout",
+  "severity": "polish",
+  "title": "At 1025 the Page / Edit pane buttons float over the paper's edge",
+  "what": "The \"Page\" toggle (x 833–923) overlaps the cover page, which ends at x 909.",
+  "why": "A control laid on the document reads like part of it.",
+  "fix": "Give the toggles their own lane (the top bar, or the canvas gutter) below 1200.",
+  "rule": "Layout: no overlap of chrome on content",
+  "decided": "REG-542 made the panes drawers below 1200.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ed-desk1025-qt-review.jpg"
+  ],
+  "code": "components/templates/editor/template-editor.tsx"
+ },
+ {
+  "id": "ST-27",
+  "module": "Templates › library editors",
+  "surface": "/templates/tasks|terms|payments|contracts|schedules/<id> vs /templates/<id>",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "polish",
+  "title": "Two editor frames in one Templates family, and two ways out (Done and ✕) on the library editors",
+  "what": "Library editors: crumbs \"Settings / Templates / To-dos\", the name with a pencil, tags, Saved, filled Done, ⋮, ✕ — Done only closes (it autosaves). The quote template editor: ←, name, DRAFT, Saved, a toolbar, Preview, Publish.",
+  "why": "Each template kind teaches a different header; Done and ✕ are the same press.",
+  "fix": "Keep the quote template editor's ← model for every template editor; Done becomes the only exit at a desk too (no ✕), as the phone already does (REG-7403).",
+  "rule": "One door, not two; one system",
+  "decided": "REG-7403: Done takes the close's place on a phone; the desk keeps both.",
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ed-desk-task.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ed-desk-contract.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ed-desk-qt-review.jpg"
+  ],
+  "code": "components/company/templates/editors/text-template-editor.tsx:98"
+ },
+ {
+  "id": "ST-28",
+  "module": "Finance › Costs · Client payments",
+  "surface": "kind chips",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "polish",
+  "title": "Finance's kind chips have no counts while Needs your attention's do",
+  "what": "Costs: \"Purchase orders · Supplier bills · Expenses · Payments made\"; Client payments: \"Invoices · Client payments · Variation orders · Credit notes\" — no \"· n\". Needs your attention: \"Approvals · 4 · To pay · 19…\".",
+  "why": "A count tells the owner where the work is before pressing.",
+  "fix": "\"Title · n\" on each kind chip, the open ones counted (as the tab badge counts what waits).",
+  "rule": "Words: \"Title · n\"; calm: nothing hidden without a count",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskT-company_finance_money_out_kind_bills.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskT-company_finance_money_in.jpg"
+  ],
+  "code": "components/finance/finance-workspace.tsx"
+ },
+ {
+  "id": "ST-29",
+  "module": "Settings › list",
+  "surface": "the pane at 1025×800 and on a touch tablet",
+  "widths": [
+   "desk1025",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "layout",
+  "severity": "polish",
+  "title": "The Settings pane scrolls inside itself at 1025×800 with no sign there is more below",
+  "what": "Pane 784 tall; the list runs past it (Money, Notifications below the fold). End padding 16 px, no fade or shadow at the cut edge. At 1440×1024 it fits.",
+  "why": "Ask (d): Finance rules and Studio notifications are out of sight with nothing saying so.",
+  "fix": "The edge fade the house uses on rails (useEdgeFade) on the pane's bottom while more is below; keep the 16 end gap. Folding the search into the head (move 1) gives back 44 px, which nearly fits the list at 800.",
+  "rule": "The team's ask (d)",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/b-before-desk1025-quotes.jpg",
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/b-before-tablet-profile.jpg"
+  ],
+  "code": "components/company/settings-list.module.css:27"
+ },
+ {
+  "id": "ST-30",
+  "module": "Finance › Needs your attention (phone)",
+  "surface": "phone cards",
+  "widths": [
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "layout",
+  "severity": "polish",
+  "title": "A date breaks across lines in Finance's phone cards: \"Germaine · 24 / Nov\"",
+  "what": "Card meta \"HDB 5-Room — Benjamin Han · Germaine · 24\" wraps \"Nov\" to the next line.",
+  "why": "A broken date reads wrong at a glance.",
+  "fix": "Keep each meta item whole (white-space: nowrap per item, wrap between items).",
+  "rule": "page-checklist › Rows that overflow",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/ph-company_finance_todo.jpg"
+  ],
+  "code": "components/finance/todo/todo-workspace.tsx"
+ },
+ {
+  "id": "ST-31",
+  "module": "Settings › Plan & AI credits",
+  "surface": "Usage tiles",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "copy",
+  "severity": "polish",
+  "title": "A sentence set in capitals: \"↑ 100% VS THE MONTH BEFORE\"",
+  "what": "The comparison rides in a MetaChip, which uppercases (the DS Tag look).",
+  "why": "A shouted sentence in a calm tile.",
+  "fix": "Put the comparison as the tile's minor line in sentence case (ReportTile.minor) — a Tag is for a state.",
+  "rule": "House pieces: StatTile / ReportTile.minor",
+  "decided": null,
+  "shots": [
+   "/Users/vicky/Documents/GitHub/openmaison-prototype/.claude/calm-build/audit-2026-12-03/shots/ST/deskS-company_plan.jpg"
+  ],
+  "code": "components/company/plan/usage-view.tsx:278"
+ }
+]

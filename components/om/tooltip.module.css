@@ -4,7 +4,7 @@
    so the tap can say the tooltip's reason — a disabled control swallows its own touches. A mouse keeps the control's own cursor. */
 @media (hover: none) { .anchor > * :disabled { pointer-events: none; } }
 .tip {
-  position: fixed; z-index: 140;
+  position: fixed; z-index: var(--om-z-tooltip);
   display: flex; align-items: center;
   pointer-events: none;
 }

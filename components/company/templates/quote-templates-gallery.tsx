@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { MetaChip } from '@/components/om/meta-chip'
+import { ApprovalMark } from '@/components/om/approval-mark'
 import { useSnackbar } from '@/components/om/snackbar'
 import { DropdownDivider, DropdownItem } from '@/components/leads/dropdown'
 import { useRun } from '@/components/leads/tasks/use-run'
@@ -48,7 +49,7 @@ const toDeletedRow = (t: TemplateSummary): Row => ({ ...toRow(t), author: (t.del
  * same segments, ribbons, status line and menus, plus what the other libraries already had — sorting, the portal menus, the house
  * search-empty state — and folders, the owner's ask (2026-09-25), with Move to Folder and a selection for many at once.
  */
-export function QuoteTemplatesGallery({ data, from, folders = [] }: { data: TemplatesData; from?: string; folders?: Folder[] }) {
+export function QuoteTemplatesGallery({ data, from, folders = [], initialFilter }: { data: TemplatesData; from?: string; folders?: Folder[]; /** (round 19, ST-04) open on this filter ('awaiting': Settings' count of what waits) */ initialFilter?: string }) {
   const { templates, deleted, brand, sample, now, approval, canRun } = data
   const router = useRouter()
   const { run, fail } = useRun()
@@ -98,7 +99,7 @@ export function QuoteTemplatesGallery({ data, from, folders = [] }: { data: Temp
   /* (REG-505) The list's columns between Template and Updated: Status · Used by · Paper. */
   const columns: LibraryColumn<Row>[] = [
     { key: 'status', label: 'Status', track: '236px', sortable: (r) => (r.t.submitted ? 0 : r.t.status === 'draft' ? 1 : 2),
-      cell: (r) => { const s = status(r.t); return <span className={table.status}><span className={table.statusWord} data-tone={s.tone}>{s.word}</span>{s.note ? <span className={table.statusNote}>{s.note}</span> : null}</span> } },
+      cell: (r) => { const s = status(r.t); return <span className={table.status}>{s.tone === 'await' ? <span className={table.statusWord} data-tone="await"><ApprovalMark who={canRun ? 'you' : null} /></span> : <span className={table.statusWord} data-tone={s.tone}>{s.word}</span>}{s.note ? <span className={table.statusNote}>{s.note}</span> : null}</span> } },
     { key: 'used', label: 'Used by', track: '140px', sortable: true,
       cell: (r) => (r.t.usedBy > 0 ? <Link href={`/quotes?template=${r.t.id}`} className={table.usedLink} aria-label={`Quotes on ${r.t.name}`}>{r.t.usedBy} quote{r.t.usedBy === 1 ? '' : 's'}</Link> : <span className={table.muted}>Not used yet</span>) },
     { key: 'paper', label: 'Paper', track: '96px', cell: (r) => r.t.paper },
@@ -115,7 +116,7 @@ export function QuoteTemplatesGallery({ data, from, folders = [] }: { data: Temp
   return (
     <LibraryGallery<Row> kind={kind} from={from} items={templates.map(toRow)} deleted={deleted.map(toDeletedRow)} now={now} ariaLabel="Quote templates" tableKey="quote-templates" restBelow={REST_BELOW}
       folders={{ library: 'quotes', list: folders, block: canRun ? null : FOLDER_RULE }}   /* canRun = an Owner or an Admin, the folder rule */
-      filters={filters} filterLabel="Status"
+      filters={filters} filterLabel="Status" initialFilter={initialFilter}
       newMenu={(close, place) => (
         <>
           <DropdownItem onSelect={() => { close(); void create((folderId) => createTemplate({ source: { kind: 'blank' }, folderId }), 'create the template', place.folderId) }}>Blank template</DropdownItem>
@@ -127,7 +128,7 @@ export function QuoteTemplatesGallery({ data, from, folders = [] }: { data: Temp
       thumb={(r) => (
         <>
           <span className={styles.page}><TemplateThumb design={r.t.design} brand={brand} data={sample} width={phone ? 150 : 200} /></span>
-          {r.t.submitted ? <span className={styles.ribbon} data-tone="await">Waiting for approval</span> : r.t.status === 'draft' ? <span className={styles.ribbon}>Draft</span> : r.t.hasDraft ? <span className={styles.ribbon} data-tone="edits">Edited since v{r.t.version}</span> : null}
+          {r.t.submitted ? <span className={styles.ribbon} data-tone="await"><ApprovalMark who={canRun ? 'you' : null} /></span> : r.t.status === 'draft' ? <span className={styles.ribbon}>Draft</span> : r.t.hasDraft ? <span className={styles.ribbon} data-tone="edits">Edited since v{r.t.version}</span> : null}
         </>
       )}
       glyph={(r) => <span className={styles.listPage}><TemplateThumb design={r.t.design} brand={brand} data={sample} width={36} /></span>}   /* (REG-820) the page fills the square, top first */

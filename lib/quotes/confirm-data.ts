@@ -31,6 +31,8 @@ export type ConfirmExtras = {
   designer: { name: string; phone: string }
   /** (Projects round 5, F-07) A variation order: the page names it one and says what it does to the contract (before → after). */
   variation?: { before: number; after: number
+    /** (Round 19, ASK-E — REG-8074) an order made on the signed quote before any project exists: the page names that quote instead of a project */
+    quote?: { number: string } | null
     /** (gaps build D, item 2 — M-07) the client declined it on this page: when, their reason, the name they typed */
     declined?: { at: number; note: string | null; by: string | null } | null } | null
   /** (UAT round 2026-11-01, wave C — item 1) Two grades offered: the names, what they grade, the graded trades; each grade's grand total with GST
@@ -78,6 +80,13 @@ export async function fetchConfirmExtras(quoteId: string): Promise<ConfirmExtras
   if (q.kind === 'variation' && q.projectId) {
     const [p] = await db.select().from(projects).where(eq(projects.id, q.projectId)).limit(1)
     if (p) { const m = await moneySummaryOf(p); const before = m.contractMinor - (isApprovedVariation(q.status) ? q.amountMinor : 0); variation = { before, after: Math.max(0, before + q.amountMinor), declined: q.declinedAt ? { at: q.declinedAt.getTime(), note: q.declinedNote, by: q.declinedBy } : null } }
+  }
+  /* (Round 19, ASK-E — REG-8074) no project yet: the contract is the signed quote it changes plus the lead's other approved orders — the page names the quote */
+  if (q.kind === 'variation' && !q.projectId) {
+    const [base] = q.fromQuoteId ? await db.select({ number: quotes.number, amount: quotes.amountMinor, signed: quotes.signedAmountMinor }).from(quotes).where(eq(quotes.id, q.fromQuoteId)).limit(1) : []
+    const others = await db.select({ amount: quotes.amountMinor, status: quotes.status }).from(quotes).where(and(eq(quotes.leadId, q.leadId), eq(quotes.kind, 'variation'), isNull(quotes.deletedAt), isNull(quotes.projectId), ne(quotes.id, q.id)))
+    const before = (base ? base.signed ?? base.amount : 0) + others.filter((o) => isApprovedVariation(o.status)).reduce((a, o) => a + o.amount, 0)
+    variation = { before, after: Math.max(0, before + q.amountMinor), quote: base ? { number: base.number } : null, declined: q.declinedAt ? { at: q.declinedAt.getTime(), note: q.declinedNote, by: q.declinedBy } : null }
   }
   return {
     variation,

@@ -1,6 +1,6 @@
 'use client'
 
-import { titleCaseName } from '@/lib/format'
+
 import { useRememberShape } from '@/lib/ghost-shape'
 import { leadTabShape } from '@/components/leads/detail/tab-ghost-for'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
@@ -47,6 +47,7 @@ import { useTableColumns } from '@/components/om/table-columns'
 import { MOBILE, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { FILE_COLUMN_DEFS } from './files-table'
 import styles from './lead-files.module.css'
+import { leadNameOf } from '@/lib/leads/lead-name'   // (round 19 · LD-23) a name typed by hand is kept as typed
 
 /** Folder card kebab (931:40130): Open · Move · Rename · Delete — (UAT round 2026-11-02, row 639) and Show this folder to {client}. */
 type FolderMenuAction = 'open' | 'move' | 'rename' | 'delete' | 'show'
@@ -82,7 +83,7 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
      root inside a folder), the tools on the right — as its ghost already draws it. A group of more views keeps its switch there. */
   const titleViews = base?.startsWith('/projects/') && groupOf('files').views.length < 2 ? undefined : views
   const trashed = useMemo(() => withShownFolderNames(data.trashed), [data.trashed])
-  const clientFirst = titleCaseName(lead.name).split(/\s+/)[0] || 'The client'   // (fix-C, C-25) · (UAT round 2026-11-02, row 639) the eye's words
+  const clientFirst = leadNameOf(lead.name).split(/\s+/)[0] || 'The client'   // (fix-C, C-25) · (UAT round 2026-11-02, row 639) the eye's words
   const readOnly = data.readOnly   // (pending modules S06) Accounting reads a project's files — open and download; nothing to add or change
   useRememberShape(leadTabShape(leadId, 'files'), files.length === 0)   // (UX audit build) the shape this list opened on — its loading ghost draws the same one next time
   usePdfPictures(files)   // (gaps build E, item 1) a PDF kept before its first page was drawn gets it now, once

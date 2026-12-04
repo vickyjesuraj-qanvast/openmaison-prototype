@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, type RefObject } from 'react'
+import { watchScrollEdges } from './scroll-edges'
 
 /**
  * (the phone pass 2026-11-29 — REG-7201 · 7202, Vicky: "fix all the pages … purely from the mobile experience pov") **A scrolling rail announces
@@ -10,28 +11,26 @@ import { useEffect, type RefObject } from 'react'
  * rails fit, is untouched. Measured on scroll, on a size change of the rail or any of its items, and once the fonts land.
  */
 export function useEdgeFade(ref: RefObject<HTMLElement | null>, watch?: unknown) {
+  /* (round 19, F-1 · F-3 — CODE-03, "Rails … now on `useScrollEdges({ axis: 'x' })`") the answer comes from the one hook; the two marks below are what the
+     rails' stylesheets already read, written after each of its answers */
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    let frame = 0
-    const write = () => {
-      frame = 0
-      const max = el.scrollWidth - el.clientWidth
-      const start = max > 1 && el.scrollLeft > 1
-      const end = max > 1 && el.scrollLeft < max - 1
-      if (start) { if (!el.hasAttribute('data-more-start')) el.setAttribute('data-more-start', '') } else if (el.hasAttribute('data-more-start')) el.removeAttribute('data-more-start')
-      if (end) { if (!el.hasAttribute('data-more-end')) el.setAttribute('data-more-end', '') } else if (el.hasAttribute('data-more-end')) el.removeAttribute('data-more-end')
+    const mirror = (n: HTMLElement) => {
+      const start = n.hasAttribute('data-overflows-x') && !n.hasAttribute('data-at-start-x')
+      const end = n.hasAttribute('data-overflows-x') && !n.hasAttribute('data-at-end-x')
+      if (start !== n.hasAttribute('data-more-start')) n.toggleAttribute('data-more-start', start)
+      if (end !== n.hasAttribute('data-more-end')) n.toggleAttribute('data-more-end', end)
     }
-    const later = () => { if (!frame) frame = requestAnimationFrame(write) }
-    write()
-    el.addEventListener('scroll', later, { passive: true })
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later)
-    ro?.observe(el)
+    const stop = watchScrollEdges(el, 'x', mirror)
+    let frame = 0
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mirror(el) }) })   // an item's own size change
     for (const k of Array.from(el.children)) ro?.observe(k)
-    const mo = new MutationObserver(() => { for (const k of Array.from(el.children)) ro?.observe(k); later() })
+    const mo = new MutationObserver(() => { for (const k of Array.from(el.children)) ro?.observe(k) })
     mo.observe(el, { childList: true, subtree: true, characterData: true })
-    void document.fonts?.ready.then(later)
-    return () => { el.removeEventListener('scroll', later); ro?.disconnect(); mo.disconnect(); if (frame) cancelAnimationFrame(frame) }
+    void document.fonts?.ready.then(() => mirror(el))
+    mirror(el)
+    return () => { stop(); ro?.disconnect(); mo.disconnect(); if (frame) cancelAnimationFrame(frame); el.removeAttribute('data-more-start'); el.removeAttribute('data-more-end') }
   }, [ref, watch])
 }
 

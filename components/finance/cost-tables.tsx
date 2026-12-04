@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from 'react'
 import { Button, Tag } from '@/components/ds'
+import { ApprovalMark, type ApprovalWho } from '@/components/om/approval-mark'
 import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { Tooltip } from '@/components/om/tooltip'
@@ -10,9 +11,11 @@ import { InfoTip } from '@/components/om/info-tip'   // (UAT round 4, row 409)
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { CreditsTable } from '@/components/company/plan/credits-table'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
+import type { ListDivider } from '@/lib/listing-divider'
+import { fitNext, tabletSet, useMoneyForm } from './money-form'
 import type { TableColumnDef } from '@/components/om/table-columns'
 import { displayDate, displayDateNear, phoneLocal } from '@/lib/format'
-import { money2 } from '@/lib/quotes/math'
+import { money2s as money2 } from '@/lib/finance/money-voice'   // (round 19, ST-19) one money voice on the lists
 import {
   BILL_STATE_LABEL, BILL_STATE_TONE, EXPENSE_STATE_LABEL, EXPENSE_STATE_TONE, EXTERNAL_PO_WORDS, PO_STATE_LABEL, PO_STATE_TONE, lateDeliveryWords, methodLabel, viaWords, type PayoutRecord, type Tone, type VendorRecord,
 } from '@/lib/finance/model'
@@ -35,7 +38,9 @@ import fin from './finance.module.css'
     without this year's year ("15 Oct", "15 Oct ’25" another year) on the host's clock (`now`, never Date.now() in render) — Finance's own lists
     printed "15 Oct ’26". Without a clock (a caller that passes none), the full date as before. */
 const dayOf = (now?: number) => (ms: number | null | undefined) => (ms ? (now === undefined ? displayDate(new Date(ms)) : displayDateNear(new Date(ms), now)) : '—')
-export const tagOf = (label: string, tone: Tone) => (tone === 'default' ? <Tag appearance="outlined">{label}</Tag> : <Tag appearance="outlined" color={tone}>{label}</Tag>)
+/** (round 19, lane F's ask — REG-8335) A cost waiting for approval is the house `ApprovalMark`: pass `waits` ('you' when the viewer can approve it, else null); the stored state words and the status filter's values are unchanged. */
+export const tagOf = (label: string, tone: Tone, waits?: ApprovalWho) => (waits !== undefined ? <ApprovalMark who={waits} /> : tone === 'default' ? <Tag appearance="outlined">{label}</Tag> : <Tag appearance="outlined" color={tone}>{label}</Tag>)
+export const waitsOf = (waiting: boolean, n: { act?: string } | null): ApprovalWho | undefined => (waiting ? (n?.act === 'approve' ? 'you' : null) : undefined)
 /** `act` names what the step does (pay · approve · edit · accept · bill · send · submit) — the record's panel keeps its ⋮ from repeating its primary
     (simplify S-10 · F1 §6.9.2). */
 export type RowAction = { label: string; run: () => void; tone?: 'danger'; help?: string; disabled?: boolean; testId?: string; act?: string }
@@ -84,7 +89,7 @@ export function RowMenu({ label, title, items }: { label: string; title: string;
   )
 }
 /** (parity map, MO-079 · FB-105) The "Issued by" column — only on a studio with two or more issuing entities (the host passes `entityOf` then). */
-export const ENTITY_COL: TableColumnDef = { key: 'entity', label: 'Issued by', track: 'minmax(170px, 170fr)' }
+export const ENTITY_COL: TableColumnDef = { key: 'entity', label: 'Issued by', track: 'minmax(170px, 170fr)', tabletHidden: true }
 export const entityCell = (name: string | null | undefined) => (name ? <MetaChip>{name}</MetaChip> : <span className={money.none}>—</span>)
 
 /** (the calm UI build 2026-10-27 — 5-26) What one Project cell shows: the client (the part people recognise), then the number and the project's
@@ -117,6 +122,9 @@ export function poStatusWords(p: PoView, day: (ms: number | null | undefined) =>
   if (p.state === 'closed') return p.closeNote ? `Closed short — “${p.closeNote}”` : 'Paid in full'
   return null
 }
+/** (round 19, ST-06 — REG-8331) The tracks a cost table tightens to on a touch tablet (its desk floors were drawn for 1440): the first screen holds the record,
+    its facts, the status and — frozen at the right edge, `.endFrozen` — the row's verb and ⋮ (Client payments' set, REG-5376). */
+const TABLET: Readonly<Record<string, string>> = { po: 'minmax(176px, 176fr)', bill: 'minmax(176px, 176fr)', expense: 'minmax(190px, 190fr)', to: 'minmax(190px, 190fr)', project: 'minmax(160px, 160fr)', vendor: 'minmax(150px, 150fr)', amount: 'minmax(112px, 112fr)', due: 'minmax(104px, 104fr)', status: 'minmax(178px, 178fr)' }   // (r19 regression 2026-12-03, bug fix) Status holds the ApprovalMark whole: 16 · 154 · 8 (the glyph made it 154; 176 squeezed it 2)
 /** A fact a row is about wraps to a second line (5-25) — never "…". */
 const wrap = `${money.sub} ${fin.wrapLine}`
 const nextCell = (next: Next, menu: ReactNode) => (
@@ -128,7 +136,7 @@ const nextCell = (next: Next, menu: ReactNode) => (
 
 /* ── Purchase orders ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-export function PoTable({ pos, vendors, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Purchase orders', help, table, billRef, entityOf, now }: {
+export function PoTable({ pos, vendors, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Purchase orders', help, table, billRef, entityOf, now, divider = null }: {
   pos: PoView[]; vendors: VendorRecord[]; projectName?: (id: string) => string; studio: boolean
   /** (the calm UI build, 5-26) the project's facts for the one Project cell — without it the cell says the project's name */ projectOf?: (id: string | null) => ProjectFacts | null
   open: (po: PoView) => void; next: (po: PoView) => Next; menu: (po: PoView) => RowAction[]
@@ -138,6 +146,7 @@ export function PoTable({ pos, vendors, projectName, projectOf, studio, open, ne
   billRef?: (id: string) => string | undefined
   /** (parity map, MO-079) the row's issuing entity — given only with two or more (adds the Issued by column) */ entityOf?: (po: PoView) => string | null
   /** (round 15, call 21) the host's clock — its days without this year's year */ now?: number
+  /** (round 19, ST-05 — REG-8330) the quiet divider before the closed records (`openFirst`) */ divider?: ListDivider | null
 }) {
   const day = dayOf(now)
   const defs: TableColumnDef[] = [
@@ -146,7 +155,7 @@ export function PoTable({ pos, vendors, projectName, projectOf, studio, open, ne
     ...(entityOf ? [ENTITY_COL] : []),
     { key: 'vendor', label: 'Vendor', track: 'minmax(190px, 190fr)' },
     { key: 'amount', label: 'Amount', track: 'minmax(130px, 130fr)' },
-    { key: 'paid', label: 'Paid', track: 'minmax(150px, 150fr)' },
+    { key: 'paid', label: 'Paid', track: 'minmax(150px, 150fr)', tabletHidden: true },
     { key: 'status', label: 'Status', track: 'minmax(210px, 210fr)' },
     { key: 'next', label: 'Next step', track: 'minmax(170px, 170fr)' },
   ]
@@ -167,33 +176,35 @@ export function PoTable({ pos, vendors, projectName, projectOf, studio, open, ne
       case 'amount': { const sub = amountSub(p); return <span className={money.stack}><span className={money.num}>{money2(p.totalMinor)}</span>{sub ? <span className={wrap}>{sub}</span> : null}</span> }
       case 'paid': return p.paidMinor ? <span className={money.stack}><span className={money.num}>{money2(p.paidMinor)}</span>{owedSub(p)}</span>
         : p.overdueMinor ? <span className={money.stack}><span className={money.none}>—</span>{owedSub(p)}</span> : <span className={money.none}>—</span>
-      case 'status': { const s = statusSub(p); return <span className={money.tagStack}>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state])}{s ? <span className={wrap} data-tone={p.state === 'declined' ? 'alert' : undefined}>{keepNumbersWhole(s)}</span> : null}</span> }
+      case 'status': { const s = statusSub(p); return <span className={money.tagStack}>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state], waitsOf(p.state==='awaiting', next(p)))}{s ? <span className={wrap} data-tone={p.state === 'declined' ? 'alert' : undefined}>{keepNumbersWhole(s)}</span> : null}</span> }
       case 'next': return nextCell(next(p), <RowMenu label={`More actions for ${p.number}`} title={p.number} items={menu(p)} />)
       default: return null
     }
   }
   const attrs = (p: PoView) => ({ 'data-po': p.id, 'data-focus': focus === p.id ? '' : undefined })
   const phone = useMediaQuery(MOBILE)
+  const form = useMoneyForm()
   if (phone) {
     const where = (p: PoView) => (studio ? projectLines(projectOf?.(p.projectId) ?? (projectName ? { number: '', name: projectName(p.projectId), client: null } : null)).first : null)
-    return <FinanceCards title={title} testId="costs-pos" rows={pos} rowKey={(p) => p.id} actions={actions} help={help} empty={empty} rowAttrs={attrs}
+    return <FinanceCards divider={divider} title={title} testId="costs-pos" rows={pos} rowKey={(p) => p.id} actions={actions} help={help} empty={empty} rowAttrs={attrs}
                          card={(p) => {
                            const s = statusSub(p)
                            return {
                              title: p.number, open: () => open(p), openTestId: 'po-open', sub: p.title || null, amount: money2(p.totalMinor),
                              line: cardLine(vendor(p.vendorId), where(p), entityOf?.(p), amountSub(p), p.paidMinor ? `${money2(p.paidMinor)} paid` : null,
                                p.paidMinor || p.overdueMinor ? <span key="o" className={p.overdueMinor && !p.billIds.length ? fin.late : undefined}>{keepNumbersWhole(owedWords(p))}</span> : null),
-                             status: <>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state])}{s ? <span className={p.state === 'declined' ? fin.late : undefined}>{keepNumbersWhole(s)}</span> : null}</>,
+                             status: <>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state], waitsOf(p.state==='awaiting', next(p)))}{s ? <span className={p.state === 'declined' ? fin.late : undefined}>{keepNumbersWhole(s)}</span> : null}</>,
                              next: next(p), menu: <RowMenu label={`More actions for ${p.number}`} title={p.number} items={menu(p)} />,
                            }
                          }} />
   }
-  return <CreditsTable table={table} title={title} testId="costs-pos" defs={defs} rows={pos} rowKey={(p) => p.id} cell={cell} actions={actions} help={help} empty={empty} rowAttrs={attrs} />
+  const T = tabletSet(table, defs, form.tablet, TABLET)
+  return <div className={`${money.contents} ${fin.endFrozen}`}><CreditsTable table={T.table} title={title} testId="costs-pos" defs={form.tablet ? fitNext(T.defs) : defs} rows={pos} rowKey={(p) => p.id} cell={cell} actions={actions} help={help} empty={empty} rowAttrs={attrs} divider={divider} /></div>
 }
 
 /* ── Supplier bills ──────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-export function BillTable({ bills, vendors, pos, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Supplier bills', help, table, entityOf, checkWords, now }: {
+export function BillTable({ bills, vendors, pos, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Supplier bills', help, table, entityOf, checkWords, now, divider = null }: {
   bills: BillView[]; vendors: VendorRecord[]; pos: PoView[]; projectName?: (id: string | null) => string; studio: boolean
   /** (the calm UI build, 5-26) the project's facts for the one Project cell */ projectOf?: (id: string | null) => ProjectFacts | null
   open: (b: BillView) => void; next: (b: BillView) => Next; menu: (b: BillView) => RowAction[]
@@ -201,14 +212,15 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
   /** (parity map, MO-079) the row's issuing entity — given only with two or more */ entityOf?: (b: BillView) => string | null
   /** (UAT round 4, rows 561 · 361) its check in words, under its status — "Waiting on Germaine’s check" · "Checked by Germaine" */ checkWords?: (b: BillView) => string | null
   /** (round 15, call 21) the host's clock — Issued and Due without this year's year */ now?: number
+  /** (round 19, ST-05 — REG-8330) the quiet divider before the closed records (`openFirst`) */ divider?: ListDivider | null
 }) {
   const day = dayOf(now)
   const defs: TableColumnDef[] = [
     { key: 'bill', label: 'Bill', track: 'minmax(220px, 220fr)', locked: true },
     ...(studio ? [{ key: 'project', label: 'Project', track: 'minmax(190px, 190fr)' }] : []),
     ...(entityOf ? [ENTITY_COL] : []),
-    { key: 'po', label: 'PO', track: 'minmax(150px, 150fr)' },   /* (the calm UI build, 5-25) a floor that holds "PO-2026-001" — the number itself was cut */
-    { key: 'issued', label: 'Issued', track: 'minmax(110px, 110fr)' },
+    { key: 'po', label: 'PO', track: 'minmax(150px, 150fr)', tabletHidden: true },   /* (the calm UI build, 5-25) a floor that holds "PO-2026-001" — the number itself was cut */
+    { key: 'issued', label: 'Issued', track: 'minmax(110px, 110fr)', tabletHidden: true },
     { key: 'due', label: 'Due', track: 'minmax(120px, 120fr)' },
     { key: 'amount', label: 'Amount', track: 'minmax(130px, 130fr)' },
     { key: 'status', label: 'Status', track: 'minmax(178px, 178fr)' },   // (Cut 9 2026-11-07, f1 — REG-5373) "Waiting for approval" whole: 16 · the pill 138 · 24 (it ran 4 past a 150 cell, and a bill with a check's words squeezed it inside its words)
@@ -226,15 +238,16 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
       case 'due': return <span className={money.stack}><span className={money.num}>{day(b.dueOn)}</span>{b.overdueMinor ? <span className={wrap} data-tone="alert">{money2(b.overdueMinor)} overdue</span> : null}</span>
       case 'amount': return <span className={money.stack}><span className={money.num}>{money2(b.totalMinor)}</span>{b.paidMinor && b.balanceMinor ? <span className={wrap}>{money2(b.balanceMinor)} to pay</span> : null}</span>
       case 'status': { const w = checkWords?.(b)   // (UAT round 4, row 561) on whom its check waits
-        return w ? <span className={money.tagStack}>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}<span className={wrap} data-testid="bill-check-words">{w}</span></span> : tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state]) }
+        return w ? <span className={money.tagStack}>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state], waitsOf(b.state==='awaiting', next(b)))}<span className={wrap} data-testid="bill-check-words">{w}</span></span> : tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state], waitsOf(b.state==='awaiting', next(b))) }
       case 'next': return nextCell(next(b), <RowMenu label={`More actions for bill ${b.reference}`} title={`Bill ${b.reference}`} items={menu(b)} />)
       default: return null
     }
   }
   const attrs = (b: BillView) => ({ 'data-bill': b.id, 'data-focus': focus === b.id ? '' : undefined })
   const phone = useMediaQuery(MOBILE)
+  const form = useMoneyForm()
   if (phone) {
-    return <FinanceCards title={title} testId="costs-bills" rows={bills} rowKey={(b) => b.id} actions={actions} help={help} empty={empty} rowAttrs={attrs}
+    return <FinanceCards divider={divider} title={title} testId="costs-bills" rows={bills} rowKey={(b) => b.id} actions={actions} help={help} empty={empty} rowAttrs={attrs}
                          card={(b) => ({
                            title: vendor(b.vendorId), open: () => open(b), openTestId: 'bill-open', sub: keepNumbersWhole(`${b.reference}${poNumber(b) ? ` · ${poNumber(b)}` : ' · on its own'}${b.docId ? ' · with its file' : ''}`),
                            amount: money2(b.totalMinor),
@@ -243,31 +256,33 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
                              b.issuedOn ? `issued ${day(b.issuedOn)}` : null,
                              b.dueOn ? <span key="d" className={b.overdueMinor ? fin.late : undefined}>{`due ${day(b.dueOn)}${b.overdueMinor ? ` · ${money2(b.overdueMinor)} overdue` : ''}`}</span> : null,
                              b.paidMinor && b.balanceMinor ? `${money2(b.balanceMinor)} to pay` : null),
-                           status: <>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}{checkWords?.(b) ? <span data-testid="bill-check-words">{checkWords(b)}</span> : null}</>,   // (UAT round 4, row 561)
+                           status: <>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state], waitsOf(b.state==='awaiting', next(b)))}{checkWords?.(b) ? <span data-testid="bill-check-words">{checkWords(b)}</span> : null}</>,   // (UAT round 4, row 561)
                            next: next(b), menu: <RowMenu label={`More actions for bill ${b.reference}`} title={`Bill ${b.reference}`} items={menu(b)} />,
                          })} />
   }
-  return <CreditsTable table={table} title={title} testId="costs-bills" defs={defs} rows={bills} rowKey={(b) => b.id} cell={cell} actions={actions} help={help} empty={empty} rowAttrs={attrs} />
+  const T = tabletSet(table, defs, form.tablet, TABLET)
+  return <div className={`${money.contents} ${fin.endFrozen}`}><CreditsTable table={T.table} title={title} testId="costs-bills" defs={form.tablet ? fitNext(T.defs) : defs} rows={bills} rowKey={(b) => b.id} cell={cell} actions={actions} help={help} empty={empty} rowAttrs={attrs} divider={divider} /></div>
 }
 
 /* ── Expenses ────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-export function ExpenseTable({ expenses, people, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Expenses', help, table, entityOf, now }: {
+export function ExpenseTable({ expenses, people, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Expenses', help, table, entityOf, now, divider = null }: {
   expenses: ExpenseView[]; people: { id: string; name: string }[]; projectName?: (id: string | null) => string; studio: boolean
   /** (the calm UI build, 5-26) the project's facts for the one Project cell */ projectOf?: (id: string | null) => ProjectFacts | null
   open: (e: ExpenseView) => void; next: (e: ExpenseView) => Next; menu: (e: ExpenseView) => RowAction[]
   focus: string | null; empty: ReactNode; actions?: ReactNode; title?: string; help?: ReactNode; table: string
   /** (parity map, MO-079 · MO-058) the row's issuing entity — given only with two or more */ entityOf?: (e: ExpenseView) => string | null
   /** (round 15, call 21) the host's clock — Paid on without this year's year */ now?: number
+  /** (round 19, ST-05 — REG-8330) the quiet divider before the closed records (`openFirst`) */ divider?: ListDivider | null
 }) {
   const day = dayOf(now)
   const defs: TableColumnDef[] = [
     { key: 'expense', label: 'Expense', track: 'minmax(240px, 240fr)', locked: true },
     ...(studio ? [{ key: 'project', label: 'Project', track: 'minmax(190px, 190fr)' }] : []),
     ...(entityOf ? [ENTITY_COL] : []),
-    { key: 'paidOn', label: 'Paid on', track: 'minmax(110px, 110fr)' },
+    { key: 'paidOn', label: 'Paid on', track: 'minmax(110px, 110fr)', tabletHidden: true },
     { key: 'amount', label: 'Amount', track: 'minmax(130px, 130fr)' },
-    { key: 'who', label: 'Who paid', track: 'minmax(170px, 170fr)' },
+    { key: 'who', label: 'Who paid', track: 'minmax(170px, 170fr)', tabletHidden: true },
     { key: 'status', label: 'Status', track: 'minmax(200px, 200fr)' },
     { key: 'next', label: 'Next step', track: 'minmax(150px, 150fr)' },
   ]
@@ -286,47 +301,50 @@ export function ExpenseTable({ expenses, people, projectName, projectOf, studio,
       case 'amount': return <span className={money.stack}><span className={money.num}>{money2(e.amountMinor)}</span>{e.gstMinor ? <span className={wrap}>incl. {money2(e.gstMinor)} GST</span> : null}</span>
       case 'who': return <span className={money.stack}><span className={money.text}>{e.paidBy === 'member' ? name(e.claimantId) : 'The studio'}</span><span className={wrap}>{loggedBy(e)}</span></span>
       case 'status': { const s = statusWords(e)
-        return <span className={money.tagStack}>{tagOf(EXPENSE_STATE_LABEL[e.state], EXPENSE_STATE_TONE[e.state])}{s ? <span className={wrap}>{s}</span> : null}</span> }
+        return <span className={money.tagStack}>{tagOf(EXPENSE_STATE_LABEL[e.state], EXPENSE_STATE_TONE[e.state], waitsOf(e.state==='pending', next(e)))}{s ? <span className={wrap}>{s}</span> : null}</span> }
       case 'next': return nextCell(next(e), <RowMenu label={`More actions for ${e.description}`} title={e.description} items={menu(e)} />)
       default: return null
     }
   }
   const attrs = (e: ExpenseView) => ({ 'data-expense': e.id, 'data-focus': focus === e.id ? '' : undefined })
   const phone = useMediaQuery(MOBILE)
+  const form = useMoneyForm()
   if (phone) {
-    return <FinanceCards title={title} testId="costs-expenses" rows={expenses} rowKey={(e) => e.id} actions={actions} help={help} empty={empty} rowAttrs={attrs}
+    return <FinanceCards divider={divider} title={title} testId="costs-expenses" rows={expenses} rowKey={(e) => e.id} actions={actions} help={help} empty={empty} rowAttrs={attrs}
                          card={(e) => {
                            const s = statusWords(e)
                            return {
                              title: e.description, open: () => open(e), openTestId: 'expense-open', sub: categoryLine(e), amount: money2(e.amountMinor),
                              line: cardLine(studio ? projectLines(projectOf?.(e.projectId) ?? (e.projectId ? { number: '', name: projectName?.(e.projectId) ?? '', client: null } : null)).first : null, entityOf?.(e),
                                `${e.paidBy === 'member' ? name(e.claimantId) : 'The studio'} · ${day(e.spentOn)}`, loggedBy(e)),
-                             status: <>{tagOf(EXPENSE_STATE_LABEL[e.state], EXPENSE_STATE_TONE[e.state])}{s ? <span>{s}</span> : null}</>,
+                             status: <>{tagOf(EXPENSE_STATE_LABEL[e.state], EXPENSE_STATE_TONE[e.state], waitsOf(e.state==='pending', next(e)))}{s ? <span>{s}</span> : null}</>,
                              next: next(e), menu: <RowMenu label={`More actions for ${e.description}`} title={e.description} items={menu(e)} />,
                            }
                          }} />
   }
-  return <CreditsTable table={table} title={title} testId="costs-expenses" defs={defs} rows={expenses} rowKey={(e) => e.id} cell={cell} actions={actions} help={help} empty={empty} rowAttrs={attrs} />
+  const T = tabletSet(table, defs, form.tablet, TABLET)
+  return <div className={`${money.contents} ${fin.endFrozen}`}><CreditsTable table={T.table} title={title} testId="costs-expenses" defs={form.tablet ? fitNext(T.defs) : defs} rows={expenses} rowKey={(e) => e.id} cell={cell} actions={actions} help={help} empty={empty} rowAttrs={attrs} divider={divider} /></div>
 }
 
 /* ── Payments out (Finance) ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-export function PayoutTable({ payouts, label, to, projectName, projectOf, menu, focus, empty, help, table, entityOf, now }: {
+export function PayoutTable({ payouts, label, to, projectName, projectOf, menu, focus, empty, help, table, entityOf, now, divider = null }: {
   payouts: PayoutRecord[]; label: (p: PayoutRecord) => string; to: (p: PayoutRecord) => string; projectName: (id: string | null) => string
   /** (the calm UI build, 5-26) the project's facts for the one Project cell */ projectOf?: (id: string | null) => ProjectFacts | null
   menu: (p: PayoutRecord) => RowAction[]; focus: string | null; empty: ReactNode; help?: ReactNode; table: string
   /** (parity map, MO-079) the row's issuing entity — given only with two or more */ entityOf?: (p: PayoutRecord) => string | null
   /** (round 15, call 21) the host's clock — Paid on without this year's year */ now?: number
+  /** (round 19, ST-05 — REG-8330) the quiet divider before the closed records (`openFirst`) */ divider?: ListDivider | null
 }) {
   const day = dayOf(now)
   const defs: TableColumnDef[] = [
     { key: 'to', label: 'Paid to', track: 'minmax(220px, 220fr)', locked: true },
-    { key: 'for', label: 'For', track: 'minmax(200px, 200fr)' },
+    { key: 'for', label: 'For', track: 'minmax(200px, 200fr)', tabletHidden: true },
     { key: 'project', label: 'Project', track: 'minmax(190px, 190fr)' },
     ...(entityOf ? [ENTITY_COL] : []),
     { key: 'paidOn', label: 'Paid on', track: 'minmax(110px, 110fr)' },
     { key: 'amount', label: 'Amount', track: 'minmax(130px, 130fr)' },
-    { key: 'how', label: 'How', track: 'minmax(170px, 170fr)' },
+    { key: 'how', label: 'How', track: 'minmax(170px, 170fr)', tabletHidden: true },
     { key: 'next', label: '', track: 'minmax(72px, 72fr)' },
   ]
   const whom = (p: PayoutRecord) => (p.kind === 'claim' ? 'A claim paid back' : p.advance ? 'The advance' : 'A vendor')
@@ -346,8 +364,9 @@ export function PayoutTable({ payouts, label, to, projectName, projectOf, menu, 
   const attrs = (p: PayoutRecord) => ({ 'data-payout': p.id, 'data-focus': focus === p.id ? '' : undefined })
   /* (the calm UI build 2026-10-27, §2 · W-305) the studio's own payments list is "Payments made" — its chip says the same */
   const phone = useMediaQuery(MOBILE)
+  const form = useMoneyForm()
   if (phone) {
-    return <FinanceCards title="Payments made" testId="costs-payouts" rows={payouts} rowKey={(p) => p.id} help={help} empty={empty} rowAttrs={attrs}
+    return <FinanceCards divider={divider} title="Payments made" testId="costs-payouts" rows={payouts} rowKey={(p) => p.id} help={help} empty={empty} rowAttrs={attrs}
                          card={(p) => ({
                            title: to(p), sub: keepNumbersWhole(`${whom(p)} · ${label(p)}`), amount: money2(p.amountMinor), faint: !!p.reversedAt,
                            line: cardLine(projectLines(projectOf?.(p.projectId) ?? (p.projectId ? { number: '', name: projectName(p.projectId), client: null } : null)).first, entityOf?.(p), day(p.paidOn),
@@ -356,7 +375,8 @@ export function PayoutTable({ payouts, label, to, projectName, projectOf, menu, 
                            menu: <RowMenu label={`More actions for the payment to ${to(p)}`} title="Payment" items={menu(p)} />,
                          })} />
   }
-  return <CreditsTable table={table} title="Payments made" testId="costs-payouts" defs={defs} rows={payouts} rowKey={(p) => p.id} cell={cell} help={help} empty={empty} rowAttrs={attrs} />
+  const T = tabletSet(table, defs, form.tablet, TABLET)
+  return <div className={`${money.contents} ${fin.endFrozen}`}><CreditsTable table={T.table} title="Payments made" testId="costs-payouts" defs={form.tablet ? fitNext(T.defs) : defs} rows={payouts} rowKey={(p) => p.id} cell={cell} help={help} empty={empty} rowAttrs={attrs} divider={divider} /></div>
 }
 
 /* ── Vendors (Finance) ───────────────────────────────────────────────────────────────────────────────────────────────────────── */

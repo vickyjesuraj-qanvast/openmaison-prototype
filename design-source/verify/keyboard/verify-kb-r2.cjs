@@ -5,7 +5,9 @@ const { chromium } = require('playwright')
 const { execSync } = require('child_process')
 /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-40) the studio block's menu opens Your profile · Sign out; View as, the studio's
    plan and the studios sit under its Demo fold — opened here before they are pressed (the fold is remembered per browser once open) */
-const openDemo = async (pg) => { const m = pg.locator('[role="menu"][aria-label="View as"], [role="dialog"][aria-label="View as"], [role="dialog"][aria-label="You"]').first(); await m.waitFor({ timeout: 8000 }).catch(() => {}); const f = m.getByTestId('demo-fold'); if (await f.count() && (await f.getAttribute('aria-expanded')) !== 'true') { await f.click(); await pg.waitForTimeout(300) } return m }
+/* (r19 2026-12-03, a deliberate change — REG-8197) View as and the Studio plan are one row each in the studio menu, each opening its own panel inside it
+   (the menu then takes the panel's name): every press here is in the plan's panel, so it opens that one first */
+const openDemo = async (pg) => { const m = pg.locator('[data-testid="studio-menu"], [role="menu"][aria-label="You"], [role="menu"][aria-label="View as"], [role="menu"][aria-label="Studio plan"]').first(); await m.waitFor({ timeout: 8000 }).catch(() => {}); const row = m.getByTestId('demo-plan-open'); if (await row.count() && await row.isVisible().catch(() => false)) { await row.click(); await pg.waitForTimeout(350) } return m }
 const BASE = process.env.BASE || 'http://localhost:3011'
 const OUT = process.env.OUT
 const DB = process.env.DB

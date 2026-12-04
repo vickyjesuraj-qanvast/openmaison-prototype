@@ -56,7 +56,7 @@ const VIV_X = sql(`select id from quote_comparisons where lead_id='${VIV}' order
     assigned(); as('sarah')
     await page.goto(`${BASE}/quote-x-ray?lead=${VIV}`); await ready(page)
     const danes = page.getByTestId('xray-recent').filter({ hasText: 'Vivien Lee' }).first()
-    ok('Dane’s reading: Delete out of her reach', await danes.getByRole('button', { name: /^Delete / }).isDisabled())   // (the restore 2026-10-31, a deliberate change) R-350: the trash at rest again
+    ok('Dane’s reading: no trash beside the row — Delete is the ⋮’s row (r19 2026-12-03, a deliberate change — REG-8098: a row rests on one ⋮)', (await danes.getByRole('button', { name: /^Delete / }).count()) === 0)   // (the restore 2026-10-31, a deliberate change) R-350: the trash at rest again
     /* (the calm UI build 2026-10-27) — 6-15: the row's ⋮ keeps a second Delete; refused, it says why in the row */
     await danes.getByRole('button', { name: /^More options for/ }).click(); await page.waitForTimeout(300)
     ok('…and in the row’s ⋮', (await page.getByRole('menuitem', { name: /^Delete/ }).getAttribute('aria-disabled')) === 'true')
@@ -83,7 +83,7 @@ const VIV_X = sql(`select id from quote_comparisons where lead_id='${VIV}' order
     ok('Activity says who deleted which reading', (await page.locator('main').innerText()).includes(`${SARAH} deleted the Quote X-Ray comparison “OM-10008 · ${Q8T} · vs Kopi Lane Interiors”`))
     await shot('02-activity-deleted')
     await page.goto(`${BASE}/quote-x-ray?lead=${VIV}`); await ready(page)
-    ok('an Owner may delete anyone’s', !(await page.getByTestId('xray-recent').first().getByRole('button', { name: /^Delete / }).isDisabled()))   // (the restore 2026-10-31, a deliberate change) R-350: the trash at rest
+    ok('an Owner may delete anyone’s — from the row’s ⋮, no trash beside it (r19 2026-12-03, a deliberate change — REG-8098)', (await page.getByTestId('xray-recent').first().getByRole('button', { name: /^Delete / }).count()) === 0)   // (the restore 2026-10-31, a deliberate change) R-350: the trash at rest
     await page.getByTestId('xray-recent').first().getByRole('button', { name: /^More options for/ }).click(); await page.waitForTimeout(300)   // (the calm UI build 2026-10-27) — 6-15: and its ⋮ row
     ok('…its ⋮ row too', (await page.getByRole('menuitem', { name: /^Delete/ }).getAttribute('aria-disabled')) !== 'true')
     await page.keyboard.press('Escape'); await page.waitForTimeout(200)

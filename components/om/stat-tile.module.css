@@ -25,6 +25,13 @@
   .value { font: var(--om-type-heading-h2); }
   .tile[data-look='card'] .help { font: var(--om-type-body-m); }   /* two classes: over `.help`'s own line below */
 }
+/* (round 19, lane M — PRJ-32) Where tiles share a row and a caption wraps ("Needs your attention", "Completing this month" at 768 upright and 844
+   sideways) the figures sat at different heights. A tile that is a caption and a figure (no help line, bars, ages or note under it) rests its figure
+   at the tile's foot, so a row of them lines up; the tile is already as tall as its row (the grid stretches it). ≤1024 only — a desk's one-row tiles
+   fit their captions on one line, so ≥1025 draws as it did. */
+@media (max-width: 1024px) {
+  .tile:not(:has(.help, .trend, .agingWrap, .foot, .note)) .value { margin-top: auto; }
+}
 @media (min-width: 768px) and (max-width: 1024px) {
   .tile:not([data-size='compact']) .help { font: var(--om-type-body-m); }   /* (Vicky's fixes 2026-11-26, F2) a compact tile keeps the house's 12 — and a page's own touch line (a project's Payments' 14, money.module.css) wins over it, as before R10-3 */
 }

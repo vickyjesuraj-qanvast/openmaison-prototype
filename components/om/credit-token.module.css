@@ -10,7 +10,7 @@
 .track { stroke: rgba(171, 37, 118, 0.16); }
 .token[data-tone='empty'] .track { stroke: color-mix(in srgb, var(--om-color-tertiary-red-default) 50%, transparent); }
 .token[data-tone='capped'] .track { stroke: color-mix(in srgb, var(--om-color-tertiary-yellow-default) 65%, transparent); }
-.arc { transition: stroke-dasharray 280ms cubic-bezier(0, 0, 0.2, 1); }
+.arc { transition: stroke-dasharray var(--motion-sheet);   /* (round 19, F-5) the table's 280 / decelerate */ }
 .token[data-tone='low'] .arc { stroke: var(--om-color-tertiary-yellow-default); }
 .solid { display: block; flex-shrink: 0; background: currentColor; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 @media (prefers-reduced-motion: reduce) { .arc { transition: none; } }

@@ -1,5 +1,6 @@
 'use client'
 
+import { openFirst } from '@/lib/listing-divider'
 import { usePlanLock } from '@/components/credits/credits-client'
 import { ProLocked, ProTag } from '@/components/credits/pro-tag'
 import { useEffect, useRef, useState } from 'react'
@@ -18,7 +19,7 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { GHOST_MIN_MS } from '@/components/shell/page-reveal'
-import { money2 } from '@/lib/quotes/math'
+import { money2s as money2 } from '@/lib/finance/money-voice'   // (round 19, ST-19) one money voice on the lists
 import { MONEY_OUT_KINDS, moneyOutKindOf, moneyOutKindsFor, type MoneyOutKind } from '@/lib/finance/sections'
 import type { FinanceData } from '@/lib/finance/queries'
 import type { PayoutRecord } from '@/lib/finance/model'
@@ -128,6 +129,11 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
   const posTodo = pos.filter((p) => ['draft', 'awaiting', 'sent_back', 'changes', 'declined'].includes(p.state))
   const posOut = pos.filter((p) => ['sent', 'accepted', 'part_paid'].includes(p.state))
   const posDone = pos.filter((p) => p.state === 'closed' || p.state === 'cancelled')
+  /* (round 19, ST-05 · ST-28 — REG-8330) what is open in each list: the ones to act on or chase come first, one quiet divider before the done ones
+     ("Paid · 9"); the kind chips count the open ones (the studio's scope, whatever is typed in the search) */
+  const isOpenPo = (p: (typeof s.pos)[number]) => p.state !== 'closed' && p.state !== 'cancelled'
+  const isOpenBill = (b: (typeof s.bills)[number]) => b.state !== 'paid'
+  const isOpenExpense = (e: (typeof s.expenses)[number]) => e.state === 'pending' || e.state === 'sent_back' || e.state === 'to_pay_back'
   const bills = s.bills.filter((b) => has(b.reference, vname(b.vendorId), projectName(b.projectId)) && inScope(ent.bill(b)))
   const expenses = s.expenses.filter((e) => has(e.description, e.category, projectName(e.projectId), c.personName(e.claimantId)) && inScope(ent.expense(e)))
   const payoutLabel = (p: PayoutRecord) => (p.kind === 'claim' ? `“${s.expenses.find((e) => e.id === p.expenseId)?.description ?? 'A claim'}”` : p.billId ? `Bill ${s.bills.find((b) => b.id === p.billId)?.reference ?? ''}${p.poId ? ` · ${s.pos.find((x) => x.id === p.poId)?.number ?? ''}` : ''}` : s.pos.find((x) => x.id === p.poId)?.number ?? '')
@@ -216,7 +222,9 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
   ].filter((x) => x.show)
   const placeholder = kind === 'purchase-orders' ? 'Search POs, vendors, projects' : kind === 'bills' ? 'Search bills, vendors, projects' : kind === 'expenses' ? 'Search expenses, projects, people' : 'Search payments, vendors, people'
   const search = <SearchBar appearance="outlined" size="md" placeholder={placeholder} aria-label={placeholder} value={query} onChange={setQuery} />
-  const kindChips = <Chips label="Kind" options={kinds.map((k) => ({ value: k.key, label: k.label }))} value={kind} onChange={(v) => pickKind(v as MoneyOutKind)} testId="money-out-kinds" />
+  const openOf: Record<MoneyOutKind, number> = { 'purchase-orders': s.pos.filter((p) => inScope(ent.po(p)) && isOpenPo(p)).length, bills: s.bills.filter((b) => inScope(ent.bill(b)) && isOpenBill(b)).length,
+    expenses: s.expenses.filter((e) => inScope(ent.expense(e)) && isOpenExpense(e)).length, paid: 0 }
+  const kindChips = <Chips label="Kind" options={kinds.map((k) => ({ value: k.key, label: openOf[k.key] > 0 ? `${k.label} · ${openOf[k.key]}` : k.label }))} value={kind} onChange={(v) => pickKind(v as MoneyOutKind)} testId="money-out-kinds" />
   /* (the calm UI build 2026-10-27, 5-10) the pill keeps its name on a phone — "Status: All ▾", never a bare "All ▾" */
   const statusPill = (
     <>
@@ -255,7 +263,8 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
   let table: React.ReactNode = null
   if (kind === 'purchase-orders') {
     const shown = chip === 'todo' ? posTodo : chip === 'out' ? posOut : chip === 'done' ? posDone : pos
-    table = <PoTable table="finance-pos" pos={shown} vendors={c.vendors} studio projectName={projectName} projectOf={projectOf} open={c.openPo} next={c.poNext} menu={c.poMenu} focus={c.focus} billRef={billRef} entityOf={chipOf?.po} now={data.now}   /* (round 15 2026-11-27, call 21) its days without this year's year */
+    const ord = openFirst(shown, isOpenPo, 'Done')
+    table = <PoTable table="finance-pos" divider={ord.divider} pos={ord.rows} vendors={c.vendors} studio projectName={projectName} projectOf={projectOf} open={c.openPo} next={c.poNext} menu={c.poMenu} focus={c.focus} billRef={billRef} entityOf={chipOf?.po} now={data.now}   /* (round 15 2026-11-27, call 21) its days without this year's year */
                      help={data.viewer.seesFigures ? (scope ? scopedHelp : `${money2(s.committedMinor)} committed across the studio · ${money2(s.owedMinor)} to pay${s.overdueMinor ? ` · ${money2(s.overdueMinor)} overdue` : ''}`) : 'The POs of the projects you work on.'}
                      empty={q ? 'No PO matches.' : 'No purchase orders yet — a project’s team raises them from its Money tab, or here.'} />
   } else if (kind === 'bills') {
@@ -264,7 +273,8 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
     /* (UAT round 4, rows 561 · 361 — Style ID: "send each one to the respective person in charge … from one central page") the bills not checked
        yet, each to its project's person in charge, from one checklist */
     const askAll = c.checkable.length ? <Button appearance="text" onPress={() => c.askChecks(c.checkable.map((b) => b.id))} data-testid="finance-ask-checks">Ask for checks</Button> : undefined
-    table = <BillTable table="finance-bills" bills={shown} vendors={c.vendors} pos={s.pos} studio projectName={projectName} projectOf={projectOf} open={c.openBill} next={c.billNext} menu={c.billMenu} focus={c.focus} entityOf={chipOf?.bill} now={data.now}
+    const ord = openFirst(shown, isOpenBill, 'Paid')
+    table = <BillTable table="finance-bills" divider={ord.divider} bills={ord.rows} vendors={c.vendors} pos={s.pos} studio projectName={projectName} projectOf={projectOf} open={c.openBill} next={c.billNext} menu={c.billMenu} focus={c.focus} entityOf={chipOf?.bill} now={data.now}
                        checkWords={c.checkWords} actions={askAll}
                        help={runs ? 'Supplier bills on every project and the studio’s overhead. Drop a bill’s PDF and it is read for you.' : 'Supplier bills on the projects you work on.'}
                        empty={q ? 'No bill matches.' : 'No supplier bills recorded yet.'} />
@@ -274,7 +284,8 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
     table = <ProLocked feature="expense_management" kept={expenses.length ? `Your ${expenses.length} ${expenses.length === 1 ? 'expense is' : 'expenses are'} kept and still count in the reports` : null} testId="expenses-locked" />
   } else if (kind === 'expenses') {
     const shown = chip === 'waiting' ? expenses.filter((e) => e.state === 'pending' || e.state === 'sent_back') : chip === 'payback' ? expenses.filter((e) => e.state === 'to_pay_back') : chip === 'mine' ? expenses.filter((e) => e.createdBy === data.viewer.id || e.claimantId === data.viewer.id) : expenses
-    table = <ExpenseTable table="finance-expenses" expenses={shown} people={data.people} studio projectName={projectName} projectOf={projectOf} open={c.openExpense} next={c.expenseNext} menu={c.expenseMenu} focus={c.focus} entityOf={chipOf?.expense} now={data.now}
+    const ord = openFirst(shown, isOpenExpense, 'Settled')
+    table = <ExpenseTable table="finance-expenses" divider={ord.divider} expenses={ord.rows} people={data.people} studio projectName={projectName} projectOf={projectOf} open={c.openExpense} next={c.expenseNext} menu={c.expenseMenu} focus={c.focus} entityOf={chipOf?.expense} now={data.now}
                           help={`${runs ? 'Every expense and claim — on projects and the studio’s overhead.' : 'Your expenses and claims, and those on the projects you work on.'}${data.viewer.seesFigures && s.claimsOwedMinor ? ` ${money2(s.claimsOwedMinor)} to pay back to the team.` : ''}`}
                           empty={q ? 'No expense matches.' : 'No expenses logged yet.'} />
   } else {

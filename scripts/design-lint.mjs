@@ -220,6 +220,51 @@ const RULES = [
     },
   },
   {
+    id: 'hover-guard',
+    title: 'A :hover paint sits inside @media (hover: hover)',
+    fix: 'Wrap the rule in `@media (hover: hover) { … }` (round 19, F-3 — CODE-12): under a finger a :hover rule stays on after the tap, so the last thing touched stays tinted. A pressed state under (hover: none) is the house one (app/globals.css).',
+    applies: isCss,
+    /* a style rule whose selector names :hover and that is not nested in an at-rule naming `hover: hover` — a rule per match, not per selector in a list */
+    find: (t) => {
+      const out = []
+      const ctx = []   // the at-rule preludes around the rule being read
+      let start = 0
+      for (let i = 0; i < t.length; i++) {
+        const c = t[i]
+        if (c === '{') {
+          const prelude = t.slice(start, i).trim()
+          const line = t.slice(0, i).split('\n').length
+          if (prelude.startsWith('@')) ctx.push(prelude)
+          else {
+            ctx.push(null)
+            if (/:hover\b/.test(prelude) && !ctx.some((x) => x && /hover:\s*hover/.test(x))) out.push(line)
+          }
+          start = i + 1
+        } else if (c === '}' || c === ';') {
+          if (c === '}') ctx.pop()
+          start = i + 1
+        }
+      }
+      return out
+    },
+  },
+  {
+    id: 'vh-unit',
+    title: 'Heights use dvh, never vh',
+    fix: 'Write `dvh` (round 19, F-4 — CODE-18): `100vh` is the window with the browser bars hidden, so a phone\'s sheet or panel runs under the URL bar and the keyboard. One overlay cap is `calc(100dvh - 48px)`.',
+    applies: (p) => isCss(p) || p.endsWith('.css'),
+    find: (t) => linesOf(t, /(^|[^a-z-])-?\d*\.?\d+vh\b/),
+  },
+  {
+    id: 'z-literal',
+    title: 'A layer above 50 is a named token',
+    fix: 'Use a layer from app/globals.css (`--om-z-sticky … --om-z-skip`, round 19, F-5 — CODE-24). Below 50 a z-index stays local: it means "inside my own stacking context".',
+    applies: (p) => isCss(p) || p.endsWith('.css') || isTsx(p),
+    find: (t, p) => (isCss(p) || p.endsWith('.css')
+      ? linesOf(t, /z-index\s*:\s*(\d{2,}|[5-9])\b(?!\s*\))/).filter((n) => { const m = t.split('\n')[n - 1]?.match(/z-index\s*:\s*(\d+)/); return !!m && Number(m[1]) >= 50 })
+      : linesOf(t, /zIndex\s*:\s*['"]?\d{2,}\b/).filter((n) => { const m = t.split('\n')[n - 1]?.match(/zIndex\s*:\s*['"]?(\d+)/); return !!m && Number(m[1]) >= 50 })),
+  },
+  {
     id: 'copied-table',
     title: 'A table uses the table core, not a copy of its stylesheet',
     fix: 'Compose the table core (components/om/table-core.module.css, REG-727): `.hCell { composes: hCell from \'…/om/table-core.module.css\'; }` — a copied .hCell drifts (REG-723).',

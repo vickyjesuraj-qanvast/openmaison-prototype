@@ -1,13 +1,15 @@
 'use client'
 
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useRef, useState, type ReactNode } from 'react'
 import { ColumnSettingsDrawer } from '@/components/om/column-settings'
 import { ColumnResizer, useColumnWidths } from '@/components/om/column-resize'
 import { gridTemplateFor, useColumnLayout, useTableColumns, type TableColumnDef } from '@/components/om/table-columns'
 import { useColumnDrag } from '@/components/om/column-drag'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
-import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
+import { FoldText } from '@/components/om/phone-fold'
+import { MOBILE, PHONE_SIDEWAYS, useMediaQuery } from '@/lib/breakpoint'
+import type { ListDivider } from '@/lib/listing-divider'
 import styles from './plan.module.css'
 
 /** (the calm UI build 2026-10-27 — 3-05) The head every table gives its row actions (a verb + ⋮) — on a phone's card that cell names nothing. */
@@ -29,7 +31,7 @@ const markEdges = (el: HTMLElement) => {
  * Column settings drawer from the section's tune button. A section head carries the title, one help line and the section's own tools.
  * (REG-727) The rules are the table core's (components/om/table-core.module.css, composed in plan.module.css); ≤767 each row is a card.
  */
-export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, actions, empty, noResults, testId, rowAttrs, headTips, phoneCorner }: {
+export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, actions, empty, noResults, testId, rowAttrs, headTips, phoneCorner, divider = null }: {
   table: string
   title: string
   help?: ReactNode
@@ -50,8 +52,12 @@ export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, 
       card's top-right corner and names nothing (never "Actions · ⋮"), and the section's head reads its title and tools on one line with the help
       under them. Opt-in — the tables that don't pass it draw as before. */
   phoneCorner?: string
+  /** (round 19, ST-05 — REG-8330) the house's quiet divider before the closed records (`openFirst`, lib/listing-divider.ts): the rows come in the list's own
+      order, open ones first, and one row across every track says "Paid · 9" — `data-testid="list-divider"`, nothing to press. None when one kind is all there is. */
+  divider?: ListDivider | null
 }) {
   const mobile = useMediaQuery(MOBILE)
+  const sideways = useMediaQuery(PHONE_SIDEWAYS)   // (round 19, ST-21) a phone held sideways reads a list's help as its first sentence and More — the rows come up the screen
   const prefs = useTableColumns(table, defs, mobile)
   const [settings, setSettings] = useState(false)
   const widths = useColumnWidths(table)
@@ -77,7 +83,7 @@ export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, 
       <div className={styles.sectionHead}>
         <div className={styles.sectionTitles}>
           <h2 className={styles.sectionTitle}>{title}</h2>
-          {help ? <span className={styles.sectionHelp}>{help}</span> : null}
+          {help ? (sideways && typeof help === 'string' ? <FoldText className={styles.sectionHelp} min={0} testId="list-help" pressTestId="list-help-more">{help}</FoldText> : <span className={styles.sectionHelp}>{help}</span>) : null}
         </div>
         <div className={styles.sectionTools}>
           {actions}
@@ -96,8 +102,14 @@ export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, 
               </div>
             ))}
           </div>
-          {rows.map((r) => (
-            <div key={rowKey(r)} className={styles.row} role="row" {...(rowAttrs?.(r) ?? {})}>
+          {rows.map((r, i) => (
+            <Fragment key={rowKey(r)}>
+            {divider && divider.at === i ? (
+              <div className={styles.divider} role="row" data-divider="" data-testid="list-divider">
+                <span className={styles.dividerLabel} role="cell" aria-colspan={prefs.columns.length} data-testid="list-divider-label">{divider.label}</span>
+              </div>
+            ) : null}
+            <div className={styles.row} role="row" {...(rowAttrs?.(r) ?? {})}>
               {/* (REG-727) On a phone each row is a card: every line after the first column names itself with its head ("AI credits · 120").
                   (the calm UI build 2026-10-27 — 3-05) The row's actions — the "Next step" column (its verb and ⋮) — are the card's foot and name
                   nothing: never "Next step · Open ⋮". A column of facts keyed `next` with its own head (Contractors' "Next on site") keeps it. */}
@@ -105,6 +117,7 @@ export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, 
                 <div key={c.key} className={`${styles.cell}${pin(c.key)}`} role="cell" data-col={c.key} data-label={c.locked || c.label === ACTIONS_HEAD || c.key === phoneCorner ? undefined : c.label} data-corner={c.key === phoneCorner || undefined} data-pin-edge={L.edge(c.key) || undefined} style={L.style(c.key)}>{cell(r, c.key)}</div>
               ))}
             </div>
+            </Fragment>
           ))}
         </div>
       )}

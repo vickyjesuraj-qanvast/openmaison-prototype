@@ -38,11 +38,11 @@
 /* (REG-298) ≤767 the dock takes the bottom 70px: the FAB floats 16 above it (mock: 86 from the edge) and a page's last
    content clears dock + gap + FAB + gap = 70 + 16 + 48 + 16 — plus the home-indicator inset the dock grew by (REG-308). */
 @media (max-width: 767px) {
-  :root { --fab-clearance: calc(150px + env(safe-area-inset-bottom, 0px)); }
+  :root { --fab-clearance: var(--om-page-end); }   /* (round 19, F-1) the old name, an alias of the one page end (below) until every page drops its copy */
   /* (the phone pass 2026-11-29 — REG-7203) …and above a pinned foot a page declared (`data-page-foot`, components/om/page-foot.ts writes
      `--page-foot-pinned`: the foot's top from the screen's bottom): the last row clears the foot, the Maison AI button riding 16 above it and 16
      more. Doubled: over any page's own body-level redefinition. */
-  body[data-om-page-foot-pinned][data-om-page-foot-pinned] { --fab-clearance: max(calc(150px + env(safe-area-inset-bottom, 0px)), calc(var(--page-foot-pinned, 0px) + 80px)); }
+  body[data-om-page-foot-pinned][data-om-page-foot-pinned] { --fab-clearance: var(--om-page-end); }
   /* (the phone pass 2026-11-29 — REG-7212, the ≤1024 scale's inputs at 16) the DS search bar types at 16 on a phone in every engine, as the house
      field does (components/om/text-field.module.css) — REG-306's iOS guard below stays for the rest */
   [class*='_searchBar_'] input { font: var(--om-type-body-l); }
@@ -413,3 +413,107 @@ html.om-row-dragging, html.om-row-dragging * { cursor: grabbing !important; user
    `data-om-keys-away` and steps away with it. Doubled attribute: over each page's own `body:has(…)` dock height. Nothing at rest changes. */
 html[data-om-typing][data-om-typing] body { --app-mobile-dock-height: 0px; }
 [data-om-keys-away] { visibility: hidden; pointer-events: none; }
+
+
+/* ═══ Round 19 — the house pieces (lane A: F-1 … F-7, the audit of 3 Dec 2026; Vicky: "go ahead with all your recommendations") ═══════════ */
+
+/* F-5 — the layer scale (CODE-24). Thirteen named layers replace 45 literal numbers; below 50 a z-index stays local ("inside my own stacking
+   context"). design:lint's `z-literal` refuses a literal z-index of 50 or more. */
+:root {
+  --om-z-sticky: 20;          /* page header, L2 header, tab strip, sticky table heads */
+  --om-z-rail: 70;            /* the app rail */
+  --om-z-foot: 80;            /* page feet, bulk bars, SaveBar, the phone dock */
+  --om-z-fab: 90;             /* the Maison AI button, the upload toast */
+  --om-z-popover: 95;         /* anchored popovers that are not menus (assign, tasks, the AI sheet) */
+  --om-z-panel: 100;          /* Drawer (its scrim is one below) */
+  --om-z-modal: 110;          /* Dialog and its scrim, record popups */
+  --om-z-sheet: 115;          /* bottom sheets */
+  --om-z-modal-nested: 120;   /* a dialog opened from a dialog or a sheet */
+  --om-z-menu: 130;           /* PortalMenu, pickers, global search, the bell */
+  --om-z-toast: 135;          /* the snackbar */
+  --om-z-tooltip: 140;
+  --om-z-skip: 200;           /* the skip link */
+}
+
+/* F-1 — end room (CODE-04 · 05). A content scroller inside an overlay ends on --om-end-gap above its foot; a list scroller (menus, sheets of
+   rows, the bell, search) on --om-end-gap-list after its last row's own padding; a phone's content sheet with no foot on --om-end-gap-sheet +
+   the home indicator; a page on --om-page-end, written once by the shell's page column (components/shell/app-shell.module.css) — never by a
+   page. At a desk 48; on a phone the dock + the Maison AI button + 16 either side (150 + the home indicator, today's `--fab-clearance`), and
+   above a pinned page foot (components/om/page-foot.ts) the foot's height + 80. `--fab-clearance` stays an alias for one release. */
+:root {
+  --om-end-gap: 24px;
+  --om-end-gap-list: 8px;
+  --om-end-gap-sheet: 32px;
+  --om-page-end: 48px;
+  --om-shadow-modal-header: 0 12px 24px -12px rgba(0, 0, 0, 0.25);   /* the head's, mirrored from the foot's: only while content runs under it */
+}
+@media (max-width: 767px) {
+  :root { --om-page-end: calc(var(--app-mobile-dock-height) + 48px + 32px); }
+  body[data-om-page-foot-pinned][data-om-page-foot-pinned] { --om-page-end: max(calc(var(--app-mobile-dock-height) + 48px + 32px), calc(var(--page-foot-pinned, 0px) + 80px)); }
+}
+
+/* F-4 — the bottom edge (CODE-16 · 17 · 29). `--om-keyboard`: how much of the layout viewport an iPhone's keys cover (components/shell/keyboard-room.tsx
+   writes it from visualViewport; 0 everywhere the page resizes instead). `--om-inset-bottom`: what rests at the screen's foot — the highest of the
+   dock (a phone), the page foot, an open sheet's foot, the keys, and the home indicator — every floating piece rests at
+   `calc(var(--om-inset-bottom) + 16px)`. It composes the watcher's own variables (`--page-foot`, `--sheet-foot`), which stay as written. */
+:root {
+  --om-keyboard: 0px;
+  --om-inset-bottom: max(var(--page-foot, 0px), var(--sheet-foot, 0px), var(--om-keyboard), env(safe-area-inset-bottom, 0px));
+  --om-sticky-top: 0px;
+  --om-sheet-fade: 1;   /* a sheet being dragged down fades its scrim: 1 → 0.3 (components/om/gestures.ts writes it on the scrim) */
+}
+@media (max-width: 767px) {
+  :root { --om-inset-bottom: max(var(--app-mobile-dock-height), var(--page-foot, 0px), var(--sheet-foot, 0px), var(--om-keyboard)); }
+  /* (r19 regression 2026-12-03, a bug fix) …and again on body: a page with no dock (REG-362), the keys (REG-4877) and the portal's dock set the dock's
+     height on body, so declared on :root alone the inset kept the root's 70 — the snackbar, the Maison AI button and every floating piece sat 70 over
+     a dock that isn't there (and over a client page's note box). Every piece that rests on it is inside body. */
+  body { --om-inset-bottom: max(var(--app-mobile-dock-height), var(--page-foot, 0px), var(--sheet-foot, 0px), var(--om-keyboard)); }
+}
+/* Focus never hides: a field or a button the keyboard reaches scrolls clear of the sticky head (PageHeader writes --om-sticky-top, its stuck
+   height, and marks itself data-om-sticky-head) and of whatever rests at the foot. */
+html {
+  scroll-padding-top: calc(var(--om-sticky-top) + 16px);
+  scroll-padding-bottom: calc(var(--om-inset-bottom) + 16px);
+}
+/* (r19 regression 2026-12-04 — a bug fix, pc-sx) On a phone the focus clearance counts what covers the page — the dock, a pinned foot, a sheet's
+   foot, the keys — never an in-flow foot that ends the page (a record's composer scrolled 279 px clear of itself, its name off the screen); and
+   the dock's height is the page's own on html too (REG-362 · REG-4877 wrote it on body only), so a record page's end is the button's, not a
+   dock's that isn't there. */
+@media (max-width: 767px) {
+  html { scroll-padding-bottom: calc(max(var(--app-mobile-dock-height), var(--page-foot-pinned, 0px), var(--sheet-foot, 0px), var(--om-keyboard)) + 16px); }
+  html:not(:has([data-om-l1-header])) { --app-mobile-dock-height: env(safe-area-inset-bottom, 0px); }
+}
+html[data-om-typing][data-om-typing] { --app-mobile-dock-height: 0px; }
+
+/* F-3 — touch that feels native (CODE-12 · 27). No grey flash on a tap; one pressed state under a finger — a menu row, an option, an icon
+   button and anything marked data-pressable takes the hover tint for the tap's length (no transition in, the piece's own out). */
+html { -webkit-tap-highlight-color: transparent; }
+@media (hover: none) {
+  [role^='menuitem']:active, [role='option']:active, [data-pressable]:active { background-color: var(--om-color-hover-08p); transition-duration: 0ms; }
+}
+
+/* F-5 — the CSS twins of lib/motion.ts's table. */
+:root {
+  --motion-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --motion-accelerate: cubic-bezier(0.4, 0, 1, 1);
+  --motion-reveal: 240ms cubic-bezier(0, 0, 0.2, 1);        /* the ghost gives way to its page: opacity only */
+  --motion-reveal-out: 200ms cubic-bezier(0.4, 0, 1, 1);
+  --motion-menu: 150ms cubic-bezier(0, 0, 0.2, 1);
+  --motion-menu-out: 100ms cubic-bezier(0.4, 0, 1, 1);
+  --motion-step: 220ms cubic-bezier(0, 0, 0.2, 1);
+  --motion-step-out: 160ms cubic-bezier(0.4, 0, 1, 1);
+  --motion-drawer: 220ms cubic-bezier(0, 0, 0.2, 1);
+  --motion-drawer-out: 160ms cubic-bezier(0.4, 0, 1, 1);
+  --motion-sheet: 280ms cubic-bezier(0, 0, 0.2, 1);
+  --motion-sheet-out: 200ms cubic-bezier(0.4, 0, 1, 1);
+  --motion-modal-out: 140ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* F-7 — the ≤1024 touch type scale: a sentence reads 14, a field types 16 (iOS zooms under 16). House-wide here; the house TextField and search
+   bar carry the same in their own stylesheets. */
+@media (hover: none) and (max-width: 1024px) {
+  [class*='_searchBar_'] input { font: var(--om-type-body-l); }   /* the DS search bar types at 16 on a touch tablet and a sideways phone too (it did at ≤767) */
+  /* (r19 regression 2026-12-03, a bug fix) at REG-306's weight (0,2,1) — the extra types in :where() — so a field typing above 16 keeps its own
+     size: the code boxes' 24 digits (code-boxes.module.css, W1) had shrunk to 16 under this rule's (0,5,1) */
+  input:not([type='checkbox']):not([type='radio']):where(:not([type='range']):not([type='file']):not([type='color'])), textarea, select { font-size: 16px; }
+}

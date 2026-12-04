@@ -10,19 +10,22 @@ import { IconButton } from '@/components/om/icon-button'
 import { MetaChip } from '@/components/om/meta-chip'
 import { Tooltip } from '@/components/om/tooltip'
 import { ProTag } from '@/components/credits/pro-tag'
+import { approvalTone } from '@/components/om/approval-mark'
+import { SavePair } from '@/components/om/save-bar'   // (Round 19, DOC-08 — REG-8083) the approver's foot
+import { useSheetLayout } from '@/components/om/sheet'
 import { Dropdown, DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { ActivityBody } from '@/components/quotes/editor/activity/activity-section'
 import type { HeaderMenuAction } from '@/components/quotes/editor/editor-header'
 import type { QuoteEvent } from '@/lib/quotes/activity'
 import type { NextPrimary, NextStep } from '@/lib/quotes/next-step'
-import { displayDate, phoneDigits, phoneLocal } from '@/lib/format'
+import { displayDateNear, phoneDigits, phoneLocal } from '@/lib/format'
 import { ScreenBar } from './screen-bar'
 import { QuoteDocument, type Reading } from './document'
 import styles from './quote-screen.module.css'
 import { revName, usesRNames } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5)
 
 /** The Quote screen's ⋮: the desk kebab's actions plus the ones the desk keeps on its cards (the template's). */
-export type ScreenMenuAction = HeaderMenuAction | 'changeTemplate' | 'editTemplate' | 'requestChanges'
+export type ScreenMenuAction = HeaderMenuAction | 'changeTemplate' | 'editTemplate' | 'requestChanges' | 'edit'
 
 export type ScreenFolds = {
   /** The schedule as the Payment Schedule holds it — null on a variation order (it has none, F-06). */
@@ -50,11 +53,11 @@ export type ScreenFolds = {
  * Nothing on this screen edits the quote; Edit opens the section list (P-02).
  */
 export function QuoteScreen({
-  number, title, version, status, variation, client, statusSlot, templateName, contract, amountText, lineCount, validUntil, gst,
+  number, title, version, status, variation, client, statusSlot, templateName, contract, amountText, lineCount, validUntil, gst, now,
   next, onPrimary, primarySlot, onEdit, onBack, backLabel, onMenu, menu, reading, onAsPrinted, folds, onComments, totalMinor, inert = false, total2Minor, review = false,
 }: {
   number: string; title: string; version: number; status: string
-  variation: { projectName: string } | null
+  variation: { projectName: string | null } | null
   client: { name: string; phone: string; company?: string | null; first: string }
   /** The editor's status pill (REG-404 · REG-423): "{status} ▾" with every rule of a change. */
   statusSlot: ReactNode
@@ -63,6 +66,8 @@ export function QuoteScreen({
   amountText: string
   lineCount: number
   validUntil: Date | null
+  /** (Round 19, DOC-13) the host's clock: this year's year is not said */
+  now: number
   gst: { on: boolean; pct: number }
   next: NextStep
   onPrimary: (p: NextPrimary) => void
@@ -75,7 +80,7 @@ export function QuoteScreen({
   onBack: () => void
   backLabel: string
   onMenu: (a: ScreenMenuAction) => void
-  menu: { canApprove: boolean; waitingApproval: boolean; deleteBlock: string | null; /** (Yash's designs 2026-11-05, B14) why the title stays — a confirmed or signed quote's details */ renameBlock?: string | null; viewLink: { block: string | null } | null; tplLocked: boolean; xrayLocked: boolean; hasTemplate: boolean; templateDeleted: boolean
+  menu: { /** (Round 19, ASK-E) the ⋮'s Variation order row on a signed or confirmed quote, with its help line — and Revise's beside it */ variation?: { help: string } | null; reviseHelp?: string | null; canApprove: boolean; waitingApproval: boolean; deleteBlock: string | null; /** (Yash's designs 2026-11-05, B14) why the title stays — a confirmed or signed quote's details */ renameBlock?: string | null; viewLink: { block: string | null } | null; tplLocked: boolean; xrayLocked: boolean; hasTemplate: boolean; templateDeleted: boolean
     /** (the close-out round 2026-10-31) a signed quote keeps its template — no Change template, as the desk's Template card */ keepsTemplate?: boolean
     /** (the pending calls build 2026-11-03, card c26) Download as PDF · Export · Print wait for approval — the words, as the desk's rows */ held?: string | null }
   reading: Reading | null
@@ -93,8 +98,12 @@ export function QuoteScreen({
   const pick = (a: ScreenMenuAction) => () => { setMore(false); onMenu(a) }
   const digits = phoneDigits(client.phone)
   const initials = client.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')
-  const meta = [`${lineCount} ${lineCount === 1 ? 'item' : 'items'}`, validUntil ? `valid until ${displayDate(validUntil)}` : 'no valid-until date', gst.on ? `GST ${gst.pct}% included` : 'no GST'].join(' · ')
-  const primary = next.primary === 'send' || next.primary === 'signature'
+  const meta = [`${lineCount} ${lineCount === 1 ? 'item' : 'items'}`, validUntil ? `valid until ${displayDateNear(validUntil, now)}` : 'no valid-until date', gst.on ? `GST ${gst.pct}% included` : 'no GST'].join(' · ')
+  const phone = useSheetLayout()
+  /* (Round 19, DOC-08 — REG-8083) the approver's decision is the house SavePair in the foot — Request changes · Approve, never "request changes from ⋮" —
+     and Edit moves into the ⋮ (it sits beside Duplicate and Revise already); the sender and everyone else keep Edit and their state's one button */
+  const approving = next.primary === 'approve' && !review
+  const primary = approving ? null : next.primary === 'send' || next.primary === 'signature'
     ? primarySlot
     : next.primary ? <Button variant="primary" size="lg" onPress={() => onPrimary(next.primary!)} data-testid="quote-primary">{next.label}</Button> : null
   const noun = variation ? 'variation order' : 'quote'
@@ -117,13 +126,16 @@ export function QuoteScreen({
                          <>
                            {menu.waitingApproval && menu.canApprove ? <DropdownItem onSelect={pick('requestChanges')}>Request changes</DropdownItem> : null}
                            <DropdownDivider />
-                           <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} onSelect={pick('pdf')}>Download as PDF</DropdownItem>
-                           <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} onSelect={pick('print')}>Print</DropdownItem>
+                           <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} help={menu.held ? <span className={approvalTone.ink} data-testid="download-hold">{menu.held}</span> : undefined} onSelect={pick('pdf')}>Download as PDF</DropdownItem>
+                           <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} help={menu.held ? <span className={approvalTone.ink} data-testid="download-hold">{menu.held}</span> : undefined} onSelect={pick('print')}>Print</DropdownItem>
                          </>
                        ) : <>
                        <DropdownLabel>Change</DropdownLabel>
+                       {approving ? <DropdownItem onSelect={pick('edit')} testId="quote-menu-edit">Edit</DropdownItem> : null}
                        <DropdownItem disabled={!!menu.renameBlock} title={menu.renameBlock ?? undefined} onSelect={pick('rename')} testId="quote-menu-rename">{variation ? 'Rename' : 'Rename quote'}</DropdownItem>   {/* (B14) */}
-                       <DropdownItem onSelect={pick('revise')}>Revise — new version</DropdownItem>
+                       <DropdownItem onSelect={pick('revise')} help={menu.variation ? menu.reviseHelp : undefined}>Revise — new version</DropdownItem>
+                       {/* (Round 19, ASK-E — REG-8070) a change to what the client signed — just the change, on its own link */}
+                       {menu.variation && !variation ? <DropdownItem onSelect={pick('variation')} help={menu.variation.help} testId="quote-menu-variation">Variation order</DropdownItem> : null}
                        {menu.waitingApproval && menu.canApprove ? <DropdownItem onSelect={pick('requestChanges')}>Request changes</DropdownItem> : null}
                        {variation ? null : <DropdownItem onSelect={pick('duplicate')}>Duplicate and edit</DropdownItem>}
                        {variation || menu.keepsTemplate ? null : <DropdownItem meta={menu.tplLocked ? <ProTag /> : undefined} onSelect={pick('changeTemplate')}>{menu.hasTemplate ? 'Change template' : 'Choose a template'}</DropdownItem>}
@@ -137,9 +149,9 @@ export function QuoteScreen({
                        {variation ? null : <DropdownItem meta={menu.xrayLocked ? <ProTag /> : undefined} onSelect={pick('xray')}>Compare with another quote</DropdownItem>}
                        <DropdownDivider />
                        <DropdownLabel>Export</DropdownLabel>
-                       <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} onSelect={pick('pdf')}>Download as PDF</DropdownItem>
-                       <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} onSelect={pick('export')}>Export</DropdownItem>
-                       <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} onSelect={pick('print')}>Print</DropdownItem>
+                       <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} help={menu.held ? <span className={approvalTone.ink} data-testid="download-hold">{menu.held}</span> : undefined} onSelect={pick('pdf')}>Download as PDF</DropdownItem>
+                       <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} help={menu.held ? <span className={approvalTone.ink} data-testid="download-hold">{menu.held}</span> : undefined} onSelect={pick('export')}>Export</DropdownItem>
+                       <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} help={menu.held ? <span className={approvalTone.ink} data-testid="download-hold">{menu.held}</span> : undefined} onSelect={pick('print')}>Print</DropdownItem>
                        <DropdownDivider />
                        {/* (Yash's designs 2026-11-05, B2) the lists' Archive, at every width — never on a variation order */}
                        {variation ? null : <DropdownItem onSelect={pick('archive')} testId="quote-menu-archive">Archive</DropdownItem>}
@@ -183,9 +195,9 @@ export function QuoteScreen({
           ) : null}
         </section>
         {/* one line: what this state needs (Q-07), its longer words one tap further */}
-        <section className={styles.next} role="status" data-testid="quote-next" data-primary={next.primary ?? 'none'}>
+        <section className={status === 'Sent for Approval' ? `${styles.nextWaiting} ${approvalTone.bar}` : styles.next} role="status" data-testid="quote-next" data-primary={next.primary ?? 'none'}>
           <span className={styles.nextIcon} aria-hidden><Icon name={next.icon} size={20} weight={300} /></span>
-          <span className={styles.nextText}>{next.lead ? <b>{next.lead}: </b> : null}{next.text}{next.more && nextOpen ? <span className={styles.nextMore}>{next.more}</span> : null}</span>
+          <span className={styles.nextText}>{next.lead ? <b>{next.lead}: </b> : null}{next.text}{next.quote ? <span className={styles.nextQuote} data-testid="quote-next-note">{next.quote}</span> : null}{next.more && nextOpen ? <span className={styles.nextMore}>{next.more}</span> : null}</span>
           {next.more ? (
             <Tooltip label={nextOpen ? 'Less' : 'More'}>
               <IconButton icon="expand_more" label={nextOpen ? 'Less about this state' : 'More about this state'} size={24} variant="bare" iconSize={20} className={styles.nextChev} aria-expanded={nextOpen} data-open={nextOpen || undefined} onClick={() => setNextOpen((o) => !o)} data-testid="quote-next-more" />
@@ -230,10 +242,18 @@ export function QuoteScreen({
         </div>
       </div>
       {/* the sticky foot: Edit, and the one filled button this state needs (Q-07) */}
+      {approving ? (
+        /* a phone's pair is the SaveBar the pair draws itself (pinned to the screen's foot); a tablet's is this foot's two buttons */
+        phone ? <SavePair dirty onSave={() => onPrimary('approve')} onDiscard={() => onMenu('requestChanges')} saveLabel="Approve" discardLabel="Request changes" saveTestId="quote-primary" discardTestId="quote-request-changes" />
+          : <div className={styles.foot} data-testid="quote-foot" data-page-foot="" data-approving="">
+              <SavePair dirty onSave={() => onPrimary('approve')} onDiscard={() => onMenu('requestChanges')} saveLabel="Approve" discardLabel="Request changes" saveTestId="quote-primary" discardTestId="quote-request-changes" />
+            </div>
+      ) : (
       <div className={styles.foot} data-testid="quote-foot" data-page-foot="">   {/* (the phone pass 2026-11-29 — REG-7400) the foot declared for the shell's Maison AI rule (lane A): the button rides above it */}
         <Button variant="secondary" appearance="outlined" size="lg" onPress={onEdit} data-kb="edit" data-testid="quote-edit">{review ? 'Details' : 'Edit'}</Button>
         {primary ? <span className={`${styles.anchor} ${styles.primary}`}>{primary}</span> : null}
       </div>
+      )}
     </div>
   )
 }

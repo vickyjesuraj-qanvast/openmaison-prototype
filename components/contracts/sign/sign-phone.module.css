@@ -34,9 +34,13 @@
   .heroDoc[data-read] .heroDocMark { color: var(--om-color-tertiary-green-default); }
 
   /* ── the sticky bar: how far they are, then the one action ─────────────────────────────────────────────────────────────────────── */
-  .bar { position: sticky; bottom: 0; z-index: 9; display: flex; flex-direction: column; gap: var(--om-spacing-2); margin: auto calc(-1 * var(--om-spacing-6)) 0; padding: var(--om-spacing-3) var(--om-spacing-6) calc(var(--om-spacing-3) + env(safe-area-inset-bottom, 0px)); background: var(--om-color-surface-default); box-shadow: var(--om-shadow-modal-footer); }
+  .bar { position: sticky; bottom: 0; z-index: 9; display: flex; flex-direction: column; gap: var(--om-spacing-2); margin: auto calc(-1 * var(--om-spacing-6)) 0; padding: var(--om-spacing-3) var(--om-spacing-6) calc(var(--om-spacing-3) + env(safe-area-inset-bottom, 0px)); background: var(--om-color-surface-default); }
+  :global(:root:not([data-at-end])) .bar { box-shadow: var(--om-shadow-modal-footer); }   /* (round 19, F-1) the foot's shadow only while the page runs on under it (scroll-edges.ts writes the page's end on <html>) */
   .barRow { display: flex; align-items: center; gap: var(--om-spacing-3); min-height: 48px; }
   .barRow > button { min-height: 48px; }
+  .barRow.barSigned { flex-direction: column; align-items: stretch; gap: var(--om-spacing-2); }
+  .barRow.barSigned > button { width: 100%; }
+  .barRow.barSigned > .barState { flex: none; width: auto; }
   .barPrimary { display: flex; flex: 1; }
   .barPrimary > button { flex: 1; min-height: 48px; }
   .barWords { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -85,7 +89,7 @@
   .sheetBody input { font: var(--om-type-body-l); }   /* 16 in every field, so iOS never zooms */
 
   /* ── the quote in place: a layer over the agreement, never a new tab (A-16 · A-17) ──────────────────────────────────────────── */
-  .layer { position: fixed; inset: 0; z-index: 115; display: flex; flex-direction: column; background: var(--om-color-surface-bg); outline: none; padding-top: env(safe-area-inset-top, 0px); }
+  .layer { position: fixed; inset: 0; z-index: var(--om-z-sheet); display: flex; flex-direction: column; background: var(--om-color-surface-bg); outline: none; padding-top: env(safe-area-inset-top, 0px); }
   .layerBar { flex-shrink: 0; background: var(--om-color-surface-default); }
   .layerBody { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: var(--om-spacing-4); padding: var(--om-spacing-4) var(--om-spacing-4) calc(var(--om-spacing-6) + env(safe-area-inset-bottom, 0px)); }
   .layerNote { margin: var(--om-spacing-6) auto 0; max-width: 480px; text-align: center; font: var(--om-type-body-l); color: var(--om-color-on-surface-secondary); }
@@ -110,7 +114,8 @@
   .ghostStage.ghostStage { flex-direction: column; align-items: stretch; gap: var(--om-spacing-4); }
   .ghostDesk { display: none; }
   .ghostHero { display: flex; flex-direction: column; gap: var(--om-spacing-3); padding: var(--om-spacing-4); background: var(--om-color-surface-default); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); }
-  .ghostBar { position: sticky; bottom: 0; display: flex; margin: auto calc(-1 * var(--om-spacing-6)) 0; padding: var(--om-spacing-3) var(--om-spacing-6) calc(var(--om-spacing-3) + env(safe-area-inset-bottom, 0px)); background: var(--om-color-surface-default); box-shadow: var(--om-shadow-modal-footer); }
+  .ghostBar { position: sticky; bottom: 0; display: flex; margin: auto calc(-1 * var(--om-spacing-6)) 0; padding: var(--om-spacing-3) var(--om-spacing-6) calc(var(--om-spacing-3) + env(safe-area-inset-bottom, 0px)); background: var(--om-color-surface-default); }
+  :global(:root:not([data-at-end])) .ghostBar { box-shadow: var(--om-shadow-modal-footer); }   /* (round 19, F-1) the foot's shadow only while the page runs on under it (scroll-edges.ts writes the page's end on <html>) */
   .ghostBar > * { flex: 1; }
 }
 @media (max-width: 767px) { .ghostBar { margin-left: calc(-1 * var(--om-spacing-4)); margin-right: calc(-1 * var(--om-spacing-4)); padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); } }

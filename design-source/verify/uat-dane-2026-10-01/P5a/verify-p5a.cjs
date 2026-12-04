@@ -114,11 +114,9 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     await page.goto(`${BASE}/leads/${FARAH}/questionnaire`); await ready(page)
     await page.locator('[data-testid="header-primary"] button').click(); await page.waitForTimeout(700)
     const wiz = page.locator('[role="dialog"][aria-label="Move stage"]')
-    await wiz.getByRole('combobox', { name: /Where/ }).click(); await page.getByRole('option', { name: 'In person' }).click()
-    /* (the calm UI build 2026-10-27, a deliberate change) 2-24 · W-165: the Met log's own moment is "When" (was "Date & Time") */
-    await wiz.getByRole('button', { name: /^When/ }).first().click().catch(async () => { await wiz.getByText('When', { exact: true }).first().click() })
-    await page.getByRole('button', { name: 'Today' }).click(); await page.getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300)
-    await wiz.getByRole('button', { name: 'Save', exact: true }).click()
+    /* (r19 2026-12-03, a deliberate change — REG-8137: one Met log at every width) Where is chips, When opens at now, the primary is "Save & move" */
+    await wiz.getByTestId('log-where').getByRole('radio', { name: 'In person', exact: true }).click(); await page.waitForTimeout(300)
+    await wiz.getByTestId('move-primary').click()
     /* (the studio knobs 2026-11-27, a deliberate change) call 16: the standard's Met save moves at once again — the Suggested to-dos step after Met is a studio's knob
        (`leads.suggest_todos_after_log` = every_move, Urban Home's); this probe runs the standard */
     const t = await snack(page, /Moved to Met/)
@@ -250,10 +248,9 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
   await step('b-quickfilters 1440', async () => {
     await page.goto(`${BASE}/leads`); await ready(page)
     await page.getByRole('button', { name: /^Filters/ }).click(); await page.waitForTimeout(500)
-    await page.getByRole('tab', { name: 'Quick filters' }).click(); await page.waitForTimeout(300)
-    const rows = await page.$$eval('[data-testid^="quick-"]', (els) => els.map((e) => ({ h: e.getBoundingClientRect().height, two: e.querySelectorAll('[class*="rowName"], [class*="rowRole"]').length === 2 })))
-    /* (the Leads round 2026-11-02, a deliberate change — row 458) a fourth quick filter, Untouched for 90 days */
-    ok('b-quickfilters 1440 the rows are the two-line row too', rows.length === 4 && rows.every((r) => r.two && r.h >= 64), JSON.stringify(rows.map((r) => Math.round(r.h))))
+    /* (r19 2026-12-03, a deliberate change — REG-8142: one "needs you" strip) the quick filters are the strip's pills and the scope pill's rows;
+       Filters keeps its Quick pane only while a quick filter is on — at rest it has none */
+    ok('b-quickfilters 1440 at rest Filters has no Quick filters tab — the strip and the pill hold them (r19 2026-12-03, a deliberate change)', await page.getByRole('dialog', { name: 'Filters' }).isVisible() && await page.getByRole('tab', { name: 'Quick filters' }).count() === 0)
     await shot(page, 'b-quickfilters-1440', { x: 400, y: 180, width: 640, height: 660 })
     await page.getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300)
   })
@@ -326,7 +323,8 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     const b = await bar()
     ok('g-viewall 390 a long scope keeps one row, no View all', b.va === null && Math.abs(b.filter - b.pill) < 8 && b.sw <= b.w, JSON.stringify(b))   // (the View all removal 2026-11-21, a deliberate change) REG-5658
     await shot(p, 'g-viewall-390-long')
-    await p.getByRole('button', { name: /^Overdue follow-ups/ /* (the consistency round 2026-11-25, a deliberate change) R2 */ }).click(); await p.waitForTimeout(500)   // (Overdue again 2026-11-25, a deliberate change)
+    /* (r19 2026-12-03, a deliberate change — REG-8142) the strip's own "Overdue follow-ups" pill sits above the scope row: the scope pill is the one that opens a menu */
+    await p.locator('button[aria-haspopup]').filter({ hasText: /^Overdue follow-ups/ /* (the consistency round 2026-11-25, a deliberate change) R2 */ }).first().click(); await p.waitForTimeout(500)   // (Overdue again 2026-11-25, a deliberate change)
     ok('g-viewall 390 the pill’s sheet opens on Open leads — its first row', (await p.getByRole('menuitemradio').first().innerText()).startsWith('Open leads') /* (the calm UI build 2026-10-27, a deliberate change) 2-11 · T-13 · (the standard page 2026-11-25, a deliberate change) */)
     await p.getByRole('menuitemradio').first().click(); await p.waitForTimeout(300)
     /* at 320 (the overflow gate) the long scope: the row stays one row ((the View all removal 2026-11-21, a deliberate change) REG-5658: no View all to fold) */

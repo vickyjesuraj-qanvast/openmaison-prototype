@@ -2,7 +2,7 @@ import 'server-only'
 import { and, eq, inArray, isNotNull, lt } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { conversationMessages, conversations, leadAssignees, leadTasks, leads, projects, quoteComparisons, spaceLayouts, stageLogs } from '@/lib/db/schema'
-import { titleCaseName } from '@/lib/format'
+import { leadNameOf } from '@/lib/leads/lead-name'   // (round 19 · LD-23) a name typed by hand is kept as typed
 
 /** (fix-E, E-09) A lead Delete Forever / Empty Trash left in Deleted Leads, and the project that kept it. */
 export type KeptLead = { name: string; projectId: string; number: string; /** the project is in Deleted Projects (else it is live) */ deleted: boolean }
@@ -47,7 +47,7 @@ export async function splitKept(leadIds: string[]): Promise<{ free: string[]; ke
   const free: string[] = []
   for (const l of listed) {
     const p = projs.find((x) => x.leadId === l.id)
-    if (p) kept.push({ name: titleCaseName(l.name), projectId: p.id, number: p.number, deleted: !!p.deletedAt })
+    if (p) kept.push({ name: leadNameOf(l.name), projectId: p.id, number: p.number, deleted: !!p.deletedAt })
     else free.push(l.id)
   }
   return { free, kept }

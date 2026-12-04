@@ -53,11 +53,13 @@ import { SUBS_KEY as R200_SUBS_KEY, repairSubCategories, subCategoryChecks, subC
 import { repairVolumeTiers, volumeTierChecks } from './repair-r201-volume-tiers'   // (Cut 8 — Yash's INV-111, R201)
 import { demoMenuChecks, dropDemoLeadsFirst, makeUrbanHomeWhenMissing, repairDemoMenu, storedMenu } from './repair-r202-demo-menu'   // (the menu default 2026-11-23, R202 · the studio switch 2026-11-24, R203 · R204)
 import { urbanHomeKeepsItsPage } from './repair-r205-urban-home-page'   // (the standard page 2026-11-25, R205)
+import { urbanHomeOwnFacts } from './repair-r211-urban-home-facts'   // (round 19, ST-07, R211)
 import { restampStudioClock, studioClockChecks } from './repair-r206-studio-clock'   // (round 13's follow-up 2026-11-26, R206)
 import { repairStudioKnobs, studioKnobChecks } from './repair-r207-studio-knobs'   // (the studio knobs 2026-11-27, R207)
 import { repairSalesDemo, salesDemoChecks } from './repair-r208-sales-demo'   // (the sales demo 2026-11-30, R208)
 import { repairSalesDemo2, salesDemo2Checks } from './repair-r209-sales-demo-2'   // (the sales demo 2026-11-30, round 16, R209)
 import { repairSalesDemo3, salesDemo3Checks } from './repair-r210-sales-demo-3'   // (the sales demo 2026-12-01, round 17, R210)
+import { repairPortalSnapshot, portalSnapshotChecks } from './repair-r211f-portal-snapshot'   // (round 19, lane F, R211f — a share's snapshot holds its day's schedule)
 import { livePrepared, withClient } from '../lib/quotes/prepared'   // (pending modules S04, R106)
 import { DEFAULT_TEMPLATES, eventDef, parseTemplates, templateFor } from '../lib/notifications/model'
 import { compose, waNumber } from '../lib/notifications/outbox'
@@ -7470,6 +7472,10 @@ async function main() {
   console.log('\nR205 Urban Home Design keeps its project page and lists')
   await urbanHomeKeepsItsPage({ note, url: DATABASE_URL })
 
+  /* ── R211 · Urban Home Design's own facts (round 19, ST-07 — REG-8369) — its email, website, socials, review link, UEN and address were Demo Studio's; the persona's brand setting only, a value it still shares with the demo — scripts/repair-r211-urban-home-facts.ts ── */
+  console.log('\nR211 Urban Home Design’s own facts')
+  await urbanHomeOwnFacts({ note, url: DATABASE_URL })
+
   /* ── R207 · A studio's knobs (the studio knobs, 2026-11-27 — REG-7009) — Urban Home Design made before the knobs gets its nine values, its menu's
         project page and lists moved into them, `dashboardAuto` dropped and its Designers' menu kept; the demo stores none (a row holding only
         defaults is cleaned) — scripts/repair-r207-studio-knobs.ts. After R205: it reads the menu R205 leaves ── */
@@ -7490,6 +7496,10 @@ async function main() {
         After R209: it reads what R209 leaves ── */
   console.log('\nR210 the sales demo, round 3')
   await repairSalesDemo3({ client, sid, note, S0 })
+
+  /* ── R211f · A share's snapshot holds the schedule of its day (round 19, lane F, PRJ-02) — scripts/repair-r211f-portal-snapshot.ts. After R210 ── */
+  console.log('\nR211f the portal snapshot')
+  await repairPortalSnapshot({ client, sid, note, S0 })
 
   /* (pending modules S43C, R162) the labels each sample room has now — a version on it lists only those */
   const SAMPLE_LABEL_CHECK = SAMPLE_ROOMS.map((r) => `SELECT j.id FROM render_jobs j JOIN project_rooms pr ON pr.id = j.room_id, json_each(j.variants_json) v, json_each(json_extract(v.value, '$.applied.surfaces')) s WHERE pr.sample_key = '${r.key}' AND json_extract(s.value, '$.id') LIKE '${r.key}-s%' AND json_extract(s.value, '$.label') NOT IN (${r.surfaces.map((x) => `'${x.label.replace(/'/g, "''")}'`).join(', ')})`).join(' UNION ALL ')
@@ -8234,6 +8244,8 @@ async function main() {
     ...salesDemo2Checks(),
     /* (the sales demo 2026-12-01, round 17, R210) a Monday the Dashboard opens on, full names, refs that move with the day */
     ...salesDemo3Checks(),
+    /* (round 19, lane F, R211f) a share's snapshot holds its day's schedule */
+    ...portalSnapshotChecks(),
   ]
   let failed = 0
   for (const [label, sql] of checks) {

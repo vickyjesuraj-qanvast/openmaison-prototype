@@ -27,13 +27,14 @@ export function ProfitTile({ profit: p, onPress }: { profit: ProfitView
   /* (the consistency round 2026-11-25, R3 · R4) the tile's figure in the record cards' shape ("S$ 54,153"), an empty one the house "—" */
   const shown = { ...shown0, value: shown0.graded === 'graded' ? moneyCard(p.profitMinor) : shown0.value === EMPTY ? EMPTY : shown0.value }
   /* (A1-26 · A3-24) cash in hand only when it says something the To collect tile doesn't — while nothing is paid out it IS what was collected */
-  const cashSays = p.paidMinor > 0 || p.cashMinor < 0
+  /* (Round 19, PRJ-22) profit and cash apart: the tile says the profit and its tag; "The studio is funding it" is the Needs row's (lib/finance/profit.ts `cash` insight), never the tile's second voice */
+  const cashSays = p.paidMinor > 0 && p.cashMinor >= 0
   const how = p.state === 'no_contract' ? 'Profit needs a contract value'
     : `Contract ${money2(p.contractMinor)}${p.givenBackMinor ? ` − credit notes ${money2(p.givenBackMinor)}` : ''} − costs ${money2(p.committedMinor)}${shown.graded === 'graded' ? ` = ${money2(p.profitMinor)}, ${p.marginPct}% of ${contractWords(p)}` : ' — shown once costs pass a tenth of the contract'}`   // (UAT round 4, row 560) a goodwill discount lowers it
   return (
     <StatTile size="compact" label="Profit" value={<Tooltip label={how}><span tabIndex={onPress ? undefined : 0} className={styles.tileValue}>{shown.value}</span></Tooltip>} figure={shown.value} grade={shown.grade} testId="tile-profit"
               press={onPress ? { label: `Profit ${shown.value}, ${shown.word}. ${how}. Opens Costs`, onPress } : undefined}
               help={<span className={styles.tileHelp}><span data-testid="tile-profit-word"><MetaChip color={shown.tone}>{shown.word}</MetaChip></span>{/* (the calm UI build 2026-10-27, 3-03 · W-132) "Cash in hand" says what it is; the sum it is lives in its tooltip */}
-                {cashSays ? <Tooltip label={`Collected ${money2(p.collectedMinor)} − paid out ${money2(p.paidMinor)}`}><span tabIndex={onPress ? undefined : 0} data-testid="tile-profit-cash">{p.cashMinor < 0 ? `The studio is funding it — ${moneyCard(-p.cashMinor)} more paid out than collected` : `Cash in hand ${moneyCard(p.cashMinor)}`}</span></Tooltip> : null}</span>} />
+                {cashSays ? <Tooltip label={`Collected ${money2(p.collectedMinor)} − paid out ${money2(p.paidMinor)}`}><span tabIndex={onPress ? undefined : 0} data-testid="tile-profit-cash">{`Cash in hand ${moneyCard(p.cashMinor)}`}</span></Tooltip> : null}</span>} />
   )
 }

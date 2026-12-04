@@ -27,7 +27,7 @@
   font: var(--om-type-subheading-m); color: var(--om-color-primary-default);
   transition: color var(--motion-hover);
 }
-.previewBtn:hover { color: var(--om-color-on-primary-variant); }
+@media (hover: hover) { .previewBtn:hover { color: var(--om-color-on-primary-variant); } }
 .previewBtn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; border-radius: var(--om-radius-1); }
 .nameRow2 { display: flex; align-items: center; gap: var(--om-spacing-4); flex-wrap: wrap; }
 .nameField { flex: 0 1 400px; min-width: 240px; }

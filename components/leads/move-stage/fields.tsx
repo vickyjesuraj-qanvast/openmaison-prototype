@@ -213,7 +213,7 @@ export function ReadPictureBox({ onPick, reading = null, kind = 'contact', testI
     <Dropzone variant="compact" accept={CONTACT_ACCEPT} label="Read a screenshot or photo into the log" testId={testId}
               uploading={!!reading} busyTitle={<>Reading <b>{reading}</b>…</>} busyHelper="A few seconds — it fills the log when it’s done."
               title={<>Drop a screenshot or photo, or <b>browse</b></>}
-              helper={`We’ll read it and fill the ${kind === 'meeting' ? 'meeting log' : 'log'}${paste}.`}
+              helper={`We’ll read it, fill the ${kind === 'meeting' ? 'meeting log' : 'log'} and keep it attached${paste}.`}   /* (round 19, LD-14) one drop: it fills the log AND stays with it — the row below is only for more */
               onPick={(f) => { if (f) onPick(f) }} />
   )
 }

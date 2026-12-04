@@ -15,6 +15,7 @@ import { MetaChip } from '@/components/om/meta-chip'
 import { Chips } from '@/components/om/chips'
 import { ChipRail } from '@/components/om/chip-rail'
 import { Sheet, useSheetLayout } from '@/components/om/sheet'
+import { placeRailPanel } from '@/components/shell/rail-popover'
 import { globalSearch } from '@/app/search/actions'
 import { withFrom } from '@/lib/nav'
 import { Keys } from '@/components/om/keys'
@@ -168,14 +169,7 @@ export function GlobalSearch({ member = false, accounting = false, marketing = f
   /* Beside the rail, level with the Search tile; closed by a press outside it, Esc (below) or a change of width. */
   const place = useCallback((el: HTMLDivElement | null) => {
     panel.current = el
-    if (!el) return
-    const tile = document.querySelector<HTMLElement>('[data-search-tile]')
-    const rail = tile?.closest('nav')
-    const left = rail ? rail.getBoundingClientRect().right + 8 : Math.max(16, (window.innerWidth - el.offsetWidth) / 2)
-    const top = tile ? Math.max(8, tile.getBoundingClientRect().top) : 72
-    el.style.left = `${left}px`
-    el.style.top = `${top}px`
-    el.style.maxHeight = `${window.innerHeight - top - 16}px`
+    if (el) placeRailPanel(el, document.querySelector<HTMLElement>('[data-search-tile]'))   // (Round 19, SH-M2) the rail panel: full height, 8 from the rail
   }, [])
   useEffect(() => {
     if (!open || sheet) return
@@ -362,7 +356,7 @@ export function GlobalSearch({ member = false, accounting = false, marketing = f
     <AnimatePresence>
       {open ? (
         <motion.div ref={place} className={styles.panel} role="dialog" aria-label="Search" data-om-menu
-                    variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: 130, transformOrigin: 'top left' }}>
+                    variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: 130, transformOrigin: 'left center', ['--rail-panel-w' as string]: '560px' }}>
           {body}
         </motion.div>
       ) : null}

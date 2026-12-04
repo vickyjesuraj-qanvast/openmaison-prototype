@@ -25,15 +25,22 @@
 .slot { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-border); background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--om-color-surface-bg) 6px 12px); }
 .block {
   display: flex; align-items: center; gap: var(--om-spacing-1); padding: 0 var(--om-spacing-2); border: 0; cursor: pointer; text-align: left;
-  background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); font: var(--om-type-subheading-s);
+  background: var(--om-color-surface-default); color: var(--om-color-on-surface-default); font: var(--om-type-subheading-s);
+  box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-border);   /* (Round 19, PRJ-21) the surface tone — purple only on the one the pointer is on */
   transition: box-shadow var(--motion-hover);
 }
-.block:hover { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-primary-default); }
+@media (hover: hover) { .block:hover { box-shadow: inset 0 0 0 var(--om-border-2) var(--om-color-primary-default); } }
 .block:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 1px; }
 .block[data-over] { background: var(--om-color-tertiary-red-variant2); color: var(--om-color-on-surface-default); }
 .block[data-hold] { background: var(--om-color-surface-bg); color: var(--om-color-on-surface-secondary); box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-border); }
 .blockName { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: var(--om-radius-full); background: var(--om-color-tertiary-red-default); }
+.dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: var(--om-radius-full); background: var(--om-color-on-surface-secondary); }   /* neutral: an attention reason, not an overdue (red is the studio's own overdue) */
+/* (Round 19, PRJ-21) the key under the board */
+.key { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--om-spacing-4); row-gap: var(--om-spacing-1); margin: var(--om-spacing-3) 0 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.keyItem { display: inline-flex; align-items: center; gap: var(--om-spacing-1); white-space: nowrap; }
+.keyBlock { display: inline-block; width: 20px; height: 12px; flex-shrink: 0; border-radius: var(--om-radius-1); background: var(--om-color-surface-default); box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-border); }
+.keyBlock[data-hold] { background: var(--om-color-surface-bg); }
+.keyBlock[data-over] { background: var(--om-color-tertiary-red-variant2); }
 
 .state { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; }
 .count { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }

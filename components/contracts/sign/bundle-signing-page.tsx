@@ -12,7 +12,7 @@ import { SignaturePad } from '@/components/om/signature-pad'
 import { useSnackbar } from '@/components/om/snackbar'
 import { useSheetFootLift } from '@/components/om/sheet'
 import { useMediaQuery, TABLET_DOWN } from '@/lib/breakpoint'
-import { displayDateLong, isNric, maskNric } from '@/lib/format'
+import { displayDateLong, displayDayNear, isNric, maskNric } from '@/lib/format'
 import { acceptLabelOf } from '@/lib/contracts/policy'
 import type { BundleSigningData } from '@/lib/contracts/queries'
 import { sendSigningCode, signBundleOnline } from '@/app/contracts/actions'
@@ -38,6 +38,7 @@ import { GradeChoice, type GradeChoiceData } from '@/components/quotes/grades/gr
 import { chooseWords, gradeLabel, PICK_RULE, type GradeNo } from '@/lib/quotes/grades'
 import { DepositPay, depositAhead } from './deposit-pay'   // (S44R, C7)
 import { StudioMarkTile } from '@/components/portal/studio-mark-tile'   // (the consistency round 2026-11-25 — REG-6388) the studio's mark, one piece
+import { scrollBehavior } from '@/lib/motion'
 
 type Step = 'review' | 'code' | 'sign' | 'done'
 
@@ -215,7 +216,7 @@ export function BundleSigningPage({ data, caseTrust = false, codeDemo = false, g
         <SignHero title={documents.length === 1 ? documents[0]!.contract.title : `${documents.length} documents to sign`} quote={null} onQuote={() => {}}
                   docs={documents.length > 1 ? documents.map((d, i) => ({ id: d.contract.id, title: d.contract.title, read: d.contract.status === 'Signed' || !!signed || !!read[d.contract.id] || (walking && i < at), on: walking && i === at })) : null}
                   fine={!done && data.deposit && !data.deposit.paid ? depositAhead(data.deposit) : null}>
-          {done ? (signed ? <>{documents.length === 1 ? 'The document' : `All ${documents.length} documents`} signed by <strong>{signed.name}</strong> on {displayDateLong(signed.at)}. Both you and {studioName} keep a copy of each.</> : <>Every document here is signed. Both you and {studioName} keep a copy of each.</>)
+          {done ? (signed ? <>{documents.length === 1 ? 'The document' : `All ${documents.length} documents`} signed by <strong>{signed.name}</strong> on {displayDayNear(signed.at, data.now)}. Both you and {studioName} keep a copy of each.</> : <>Every document here is signed. Both you and {studioName} keep a copy of each.</>)
             : <>Hi {first}, read each one, then sign once with a one-time code.</>}
         </SignHero>
         <div ref={stageRef} className={`${styles.stage} ${styles.bundle} ${ph.stageCol}`}>
@@ -238,7 +239,7 @@ export function BundleSigningPage({ data, caseTrust = false, codeDemo = false, g
           ))}
           {record ? <SigningRecordFold r={record} /> : null}   {/* (UAT round 2026-11-01, row 620) one line, the record one press away · (wave A, answer 4) on every width, so the printed copy keeps it; the fold shows at the desk only */}
           {onPhone && done ? (
-            <SignedCard cardRef={setSignedCard} name={signedName} at={signedAt} issuer={studioName} what="a copy of each" onSave={() => { void save() }} deposit={data.deposit} record={record} countersign={setCountersign} />
+            <SignedCard now={data.now} cardRef={setSignedCard} name={signedName} at={signedAt} issuer={studioName} what="a copy of each" onSave={() => { void save() }} deposit={data.deposit} record={record} countersign={setCountersign} />
           ) : null}
         </div>
         {!onPhone ? (
@@ -247,7 +248,7 @@ export function BundleSigningPage({ data, caseTrust = false, codeDemo = false, g
             <>
               <span className={styles.done}><Icon name="check_circle" size={40} /></span>
               <h2 className={styles.cardTitle}>Signed</h2>
-              <p className={styles.cardText}>{signed ? <>{documents.length === 1 ? 'The document' : `All ${documents.length} documents`} signed by <strong>{signed.name}</strong> on {displayDateLong(signed.at)}.</> : <>Every document here is signed.</>} Both you and {studioName} keep a copy of each.</p>
+              <p className={styles.cardText}>{signed ? <>{documents.length === 1 ? 'The document' : `All ${documents.length} documents`} signed by <strong>{signed.name}</strong> on {displayDayNear(signed.at, data.now)}.</> : <>Every document here is signed.</>} Both you and {studioName} keep a copy of each.</p>
               <CountersignLine cs={setCountersign} />   {/* (UAT round 2026-11-01, rows 621 · 623) one countersign covers the set */}
               <Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => printPaper()}>Download a copy</Button>
               {data.deposit ? <DepositPay d={data.deposit} /> : null}   {/* (S44R — UAT row 358, call C7) the set's agreement asked for the deposit */}
@@ -307,7 +308,7 @@ export function BundleSigningPage({ data, caseTrust = false, codeDemo = false, g
         {/* (C3 — P-05) the phone's sticky bar: the walk, document by document, then Accept and sign; signed — the line and Save a copy */}
         {done ? <SignBar state={{ kind: 'signed', line: signedShort(signedName, signedAt), onLine: () => landOnBox(stageRef.current, signedCardRef.current), onSave: () => { void save() } }} />
           : walking ? (readEnd
-            ? <SignBar state={last ? (picksMet ? { kind: 'ready', label: 'Accept and sign', onPress: openSheet, busy: codeBusy && !sheet } : { kind: 'ready', label: chooseWords(gradeAsks[0]!.grades), onPress: () => { gradeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); snackbar({ message: PICK_RULE }) } }) : { kind: 'ready', label: 'Next document', onPress: next, words: `Document ${at + 1} of ${documents.length} read` }} />
+            ? <SignBar state={last ? (picksMet ? { kind: 'ready', label: 'Accept and sign', onPress: openSheet, busy: codeBusy && !sheet } : { kind: 'ready', label: chooseWords(gradeAsks[0]!.grades), onPress: () => { gradeRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }); snackbar({ message: PICK_RULE }) } }) : { kind: 'ready', label: 'Next document', onPress: next, words: `Document ${at + 1} of ${documents.length} read` }} />
             : <SignBar state={{ kind: 'reading', at: progress.at, total: progress.total, doc: `Document ${at + 1} of ${documents.length}` }} />)
           : null}
       </div>

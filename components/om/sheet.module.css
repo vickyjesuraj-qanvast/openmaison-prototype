@@ -3,13 +3,15 @@
    The surface leaves the anchor it had on the desktop and comes up off the bottom edge, over the dock, under a
    scrim: grabber, then an optional heading (title + one-line subtitle + a bare close), then the scrolling body. */
 .scrim {
-  position: fixed; inset: 0; z-index: 115;
-  background: var(--om-color-overlay-60p);
+  position: fixed; inset: 0; z-index: var(--om-z-sheet);
+  /* (round 19, F-2) a sheet being dragged fades its scrim with the distance (gestures.ts writes --om-sheet-fade) */
+  background: color-mix(in srgb, var(--om-color-overlay-60p) calc(var(--om-sheet-fade, 1) * 100%), transparent);
   display: flex; align-items: flex-end; justify-content: stretch;
+  padding-bottom: var(--om-keyboard, 0px);   /* (round 19, F-4) an iPhone's keys cover the layout viewport's foot: the sheet rests on them (keyboard-room.tsx) */
 }
 .sheet {
   width: 100%;
-  max-height: min(88dvh, calc(100dvh - 56px));
+  max-height: calc(min(88dvh, 100dvh - 56px) - var(--om-keyboard, 0px));
   display: flex; flex-direction: column;
   background: var(--om-color-surface-default);
   border-radius: var(--om-radius-3) var(--om-radius-3) 0 0;
@@ -28,7 +30,15 @@
   width: 56px; height: 4px; margin: var(--om-spacing-2) 0 var(--om-spacing-1);
   border-radius: var(--om-radius-full);
   background: var(--om-color-surface-variant);
+  touch-action: none;   /* (round 19, F-2) the grabber is dragged (gestures.ts useSheetDrag) */
 }
+/* (round 19, F-1 — CODE-05) Where a sheet ends: a content sheet with no foot (a form's fields, a card's words) ends 32 above the home indicator;
+   a menu's sheet is a list and ends on its own 8 (`.menuBody`); a sheet with a foot ends on the foot. */
+.sheet:not([data-foot]):not([role='menu']) { padding-bottom: calc(var(--om-end-gap-sheet) + env(safe-area-inset-bottom, 0px)); }
+/* (r19 triage — a bug fix) …but a sheet drawn to fit the screen whole and end on its own last row (the date picker held sideways: the grid beside
+   its month, the time row and Done in the side column, REG-7211) keeps its pre-round-19 end — the 32 made the picker scroll on a 390-tall screen */
+.sheet:not([data-foot]):has([data-ends-on-actions]) { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.sheet .head { touch-action: none; }   /* (round 19, F-2) the head is the other handle */
 /* (REG-725) The head and the foot are the house ones (SurfaceHead / SurfaceFoot, components/om/surface-parts.tsx): the 20/24 title,
    a 12/16 subtitle, the bare 24 close, the rule inside the head, the foot's top rule and its shadow while the body scrolls. A sheet
    pads them as every phone sheet does — 12 above the title (the grabber takes the rest, REG-308), 16 at the sides (REG-372) — so a

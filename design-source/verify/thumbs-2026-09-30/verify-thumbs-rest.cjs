@@ -26,7 +26,7 @@ let pass = 0, fail = 0; const ok = (c, n) => { if (c) { pass++; console.log('  �
   /* (the restore 2026-10-31, a deliberate change) R-236: the Status column is a default again — second, its words Approved / Waiting for approval
      (the calm build's state words) with the proposer's name — and no chip cuts the name (REG-820) */
   const st = await p.evaluate(() => ({ head: [...document.querySelectorAll('[role="columnheader"]')].map((h) => h.textContent.trim()), cells: [...document.querySelectorAll('[data-kb-row] [data-col="status"]')].map((c) => c.textContent.trim()), nameChip: !!document.querySelector('[data-kb-row] [data-col="name"] [class*="chip"]') }))
-  ok(st.head[1]?.startsWith('Status') && st.cells.includes('Approved') && st.cells.some((c) => c.startsWith('Waiting for approval')) && !st.nameChip, `Price book: Status column second (${[...new Set(st.cells)].join(' · ')}), no chip in the name cell`)
+  ok(st.head[1]?.startsWith('Status') && st.cells.includes('Approved') && st.cells.some((c) => /^(approval)?Waiting for (you|approval|\S+)/.test(c)) && !st.nameChip, `Price book: Status column second (a proposal wears the approval mark — r19 2026-12-03, a deliberate change, REG-8079) (${[...new Set(st.cells)].join(' · ')}), no chip in the name cell`)
   /* a cut name's tooltip — and none for a name that fits */
   const bubble = () => p.evaluate(() => [...document.querySelectorAll('[role="tooltip"]')].map((t) => t.textContent).join('|'))
   await p.locator('[data-kb-row] [data-col="name"] button', { hasText: 'Design consultation' }).hover(); await p.waitForTimeout(900)

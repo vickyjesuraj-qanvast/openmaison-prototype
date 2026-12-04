@@ -1,0 +1,893 @@
+[
+ {
+  "id": "LD-01",
+  "module": "Lead page › Overview",
+  "surface": "Recent activity card",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "bug",
+  "severity": "major",
+  "title": "The Overview's \"Recent activity\" is not recent: it shows only stage moves, so a lead active last week reads as untouched since October",
+  "what": "Kevin Ng's card lists Fri 2 Oct \"Moved to Met\", Mon 28 Sep \"Moved to Contacted\", Mon 28 Sep \"Lead created from Website\". His Activity tab, one press away, opens on Mon 23 Nov (portal invite), Sun 22 Nov (call logged), Mon 16 Nov (client notes on a render) … The card is built from five record kinds only (lead created, stage logs, first quote, return, project) — never contact logs, notes, files, portal or chat.",
+  "why": "An owner glancing at the Overview concludes nobody has touched the lead for two months, the opposite of the truth; the card and its own tab disagree.",
+  "fix": "Build the card from the Activity tab's feed (lib/leads/activity.ts, newest first, top 4) so the card is the tab's first rows; keep the glyphs.",
+  "rule": "Standing rules › One fact, one number; Principle 11 Honest data",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-lead-overview-full.jpg",
+   "$AUD/shots/LD/desk-tab-activity.jpg"
+  ],
+  "code": "lib/leads/detail.ts:201-249"
+ },
+ {
+  "id": "LD-02",
+  "module": "Shell › scroll ends (ask d)",
+  "surface": "Every footed dialog, sheet and popover in the sales side",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "major",
+  "title": "A pinned foot keeps its shadow after the body is scrolled to the end — on the Move stage window, the Assign popover and every lead dialog",
+  "what": "Measured with the body scrolled to its end (scrollTop at max): Move stage window desk (Contacted log, body 775 of 908) — foot shadow still drawn (desk-move-contacted-end); Move stage phone step screen (body 711 of 771) — data-shadow=\"true\", box-shadow 0 -12px 24px -12px at the end (phone-move-met-end); Assign popover (list 305 of 600) — data-shadow=\"true\" at the end. In code every sales-side surface calls useOverflow() without untilEnd, so the flag means \"can scroll\", not \"more below\": move-stage/wizard.tsx:137, assign-popover.tsx:53, lead-form.tsx:326, import-wizard.tsx:201, review-sheet.tsx:90, filters-modal.tsx:101, tasks-filters-modal.tsx:93, quotes-filters-modal.tsx:97, contracts-filters-modal.tsx:80, files-filters-modal.tsx:59, return-lead-wizard.tsx:138, attach-files-modal.tsx:106, template-dialogs.tsx:49, file-comments-panel.tsx:46, om/sheet.tsx:128; Dialog and Drawer have the right behaviour only as an opt-in (footShadowUntilEnd).",
+  "why": "The shadow says \"there is more below\" when there is nothing more; at the end of a long form the user scrolls again looking for a field that isn't there.",
+  "fix": "Make untilEnd the default in components/om/use-overflow.ts (drop the opt-in), so every foot loses its shadow at the end; one change reaches all 15 callers. Keep the top rule.",
+  "rule": "page-checklist › \"its shadow appears only while the body scrolls\" (REG-322); the team's ask (d)",
+  "decided": "REG-322 chose \"while the body scrolls\"; the untilEnd opt-in (Dane's Tickets review 2026-10-26) shows the better rule already exists",
+  "shots": [
+   "$AUD/shots/LD/desk-move-contacted-end.jpg",
+   "$AUD/shots/LD/phone-move-met-end.jpg",
+   "$AUD/shots/LD/desk-assign-popover.jpg"
+  ],
+  "code": "components/om/use-overflow.ts:17-33"
+ },
+ {
+  "id": "LD-03",
+  "module": "Shell › scroll ends (ask d)",
+  "surface": "End gaps of the sales-side scroll containers",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "layout",
+  "severity": "minor",
+  "title": "End gaps run from 8 px to 49 px with no rule: the phone scope sheet ends 8 px under its last row",
+  "what": "Measured after scrolling each container to its end (last child bottom → container bottom; the leaf text gap in brackets): Leads scope sheet on a phone 8 px (20); Assign popover list 12 px; Review imported leads queue 30 px; Kanban columns 32 px each (16 pad + card gap); Move stage body desk 24 px to the foot (49 to the last text); Move stage phone step screen 0 px padding (28 to \"Add another log\"); the Leads page ends ~16 px under the \"Review imported leads\" line. Filters modal, Column settings drawer, task panel, Notes and the file viewer did not scroll at 1440×1024.",
+  "why": "On the phone sheet the last row (Lost) sits on the sheet's edge with the home-indicator area under it; the end doesn't read as an end.",
+  "fix": "One end gap for every scroller: padding-bottom 24 (32 on a phone sheet, plus env(safe-area-inset-bottom)) on the scroll body — set once in Sheet, Dialog, Drawer and the board column.",
+  "rule": "The team's ask (d)",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/phone-scope-sheet.jpg",
+   "$AUD/shots/LD/desk-kanban.jpg"
+  ],
+  "code": "components/om/sheet.tsx:128"
+ },
+ {
+  "id": "LD-04",
+  "module": "Lead page › Overview",
+  "surface": "Contact block on a phone",
+  "widths": [
+   "phone",
+   "narrow"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "responsive",
+  "severity": "major",
+  "title": "Copy phone, WhatsApp and Copy email are 16×16 targets under a finger, with no extra hit area",
+  "what": "At 390 touch: \"Copy phone number\" 16×16, \"Open WhatsApp\" 16×16, \"Copy email\" 16×16, sitting 12 px from the purple phone number (itself a call link 20 high). A tap 8 px outside each icon hits nothing (elementFromPoint); \"Edit lead\" (20×20) does have an extended hit area.",
+  "why": "A finger aiming for WhatsApp calls the client or copies the number instead; the three most-used contact actions are the hardest to hit.",
+  "fix": "Give the three icon buttons the house 44 hit area at ≤1024 touch (the Edit lead pencil's pattern), or fold Copy into a long-press on the number and keep WhatsApp as a 44 square.",
+  "rule": "Standing rules › The ≤1024 scale: 44 targets; Principle 8",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/phone-lead.jpg"
+  ],
+  "code": "components/leads/detail/ (info column contact row)"
+ },
+ {
+  "id": "LD-05",
+  "module": "To-dos",
+  "surface": "/tasks quick chips at desk",
+  "widths": [
+   "desk",
+   "desk1025"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "cognitive-load",
+  "severity": "major",
+  "title": "The To-dos quick chips are an icon and a bare number at the mock width — \"⏱ 2 · 📅 6 · 👤 12\" — their words only on hover",
+  "what": "At 1440 the three attention chips read only a clock + 2, a calendar + 6, a person-plus + 12, outlined in purple; \"Overdue · 2\", \"Today · 6\", \"Unassigned · 12\" exist only in aria-label and a hover tooltip. On a phone they keep their words.",
+  "why": "A first-time owner can't tell what 2, 6 and 12 count; nothing works on hover alone (Principle 12); three purple outlines at rest compete with the one filled button.",
+  "fix": "Spell the chips at every desk width (\"Overdue · 2\"), or move them into the scope pill's \"Needs your attention\" group as the Leads listing does, and drop the purple at rest (purple only once picked).",
+  "rule": "Calm screens: short words, purple only for what's on; Principle 12",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-tasks.jpg",
+   "$AUD/shots/LD/phone-tasks.jpg"
+  ],
+  "code": "components/leads/tasks/tasks-toolbar.tsx:254-262"
+ },
+ {
+  "id": "LD-06",
+  "module": "To-dos (ask c)",
+  "surface": "/tasks approvals line",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "Owner",
+  "category": "usability",
+  "severity": "major",
+  "title": "\"8 approvals wait for you on the Dashboard\" reads as a tip, not as work waiting",
+  "what": "Owner (Dane), Demo and Urban Home: a 52 px lavender strip (#EEE5FF ground, #4400CC 14/20 text, approval glyph) at the top of /tasks; the door is \"Open Dashboard\" in text at the far right, 1150 px from the words. It shares its tint with selected chips and the row hover, so it reads as decoration. The count sits mid-sentence. Shown to Owner only (Sarah sees none). It is not grey on :3011 — it is the read-only-note look in its lavender tone.",
+  "why": "Approvals are the one thing only the Owner can unblock; a quiet sentence on another page is easy to scroll past, which is what testers report.",
+  "fix": "Make approvals a count the eye catches: an attention-tone ScopePill \"Approvals · 8\" first in the /tasks chip row (same tone as Overdue), opening the Dashboard's Needs your OK with ?from=/tasks; on a phone keep the whole-strip door but lead with the count (\"8 approvals waiting ›\"). Better still, list them in /tasks as their own group.",
+  "rule": "Every page answers What needs me → What's next; the team's ask (c)",
+  "decided": "S46C (REG-S46C.2) made the line invented copy in the read-only-note look",
+  "shots": [
+   "$AUD/shots/LD/desk-tasks.jpg",
+   "$AUD/shots/LD/phone-tasks.jpg"
+  ],
+  "code": "components/tasks/approvals-line.tsx:16-40"
+ },
+ {
+  "id": "LD-07",
+  "module": "Leads › listing",
+  "surface": "Row to-dos popover + assign popover",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "bug",
+  "severity": "major",
+  "title": "The To-dos popover stays open when another row's popover opens — two anchored popovers overlap",
+  "what": "Opened Lim Wei Ling's \"New to-do\" popover, pressed Escape (it stepped back from the composer to the list instead of closing), then pressed Rahul Menon's Assign button (mouse click): the Assign members popover opened beside the still-open To-dos popover; both rows stay in their picking state.",
+  "why": "Two floating panels with two Saves; a user can't tell which row the next press acts on.",
+  "fix": "Close every anchored popover when another opens (one open popover at a time, through PortalMenu/one popover host), and let Escape close the popover when its composer is empty.",
+  "rule": "CLAUDE.md › Listing: \"dropdown menus close on any press outside the menu\"",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-todos-popover.jpg",
+   "$AUD/shots/LD/desk-assign-popover.jpg"
+  ],
+  "code": "components/leads/tasks-popover.tsx:176-197"
+ },
+ {
+  "id": "LD-08",
+  "module": "Move stage window",
+  "surface": "Met step, desk vs phone",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "major",
+  "title": "The same Met step is two different forms with different words on desk and phone",
+  "what": "Desk: \"Where*\" select, \"When*\" empty and required, \"Remarks (optional)\", \"Attach meeting documents (optional)\", \"+ Add log\", foot \"Save\". Phone: Where as chips (In person · Video call · Showroom), When pre-filled \"Now · 4:10 PM · Change\", \"Notes (optional)\", \"Photos and documents from the meeting (optional)\" with Take a photo / Choose a file / From Audit-Ld's files, \"+ Add another log\", foot \"Save & move\".",
+  "why": "A designer who logs on the phone and checks on the desk meets two vocabularies for one record (Remarks vs Notes), and a When that is required on one and defaulted on the other.",
+  "fix": "One field list and one set of words for both: keep the phone's better parts (When defaults to now, chips for Where, \"Save & move\") in the desk window too, and one name, \"Notes\" or \"Remarks\", everywhere the log is read (Notes & logs tab included).",
+  "rule": "Standing rules › give each thing one name; Principle 2 One system",
+  "decided": "The phone step screens follow the Claude Design canvas (REG-353…355)",
+  "shots": [
+   "$AUD/shots/LD/desk-move-met.jpg",
+   "$AUD/shots/LD/phone-move-met-end.jpg"
+  ],
+  "code": "components/leads/move-stage/panels.tsx"
+ },
+ {
+  "id": "LD-09",
+  "module": "Lead page › Overview",
+  "surface": "A fresh lead's Overview",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "cognitive-load",
+  "severity": "major",
+  "title": "A brand-new lead's Overview offers about a dozen purple actions around the one filled button",
+  "what": "Audit-Ld Moves in New: filled \"Assign a member\"; then purple outlined \"Draft intro WhatsApp\", \"Book the first meeting\", \"+ New to-do\", \"From template\", \"Upload files\"; purple text \"Assign members ›\", \"Create folder\", \"Ask Audit-Ld\", \"Show more\", four ↗ card arrows; plus nine quick links on the right rail.",
+  "why": "The owner's one next step (assign, then call) is lost among offers for quotes, files and questionnaires that a New lead doesn't need yet.",
+  "fix": "Let the stage decide which empty cards speak: in New show the brief and Open to-dos; fold Quotes / Questionnaire / Files to one quiet line (\"No quotes, files or questions yet\") with their doors in the quick links. Keep every door one press away (changes the mock).",
+  "rule": "Calm screens: one filled button, purple only for the action; frequency decides place",
+  "decided": "REG-735…737 gave each empty card its buttons",
+  "shots": [
+   "$AUD/shots/LD/desk-audit-lead-new.jpg"
+  ],
+  "code": "app/leads/[id]/overview.tsx"
+ },
+ {
+  "id": "LD-10",
+  "module": "Lead page › header",
+  "surface": "PageHeaderL2 meta chips vs the info column",
+  "widths": [
+   "desk",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "The header's four chips repeat the info column beside them, and on a new lead two of them read \"Others · Others\"",
+  "what": "Kevin Ng: header chips 9688 2109 · S$ 260,000 · Landed — Semi-D · Website; the info column under them says 9688 2109, Budget S$ 260,000, Type Landed — Semi-D, Source Website, Stage Met (the stage is also the header pill and the Lead stages card). A new lead with defaults shows \"— · Others · Others\": property type and source both \"Others\", told apart only by a 12 px glyph.",
+  "why": "Each fact is said two or three times on one screen; on a new lead the chips say nothing.",
+  "fix": "Keep the chips only where the info column is folded or absent (phone, a tab other than Overview) or drop them on Overview; label empty/default chips (\"Source: Others\") or hide them. (Changes the mock.)",
+  "rule": "Standing rules › Say a fact once per screen",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-lead-overview-full.jpg",
+   "$AUD/shots/LD/desk-audit-lead-new.jpg"
+  ],
+  "code": "components/shell/page-header-l2.tsx"
+ },
+ {
+  "id": "LD-11",
+  "module": "Lead page › Overview",
+  "surface": "Ways to start a quote",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "minor",
+  "title": "Starting a quote has four doors and two spellings on one screen: \"From template\" on the card, \"From a template\" on the tab",
+  "what": "Kevin Ng's Overview: Maison AI \"Start quote from package\", Quotes card \"From scratch\" · \"From template\", quick link \"Quote\". The Quotes tab's empty state says \"From scratch\" · \"From a template\" · \"Upload a quote\".",
+  "why": "Small, but it is the step the Maison AI brief tells them to take; differing words make it feel like different features.",
+  "fix": "One wording (\"From a template\") in both places; consider letting the card's empty line be the door to the tab's empty state (one door).",
+  "rule": "Standing rules › give each thing one name; one door, not two",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-lead-overview-full.jpg",
+   "$AUD/shots/LD/desk-tab-quotes.jpg"
+  ],
+  "code": "components/leads/detail/ (quotes card)"
+ },
+ {
+  "id": "LD-12",
+  "module": "Lead page › Overview",
+  "surface": "Open to-dos card head",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "minor",
+  "title": "\"Open to-dos · Thu 3 Dec\" reads like a due date; the house head is \"Title · n\"",
+  "what": "The card head prints today's date after the title, and \"1 to-do overdue\" on the right; inside, \"Overdue · 1\". The overdue to-do is said three times on the screen (head, group, Lead stages' Next follow-up) plus the tab badge.",
+  "why": "A reader takes \"Thu 3 Dec\" as the to-dos' date; the overdue fact is repeated.",
+  "fix": "\"Open to-dos · 1\" in the head; drop the date (the groups already say Overdue / Today) and the right-hand \"1 to-do overdue\".",
+  "rule": "Standing rules › \"Title · n\" on heads; say a fact once",
+  "decided": "Mock 858:24989 carried a date in the head (A4-25 made it the studio's day)",
+  "shots": [
+   "$AUD/shots/LD/desk-lead-overview-full.jpg"
+  ],
+  "code": "components/leads/detail/my-work-card.tsx:63-66"
+ },
+ {
+  "id": "LD-13",
+  "module": "Lead page › Overview",
+  "surface": "Files card count",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "bug",
+  "severity": "minor",
+  "title": "\"Files · 8\" counts the two folders: Kevin Ng has six files",
+  "what": "lead_files holds 2 folders (Site photos, Renders) and 6 images; the card says \"Files · 8\" and \"+5\" after three tiles.",
+  "why": "The number disagrees with what the Files tab shows inside the folders.",
+  "fix": "Count files only (\"Files · 6\"), or say \"2 folders · 6 files\".",
+  "rule": "Standing rules › One fact, one number",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-lead-overview-full.jpg",
+   "$AUD/shots/LD/desk-tab-files.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "LD-14",
+  "module": "Move stage window",
+  "surface": "Contacted log",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "One log offers two screenshot drops that do different things",
+  "what": "Log 1 opens with Auto fill's dropzone \"Drop a screenshot or photo, or browse — We'll read it and fill the log\" and ends with \"Add a screenshot (optional) · Attach\". One reads a screenshot, the other attaches one.",
+  "why": "Users drop the chat screenshot in the wrong one and either lose the auto-fill or lose the attachment.",
+  "fix": "One drop: a screenshot dropped once both fills the log and stays attached (say so in the drop's line), and the bottom row becomes \"Attach more\".",
+  "rule": "One door, not two",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-move-contacted-end.jpg"
+  ],
+  "code": "components/leads/move-stage/panels.tsx"
+ },
+ {
+  "id": "LD-15",
+  "module": "Move stage window",
+  "surface": "A completed log, read-only",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "minor",
+  "title": "A read-only log shows the date with weekday comma and this year's year, empty fields as live placeholders, and a lone \"Cancel\"",
+  "what": "Contacted details › Log 1: When \"Thu, 3 Dec '26 · 4:07 PM\" (the same value read \"3 Dec 2026 · 4:06 PM\" while editing); Call back \"Date and time\" / \"Call back by\" and Remarks \"Enter your remarks…\" shown as empty inputs; the foot's only button is \"Cancel\".",
+  "why": "Reads as a form waiting to be filled; \"Cancel\" suggests something will be undone.",
+  "fix": "Read-only values through the …Near helpers (\"Thu 3 Dec · 4:07 PM\"), \"—\" for empty values, foot \"Close\" (as the step screens' read-only foot already says).",
+  "rule": "Standing rules › Dates without this year's year or a weekday comma; \"—\" for an empty value",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-move-contacted-readonly.jpg"
+  ],
+  "code": "components/leads/move-stage/wizard.tsx:696"
+ },
+ {
+  "id": "LD-16",
+  "module": "Leads › Review imported leads",
+  "surface": "xxl review modal",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "Two filled buttons on the review screen, and its dates carry this year",
+  "what": "Top right \"Approve 6 (no duplicates)\" filled and the pane foot \"Approve\" filled; the queue cards also carry red \"Reject\" / green \"Approve\" text buttons. The detail table heads read \"NEW · 11 NOV '26\" (displayDate) while the queue says \"11 Nov\".",
+  "why": "Two equal primaries split attention; the year is noise on today's screen.",
+  "fix": "Make the bulk \"Approve 6\" outlined (it is the rarer, riskier act) and keep the pane's Approve filled; use the …Near date helper for the heads.",
+  "rule": "Calm screens: one filled button; Words: drop this year's year",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-review-imported.jpg"
+  ],
+  "code": "components/leads/review-sheet.tsx:115,168,232,364"
+ },
+ {
+  "id": "LD-17",
+  "module": "Leads › listing",
+  "surface": "Review imported leads line (ask c)",
+  "widths": [
+   "desk",
+   "desk1025"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "usability",
+  "severity": "minor",
+  "title": "9 imported leads waiting for review are announced only below the last row",
+  "what": "At 1440×1024 the \"Review imported leads · 9 · Duplicates · 3\" line sits after the 18th row (y≈1480), below the fold, in grey on grey; the scope pill \"Open leads · 18\" carries no dot or count for it (the To review row is inside the menu).",
+  "why": "Like the approvals line, work that blocks leads from entering the pipeline is easy to miss.",
+  "fix": "Keep the quiet line, but give the scope pill's button a count dot while anything waits (or an attention chip \"To review · 9\" beside the pill, as the phone's \"6 to call today\").",
+  "rule": "Nothing hidden without a count; ask (c)",
+  "decided": "The sales demo A1-22 moved it from a floating bar into the page flow on purpose",
+  "shots": [
+   "$AUD/shots/LD/desk-leads-table.jpg",
+   "$AUD/shots/LD/desk-leads-table-full.jpg"
+  ],
+  "code": "components/leads/review-banner.tsx:9-14"
+ },
+ {
+  "id": "LD-18",
+  "module": "Leads › listing",
+  "surface": "Touch tablet table rows",
+  "widths": [
+   "tabletUp",
+   "tablet"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "On a touch tablet every row carries a purple \"Edit\" button and a ⋮ — 24 controls on one screen",
+  "what": "At 768 upright touch each of 12 visible rows shows an outlined purple Edit plus a ⋮; the phone card puts Edit inside its ⋮.",
+  "why": "A column of purple buttons is the loudest thing on the screen; Edit is rarely the row's next step.",
+  "fix": "Under a finger keep the ⋮ only (Edit inside it, as the phone card), or show Edit for the row that is pressed.",
+  "rule": "Calm screens: purple only for the action; under a finger tools stay visible (one tool, not two)",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/tabletUp-leads.jpg"
+  ],
+  "code": "components/leads/table.tsx"
+ },
+ {
+  "id": "LD-19",
+  "module": "Leads › kanban",
+  "surface": "Kanban cards at a desk",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "Every kanban card shows \"+ New to-do\" and a purple assign square at rest; the table hides the same tools until hover",
+  "what": "Board at 1440: 9 visible cards each with purple \"+ New to-do\" (or a to-do box) and an outlined purple person-plus. The table view rests those tools.",
+  "why": "The board is the noisier view of the same list; about 18 purple accents at rest.",
+  "fix": "Rest the card's tools as the table's rows do (pointer / focus / data-picking), keeping them visible under a finger.",
+  "rule": "Standing rules › A row's tools rest at a desk",
+  "decided": "board.module.css:209 says nothing on a card is hover-revealed (REG-90 / restore R-31)",
+  "shots": [
+   "$AUD/shots/LD/desk-kanban.jpg"
+  ],
+  "code": "components/leads/kanban/board.tsx:250-258"
+ },
+ {
+  "id": "LD-20",
+  "module": "Leads › kanban",
+  "surface": "Card meta money",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "polish",
+  "title": "Kanban cards print \"S$62,000\"; rows and tiles use moneyCard \"S$ 62,000\"",
+  "what": "board.tsx:234 uses moneySGD; the lead's info column and header chip print \"S$ 260,000\".",
+  "why": "Two money formats on two views of one list.",
+  "fix": "moneyCard on the card (and the Move stage window's quote rows, panels.tsx:509-523).",
+  "rule": "Standing rules › Money on rows, tiles … goes through moneyCard",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-kanban.jpg"
+  ],
+  "code": "components/leads/kanban/board.tsx:234"
+ },
+ {
+  "id": "LD-21",
+  "module": "Leads › phone cards",
+  "surface": "Lead card meta line",
+  "widths": [
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "minor",
+  "title": "A phone card with no budget prints \"· — ·\" inside its meta sentence",
+  "what": "\"9123 0077 · — · Others\" on Audit-Ld Moves and Audit-Doc Tan; the kanban card skips empty parts (\"a -- inside the sentence read as a glitch\", calm build 2-35 T-08).",
+  "why": "Reads as a glitch on the first screen of the phone listing.",
+  "fix": "Skip empty parts in the phone card's meta line as the board does.",
+  "rule": "Calm build 2-35 / T-08",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/phone-leads.jpg"
+  ],
+  "code": "components/leads/lead-cards.tsx"
+ },
+ {
+  "id": "LD-22",
+  "module": "Leads › listing",
+  "surface": "\"New lead\" header button",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "usability",
+  "severity": "minor",
+  "title": "The filled \"New lead\" opens a five-item menu with no ▾ to say so",
+  "what": "Pressing \"+ New lead\" opens Type in a lead (C) · Import a file · Link to Email · Link to Zapier · Connect to Ads. The tab toolbars' \"New to-do ▾ / New file ▾ / New note ▾\" carry a chevron.",
+  "why": "A press that doesn't say what it will do; a keyboard user expects a form.",
+  "fix": "Add the ▾ (as every other New ▾), or let the button open the form and move Import / Integrations into ⋮.",
+  "rule": "Principle 5 Say why; one system",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-new-lead.jpg"
+  ],
+  "code": "app/leads/workspace.tsx"
+ },
+ {
+  "id": "LD-23",
+  "module": "Leads › New lead",
+  "surface": "Name saved in title case",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "minor",
+  "title": "A typed name is silently reworded: \"AUDIT-LD Moves\" is announced as added, then listed as \"Audit-Ld Moves\"",
+  "what": "The snackbar says \"AUDIT-LD Moves added\"; the list, the page title and the database hold \"Audit-Ld Moves\" (titleCaseName). Acronyms and company names (\"DBS\", \"McAllister\") are changed the same way.",
+  "why": "The studio loses the spelling it typed, and the confirmation names a different string from the record.",
+  "fix": "Title-case only an all-lower or all-upper import; keep a name typed by hand as typed; the snackbar names what was stored.",
+  "rule": "Principle 4 Nothing is lost",
+  "decided": "REG-329 title-cases imported names (\"saved as Farah Ahmad\")",
+  "shots": [
+   "$AUD/shots/LD/desk-new-lead-after.jpg"
+  ],
+  "code": "app/leads/actions.ts:520"
+ },
+ {
+  "id": "LD-24",
+  "module": "Lead page › Assign",
+  "surface": "Header \"Assign a member\"",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "usability",
+  "severity": "polish",
+  "title": "\"Assign a member\" also opens the next move; the same action is named \"Assign members\" in the info column",
+  "what": "On a New lead, Assign members → Assign then opened the Move stage window at Contacted without a word; the info column's door reads \"Assign members ›\".",
+  "why": "Surprising chain for a press that names one thing; two names for one action.",
+  "fix": "Name the button for what follows (\"Assign and log contact\") or end at the assign with the snackbar's \"Log contact\" action; one name for the door.",
+  "rule": "Principle 5; one name per thing",
+  "decided": "Calm UI build 2-05 chains the move after the assign",
+  "shots": [
+   "$AUD/shots/LD/desk-move-new.jpg",
+   "$AUD/shots/LD/desk-audit-lead-assigned.jpg"
+  ],
+  "code": "app/leads/[id]/overview.tsx:342-363,1001"
+ },
+ {
+  "id": "LD-25",
+  "module": "Move stage window",
+  "surface": "Suggested to-dos",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "polish",
+  "title": "Suggested to-dos' \"Save\" with nothing ticked does what \"Move without to-dos\" does",
+  "what": "Nested 400 dialog over the window: one unticked suggestion, \"Move without to-dos\" outlined and \"Save\" filled.",
+  "why": "Two buttons that can mean the same; \"Save\" hides that the press moves the lead.",
+  "fix": "Label the primary by its count: \"Add 1 to-do and move\" (disabled at 0), keep \"Move without to-dos\".",
+  "rule": "Principle 3 Plain words",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-move-suggested.jpg"
+  ],
+  "code": "components/leads/move-stage/wizard.tsx"
+ },
+ {
+  "id": "LD-26",
+  "module": "Move stage window",
+  "surface": "On hold / Lost dialogs",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "polish",
+  "title": "The On hold and Lost dialogs say their title twice (\"Put on hold · Moving to On hold\")",
+  "what": "Head title \"Put on hold\" with subtitle \"Moving to On hold\"; \"Mark as lost\" with \"Moving to Lost\".",
+  "why": "A fact said twice in a 400 dialog; the subtitle could name the lead instead.",
+  "fix": "Subtitle = the lead's name and current stage (\"Audit-Ld Moves · Contacted\"), as the Move stage window's.",
+  "rule": "Say a fact once per screen",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-onhold-dialog.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "LD-27",
+  "module": "Leads › listing",
+  "surface": "Snackbar over a modal",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "motion",
+  "severity": "minor",
+  "title": "A refusal snackbar outlives the moment and sits on top of the next modal",
+  "what": "\"Contacted is already completed — stages don't move back\" (from a kanban drop) stayed through a view switch and the New lead menu and was still drawn above the xxl Review imported leads modal, over the queue's last card.",
+  "why": "Covers content in an unrelated surface; the user reads an old message on a new task.",
+  "fix": "Dismiss snackbars on route/view change and when a modal opens, or raise modals above the snackbar layer.",
+  "rule": "page-checklist › a snackbar is never the only place a must-read lives",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-review-imported.jpg",
+   "$AUD/shots/LD/desk-kanban-drop-back.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "LD-28",
+  "module": "Leads › listing",
+  "surface": "Row To-dos popover (empty)",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "polish",
+  "title": "The empty To-dos popover says it twice: \"Open to-dos · 0\" and \"No open to-dos yet.\"",
+  "what": "Lim Wei Ling's popover.",
+  "why": "Noise in a small surface.",
+  "fix": "Keep one: the empty line, no \"· 0\" head.",
+  "rule": "Say a fact once",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-todos-popover.jpg"
+  ],
+  "code": "components/leads/tasks-popover.tsx"
+ },
+ {
+  "id": "LD-29",
+  "module": "To-dos",
+  "surface": "/tasks table",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "layout",
+  "severity": "minor",
+  "title": "To-dos rows with no due date leave the cell blank, and Creator names are cut at 1440",
+  "what": "Fourteen rows (Marcus Teo's compliance to-dos …) show nothing under Due date; Creator reads \"Germain…\", \"Michelle…\", \"James …\" at the mock width.",
+  "why": "A blank reads as a loading gap; a cut name defeats the column.",
+  "fix": "\"—\" for an empty due; size the Creator track to its longest real value (or faces only, as To-dos show who).",
+  "rule": "Standing rules › \"—\" for an empty value; a band table fits 1440 with each track sized to its longest value; To-dos show who as faces",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-tasks.jpg",
+   "$AUD/shots/LD/desk-tasks-full.jpg"
+  ],
+  "code": "components/leads/tasks/tasks-table.tsx"
+ },
+ {
+  "id": "LD-30",
+  "module": "To-dos",
+  "surface": "/tasks default scope",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "demo",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "In Demo Studio /tasks opens on All to-dos with done rows mixed in and no divider; Leads opens on Open",
+  "what": "Demo Owner and Demo Sarah land on \"All to-dos · 42\"; completed rows follow the open ones with no list divider (0 [data-testid=list-divider]); Urban Home's Designer opens on \"My to-dos · 2\". Leads in Demo open on \"Open leads\".",
+  "why": "The standard studio's two daily lists open differently; a long tail of done work under today's.",
+  "fix": "Follow listsOpenOn for To-dos too (open by default in the standard), or add the one divider row the All lists use. Unsure whether to-dos were meant to be outside listsOpenOn — please confirm.",
+  "rule": "Standing rules › Lists open by listsOpenOn; an All list puts open items first with one divider row",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-tasks-full.jpg"
+  ],
+  "code": "components/leads/tasks/tasks-toolbar.tsx:245"
+ },
+ {
+  "id": "LD-31",
+  "module": "To-dos",
+  "surface": "Due words, desk vs phone",
+  "widths": [
+   "phone",
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "consistency",
+  "severity": "minor",
+  "title": "A due today is purple with an icon on a phone card and plain black on the desk row",
+  "what": "Phone /tasks cards: \"📅 Today · 10:00 AM\" in primary purple; the desk table: \"Today · 10:00 AM\" in body black.",
+  "why": "Purple on a date is decoration (it is neither an action nor the current place); the two widths disagree.",
+  "fix": "One dueChip look for both: body colour for today, red only for overdue.",
+  "rule": "Calm screens: purple only for the action, the place and what's on; dueChip's words everywhere",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/phone-tasks.jpg",
+   "$AUD/shots/LD/desk-tasks.jpg"
+  ],
+  "code": "components/leads/tasks/task-card.module.css"
+ },
+ {
+  "id": "LD-32",
+  "module": "Lead page › tabs",
+  "surface": "Activity tab",
+  "widths": [
+   "desk",
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "A lead keeps Activity as a tab and a card, while a project moved Activity into its ⋮",
+  "what": "Lead tab row: Overview · To-dos · Quotes · Contracts · Files · Notes & logs · Meetings · Questionnaire · Activity (9), plus the Recent activity card. REG-6503 put a project's Activity in the header ⋮.",
+  "why": "Two record pages with the same structure behave differently; the lead's strip scrolls on a tablet and phone.",
+  "fix": "Propose the project's rule for the lead: Activity in the header ⋮, the card's ↗ as its door (changes the mock).",
+  "rule": "Frequency decides place (REG-6503)",
+  "decided": "A lead's mocked tabs keep their order until Vicky says",
+  "shots": [
+   "$AUD/shots/LD/desk-tab-activity.jpg",
+   "$AUD/shots/LD/phoneSide-lead.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "LD-33",
+  "module": "Lead page › Notes & logs",
+  "surface": "Meeting log vs Meetings",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "cognitive-load",
+  "severity": "minor",
+  "title": "A held meeting appears in two tabs under two names: \"Meeting log\" in Notes & logs and \"First consultation · HELD\" in Meetings",
+  "what": "Kevin Ng: Notes & logs lists \"Meeting log — Met at the unit…\" (Fri 2 Oct 12:00 PM); Meetings lists \"First consultation · From notes · Fri 2 Oct · 12:00 PM · HELD · Maybe · 53\". New note ▾ offers Note / Contact log only.",
+  "why": "Users wonder which is the record to edit.",
+  "fix": "One home: the Meetings row is the record; Notes & logs shows it as a link line (\"Meeting held — open\"), or the Meetings tab is the Meeting log filter.",
+  "rule": "Each thing has one home; one door, not two",
+  "decided": "A held meeting is the Met log (S23, S27)",
+  "shots": [
+   "$AUD/shots/LD/desk-tab-notes.jpg",
+   "$AUD/shots/LD/desk-tab-meetings.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "LD-34",
+  "module": "Chat",
+  "surface": "/chat list",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "copy",
+  "severity": "minor",
+  "title": "Chat's tags (Team · Client · Direct · Group · Studio) don't match its filters (All · Unread · Clients · Team), and the empty pane explains the model in jargon",
+  "what": "Filters: All · 12, Unread · 3, Clients · 3, Team · 9 (Team counts Direct, Group and Studio threads). The empty pane: \"Its messages open here. A client reads theirs on their page; Team, Direct, Group and Studio ones stay in the studio.\"",
+  "why": "Five kinds to learn, three filters to find them; the help line reads as a spec.",
+  "fix": "Two tags only (Client / Team) with the thread's people as the second word, or filters for each tag; empty pane: \"Pick a conversation\".",
+  "rule": "Principle 3 Plain words; one name per thing",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-chat.jpg"
+  ],
+  "code": "app/chat/page.tsx"
+ },
+ {
+  "id": "LD-35",
+  "module": "Leads › listing",
+  "surface": "Kanban scope",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "usability",
+  "severity": "minor",
+  "title": "Switching to Kanban silently changes the scope from \"Open leads · 18\" to \"All leads · 51\"",
+  "what": "Table view: Open leads · 18; Kanban view: All leads · 51 (the board shows On hold and Lost columns). Unsure if decided — the code says \"the Kanban as before\".",
+  "why": "The count jumps with no word; back in the table the user wonders which list they saw.",
+  "fix": "Keep the scope across views, or say why on the pill (\"All leads — the board shows every stage\").",
+  "rule": "Principle 5 Say why",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-kanban.jpg",
+   "$AUD/shots/LD/desk-leads-table.jpg"
+  ],
+  "code": "app/leads/workspace.tsx:353-361"
+ },
+ {
+  "id": "LD-36",
+  "module": "Leads › listing",
+  "surface": "Scope sheet title",
+  "widths": [
+   "phone"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "copy",
+  "severity": "polish",
+  "title": "The scope pill says \"Open leads\", its sheet is titled \"Lead status\"",
+  "what": "Phone scope sheet head \"Lead status\" over Open leads / All leads / Mine / Needs your attention / Active / Inactive.",
+  "why": "A third name for the scope; most of its rows aren't statuses.",
+  "fix": "Title the sheet \"Show\" (the To-dos pill's sheetTitle) or \"Leads\".",
+  "rule": "One name per thing",
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/phone-scope-sheet.jpg"
+  ],
+  "code": null
+ },
+ {
+  "id": "LD-37",
+  "module": "Leads › listing",
+  "surface": "Column resize handle",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "accessibility",
+  "severity": "polish",
+  "title": "The column resize handle explains itself in a native title tooltip",
+  "what": "role=separator \"Resize Lead name column\" carries title=\"Drag to resize · double-click to fit\".",
+  "why": "A native tooltip outside the house Tooltip; never on touch.",
+  "fix": "Use the house Tooltip.",
+  "rule": "House pieces › the house Tooltip; never a native title",
+  "decided": null,
+  "shots": [],
+  "code": "components/om/column-resize.tsx:56"
+ },
+ {
+  "id": "LD-38",
+  "module": "Leads › listing",
+  "surface": "Assign popover height",
+  "widths": [
+   "desk"
+  ],
+  "studio": "demo",
+  "role": "Owner",
+  "category": "layout",
+  "severity": "polish",
+  "title": "The Assign popover shows two and a half members though the window has room for all seven",
+  "what": "At 1440×1024 the popover is 440 high with the suggestion band taking 120; Sarah Chua is cut mid-row; five more members sit below.",
+  "why": "Extra scrolling in the most frequent popover.",
+  "fix": "Let the list grow to the viewport (max-height from the anchor to the window edge) before it scrolls.",
+  "rule": null,
+  "decided": null,
+  "shots": [
+   "$AUD/shots/LD/desk-assign-popover.jpg",
+   "$AUD/shots/LD/desk-move-new.jpg"
+  ],
+  "code": "components/leads/assign-popover.tsx"
+ },
+ {
+  "id": "LD-39",
+  "module": "Leads › Filters",
+  "surface": "Quick filters vs scope pill",
+  "widths": [
+   "desk"
+  ],
+  "studio": "both",
+  "role": "both",
+  "category": "cognitive-load",
+  "severity": "polish",
+  "title": "Overdue follow-ups, Unassigned and Not opened yet are offered twice: in the scope pill and as Filters › Quick filters",
+  "what": "Scope pill › Needs your attention: Overdue follow-ups 2 · Unassigned 0 · Not opened yet 1 · Going quiet 0 · To review 9. Filters › Quick filters: Overdue follow-ups · Unassigned · Not opened yet · Untouched for 90 days.",
+  "why": "Two doors to one list; the two can be combined into an empty result without the user knowing which narrowed it.",
+  "fix": "Keep them in the pill only; Filters keeps the one quick filter the pill lacks (Untouched for 90 days) as a pill row.",
+  "rule": "One door, not two",
+  "decided": "REG-749 added the pill rows on purpose, extending REG-608",
+  "shots": [
+   "$AUD/shots/LD/desk-filters.jpg",
+   "$AUD/shots/LD/desk-scope-menu.jpg"
+  ],
+  "code": "lib/leads/filters.ts"
+ }
+]

@@ -20,7 +20,7 @@ import styles from './cards.module.css'
  * 14 days overdue". The head's one fact is the old Open projects tile: "4 running · 2 late", a door to the listing.
  */
 export function ProjectsCard({ data }: { data: ProjectsData | null }) {
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the card's phone count is a ≤767 layout
   const [more, setMore] = useState(false)
   if (!data) return null
   const cap = phone ? PROJECTS_SHOWN_PHONE : PROJECTS_SHOWN

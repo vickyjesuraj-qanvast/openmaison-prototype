@@ -169,15 +169,20 @@ const ROUTES = ['/company/profile', '/company/members', '/company/questionnaire'
     for (const w of [768, 844]) {
       const c = await ctxOf(b, w); const p = await c.newPage()
       await go(p, `/templates/tasks/${TASK_TPL}`)
-      await press(p, p.getByRole('button', { name: /^Assign members to/ }).first())   // (the to-do consistency round 2026-11-20, a deliberate change) the row's person_add, REG-5577
+      /* (r19 2026-12-03, a deliberate change — REG-8033: a phone held sideways is a phone) at 844 × 390 the row is the phone's card, its "Assign" link */
+      await press(p, p.getByRole('button', { name: /^Assign members to/ }).or(p.getByRole('button', { name: /^(person_add\s*)?Assign$/ })).first())   // (the to-do consistency round 2026-11-20, a deliberate change) the row's person_add, REG-5577
       const card = await box(p.getByRole('dialog', { name: 'Assign Member' }))
       ok(card.l >= 0 && card.r <= card.vw && card.t >= 0, `${w} · Assign Member opens inside the window's width, from its top (${Math.round(card.l)}–${Math.round(card.r)} of ${card.vw})`)
       await shot(p, `4-assign-${w}`)
       await p.keyboard.press('Escape'); await settle(p, 400)
+      /* (r19 2026-12-03, a deliberate change — REG-8033: a phone held sideways is a phone) at 844 × 390 the row is the phone's card: its tags are in its Edit, no Tags button */
+      if (w === 844 && await p.getByRole('button', { name: 'Tags' }).count() === 0) ok(true, '844 · the row is the phone’s card — its tags open from Edit (r19 2026-12-03, a deliberate change)')
+      else {
       await press(p, p.getByRole('button', { name: 'Tags' }))
       const tags = await box(p.getByRole('dialog', { name: 'Add Tag' }))
       ok(tags.l >= 0 && tags.r <= tags.vw && tags.b <= tags.vh, `${w} · the Tags picker opens inside the window (bottom ${Math.round(tags.b)} of ${tags.vh})`)
       await shot(p, `4-tags-${w}`)
+      }
       await c.close()
     }
 
@@ -237,12 +242,15 @@ const ROUTES = ['/company/profile', '/company/members', '/company/questionnaire'
       const step = await target(p.locator('[class*="library-editor-module__"][class*="__handle"]').first()); ok(step.w >= 44 && step.h >= 44, `768 · a task step's drag handle is ${step.w}×${step.h}`)
       /* W4-30: a gallery's list view — a short folder name and the *Used by* link stand 44 */
       await go(p, '/company/templates/quotes')
-      await press(p, p.getByRole('radio', { name: 'List view' }).or(p.getByRole('button', { name: 'List view' })))
+      /* (r19 2026-12-03, a deliberate change — REG-8340: at 768–1024 the library toolbar folds the view switch into its ⋮, "View: Grid › Switch to List") */
+      const viewTo = async (want) => { const sw = p.getByRole('radio', { name: `${want} view` }).or(p.getByRole('button', { name: `${want} view` })); if (await sw.count()) { await press(p, sw); return }
+        await press(p, p.locator('main').getByRole('button', { name: 'More options', exact: true }).first()); await p.getByRole('menuitem').filter({ hasText: /^View: / }).first().tap(); await settle(p, 500) }
+      await viewTo('List')
       const fname = p.locator('[class*="templates-table-module__"][class*="__name"]').first()
       if (await fname.count()) { const fm = await target(fname); ok(fm.w >= 44 && fm.h >= 44, `768 · the list view's first name is ${fm.w}×${fm.h}`) }
       const lused = p.locator('[class*="templates-table-module__"][class*="__usedLink"]').first()
       if (await lused.count()) { const um = await target(lused); ok(um.h >= 44, `768 · the list view's *Used by* link stands ${um.h} tall`) }
-      await press(p, p.getByRole('radio', { name: 'Grid view' }).or(p.getByRole('button', { name: 'Grid view' })))   // put the browser's view back
+      await viewTo('Grid')   // put the browser's view back
       await c.close()
     }
 

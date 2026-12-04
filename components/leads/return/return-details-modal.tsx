@@ -1,8 +1,7 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { appealUntil, appealWindowPassed, parseSubReasons } from '@/lib/leads/return-model'
-import { AnimatePresence, motion } from 'motion/react'
 import { Link } from '@/components/ds'
 import { Avatar } from '@/components/om/avatar'
 import { Icon } from '@/components/om/icon'
@@ -13,11 +12,7 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { removeReturnAttachment, restoreReturnAttachment } from '@/app/leads/return-actions'
 import { ReturnPolicyDialog } from './return-policy-dialog'
-import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
-import { SurfaceHead, surfaceClasses } from '@/components/om/dialog'
-import { bottomSheet, modalPanel, overlayFade } from '@/lib/motion'
-import { useSheetLayout } from '@/components/om/sheet'
+import { Dialog } from '@/components/om/dialog'
 import { displayDate, displayDateTimeTight } from '@/lib/format'
 import { returnTags } from '@/lib/leads/return-tags'
 import type { ReturnDetail } from '@/lib/leads/returns'
@@ -56,7 +51,6 @@ export function ReturnDetailsModal({ open, leadName, ret, onClose, onOpenFile, o
   /** (pending modules S05) A file taken off (or put back on) the return — the host reads the return again. */
   onChanged?: () => void
 }) {
-  useScrollLock(open)   // the page never scrolls behind this surface
   const snackbar = useSnackbar()
   const [policyOpen, setPolicyOpen] = useState(false)
   /* (pending modules S05 — RD-01's "until removing evidence from a submitted return is specified") While the return is still with Qanvast a
@@ -73,16 +67,7 @@ export function ReturnDetailsModal({ open, leadName, ret, onClose, onOpenFile, o
     } })
   }
   const attachments = ret.attachments.filter((f) => !gone.includes(f.id))
-  /* (REG-287) The panel claims `aria-modal`, so it owes the WAI-ARIA dialog contract: focus moves in on open,
-     Tab cycles inside instead of walking into the page the modal has declared inert, and focus returns to the
-     opener on close. Esc goes through the same layer policy as every other surface — a menu / picker / nested
-     dialog above this panel owns it first (components/om/surface.ts), which is what the hand-rolled
-     `!e.defaultPrevented` window listener this replaces was reaching for. */
-  const panel = useRef<HTMLDivElement>(null)
-  /* (REG-353) ≤767 this modal is the canvas' bottom sheet: it rises off the bottom edge and wears the grabber. */
-  const sheet = useSheetLayout()
-  useEscapeLayer(open, panel, onClose)
-  useDialogFocus(open, panel)
+  /* (REG-287 · REG-353) The panel's aria-modal, focus, Tab, Esc layers, the page lock and the bottom sheet on a phone are the house Dialog's (round 19, F-6). */
 
   const showAppeal = ret.status === 'rejected' && !!ret.appealDays
   const me = ret.returnedBy
@@ -118,113 +103,98 @@ export function ReturnDetailsModal({ open, leadName, ret, onClose, onOpenFile, o
 
   return (
     <>
-    <AnimatePresence>
-      {open ? (
-        <motion.div className={styles.overlay} variants={overlayFade} initial="initial" animate="animate" exit="exit"
-                    onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-          {/* (REG-287) tabIndex={-1} so the panel can hold focus; the house panel (surfaceClasses.panel) carries the
-              `outline: none` every panel that takes focus on open wears. The ring belongs to the panel's own controls. */}
-          <motion.div ref={panel} className={`${surfaceClasses.panel} ${styles.panel}`} variants={sheet ? bottomSheet : modalPanel}
-                      role="dialog" aria-modal aria-label={leadName} tabIndex={-1} data-testid="return-details">
-            {sheet ? <span className={surfaceClasses.grabber} aria-hidden /> : null}
-            {/* (REG-725) the house head and foot: the name is the title with its status tags beside it (the mock), the info control in its actions; no foot. */}
-            <SurfaceHead title={leadName} className={styles.heading} onClose={onClose}
-                         chips={returnTags(ret).map((t) => <MetaChip key={t.label} color={t.color}>{t.label}</MetaChip>)}
-                         actions={
-                           /* Tooltip label = the file viewer's info control (file-viewer.tsx) — the mock has no tooltip text. */
-                           <Tooltip label="Qanvast’s return policy">
-                             <IconButton icon="info" label="Qanvast’s return policy" size={24} variant="bare" iconSize={24} className={styles.info} onClick={() => setPolicyOpen(true)} />
-                           </Tooltip>
-                         } />
-
-            <div className={styles.body}>
-              {showAppeal ? (
-                <div className={styles.banner} data-testid="appeal-banner">
-                  <span className={styles.bannerText}>
-                    {appealWindowPassed(ret, now) ? `Qanvast’s ${ret.appealDays} days ran to ${displayDate(appealUntil(ret)!)} — it may still look at an appeal with more supporting documents/information` : `Submit an appeal within ${ret.appealDays} days with more supporting documents/information`}{' '}
-                    {onAppeal ? <Link className={styles.here} onPress={onAppeal} data-testid="appeal-here">here</Link> : 'here'}.
-                  </span>
-                </div>
-              ) : null}
-
-              {ret.repliedAt ? (
-                <section className={styles.card} aria-label="Qanvast’s reply" data-testid="reply-card">
-                  <div className={styles.twoLine}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src="/figma-assets/qanvast-avatar.png" width={40} height={40} alt="" className={styles.qanvastAvatar} />
-                    <span className={styles.twoLineText}>
-                      <span className={styles.twoLineName}>Qanvast</span>
-                      <span className={styles.twoLineSub}>Business team</span>
-                    </span>
-                  </div>
-                  {rows(replyRows)}
-                </section>
-              ) : null}
-
-              <section className={styles.card} aria-label="Return" data-testid="return-card">
-                {me ? (
-                  <div className={styles.twoLine}>
-                    <Avatar name={me.name} color={me.color} size={40} tooltip={false} />
-                    <span className={styles.twoLineText}>
-                      <span className={styles.twoLineName}>{me.name}</span>
-                      <span className={styles.twoLineSub}>{me.isYou ? `${me.role} (you)` : me.role}</span>
-                    </span>
-                  </div>
-                ) : null}
-                {rows(returnRows)}
-                {hasOtherInfo ? (
-                  <>
-                    <div className={styles.rule} />
-                    <span className={styles.otherInfo}>Other info</span>
-                    {ret.comments ? (
-                      <div className={styles.block}>
-                        <span className={styles.blockLabel}>Comments</span>
-                        <span className={styles.blockText}>{ret.comments}</span>
-                      </div>
-                    ) : null}
-                    {attachments.length ? (
-                      <div className={styles.block}>
-                        <span className={styles.blockLabel}>Attachments</span>
-                        <div className={styles.tiles}>
-                          {attachments.map((f) => (
-                            <div key={f.id} className={styles.tile} data-testid="return-attachment">
-                              <button type="button" className={styles.tileMain} aria-label={`Open ${f.name}`} onClick={() => onOpenFile(f)}>
-                                {f.thumb ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img src={f.thumb} alt="" className={styles.tileImg} width={126} height={108} />
-                                ) : (
-                                  /* No thumbnail (a PDF): the Notes tile's surface-variant box with the kind's glyph. */
-                                  <span className={styles.tileBox}><Icon name={kindIcon(f)} size={24} className={styles.tileBoxIcon} /></span>
-                                )}
-                                <span className={styles.caption}>
-                                  <Icon name={kindIcon(f)} size={20} className={styles.kindIcon} />
-                                  <span className={styles.tileName}>{f.name}</span>
-                                </span>
-                              </button>
-                              {/* Trash 24 at the caption's right (931:49048) — the Notes tile's control slot. (pending modules S05) Shown while the return
-                                  is with Qanvast: it takes the file off the return (never out of Files), with Undo. */}
-                              {removable ? (
-                                <span className={styles.tileMenuWrap}>
-                                  <Tooltip label="Take off the return">
-                                    <button type="button" className={styles.tileDelete} aria-label={`Take ${f.name} off the return`} onClick={() => { void removeFile(f) }}>
-                                      <Icon name="delete" size={24} weight={300} />
-                                    </button>
-                                  </Tooltip>
-                                </span>
-                              ) : null}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null}
-                  </>
-                ) : null}
-              </section>
-            </div>
-          </motion.div>
-        </motion.div>
+    {/* (round 19, F-6) The house Dialog: the name is the title with its status tags beside it (the mock), the info control in its actions; no foot. */}
+    <Dialog open={open} onClose={onClose} title={leadName} size="form" capped width={600} testId="return-details" tight headClassName={styles.heading} bodyProps={{ className: styles.body }}
+            chips={returnTags(ret).map((t) => <MetaChip key={t.label} color={t.color}>{t.label}</MetaChip>)}
+            actions={(
+                        /* Tooltip label = the file viewer's info control (file-viewer.tsx) — the mock has no tooltip text. */
+                        <Tooltip label="Qanvast’s return policy">
+                          <IconButton icon="info" label="Qanvast’s return policy" size={24} variant="bare" iconSize={24} className={styles.info} onClick={() => setPolicyOpen(true)} />
+                        </Tooltip>
+            )}>
+      {showAppeal ? (
+        <div className={styles.banner} data-testid="appeal-banner">
+          <span className={styles.bannerText}>
+            {appealWindowPassed(ret, now) ? `Qanvast’s ${ret.appealDays} days ran to ${displayDate(appealUntil(ret)!)} — it may still look at an appeal with more supporting documents/information` : `Submit an appeal within ${ret.appealDays} days with more supporting documents/information`}{' '}
+            {onAppeal ? <Link className={styles.here} onPress={onAppeal} data-testid="appeal-here">here</Link> : 'here'}.
+          </span>
+        </div>
       ) : null}
-    </AnimatePresence>
+
+      {ret.repliedAt ? (
+        <section className={styles.card} aria-label="Qanvast’s reply" data-testid="reply-card">
+          <div className={styles.twoLine}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/figma-assets/qanvast-avatar.png" width={40} height={40} alt="" className={styles.qanvastAvatar} />
+            <span className={styles.twoLineText}>
+              <span className={styles.twoLineName}>Qanvast</span>
+              <span className={styles.twoLineSub}>Business team</span>
+            </span>
+          </div>
+          {rows(replyRows)}
+        </section>
+      ) : null}
+
+      <section className={styles.card} aria-label="Return" data-testid="return-card">
+        {me ? (
+          <div className={styles.twoLine}>
+            <Avatar name={me.name} color={me.color} size={40} tooltip={false} />
+            <span className={styles.twoLineText}>
+              <span className={styles.twoLineName}>{me.name}</span>
+              <span className={styles.twoLineSub}>{me.isYou ? `${me.role} (you)` : me.role}</span>
+            </span>
+          </div>
+        ) : null}
+        {rows(returnRows)}
+        {hasOtherInfo ? (
+          <>
+            <div className={styles.rule} />
+            <span className={styles.otherInfo}>Other info</span>
+            {ret.comments ? (
+              <div className={styles.block}>
+                <span className={styles.blockLabel}>Comments</span>
+                <span className={styles.blockText}>{ret.comments}</span>
+              </div>
+            ) : null}
+            {attachments.length ? (
+              <div className={styles.block}>
+                <span className={styles.blockLabel}>Attachments</span>
+                <div className={styles.tiles}>
+                  {attachments.map((f) => (
+                    <div key={f.id} className={styles.tile} data-testid="return-attachment">
+                      <button type="button" className={styles.tileMain} aria-label={`Open ${f.name}`} onClick={() => onOpenFile(f)}>
+                        {f.thumb ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={f.thumb} alt="" className={styles.tileImg} width={126} height={108} />
+                        ) : (
+                          /* No thumbnail (a PDF): the Notes tile's surface-variant box with the kind's glyph. */
+                          <span className={styles.tileBox}><Icon name={kindIcon(f)} size={24} className={styles.tileBoxIcon} /></span>
+                        )}
+                        <span className={styles.caption}>
+                          <Icon name={kindIcon(f)} size={20} className={styles.kindIcon} />
+                          <span className={styles.tileName}>{f.name}</span>
+                        </span>
+                      </button>
+                      {/* Trash 24 at the caption's right (931:49048) — the Notes tile's control slot. (pending modules S05) Shown while the return
+                          is with Qanvast: it takes the file off the return (never out of Files), with Undo. */}
+                      {removable ? (
+                        <span className={styles.tileMenuWrap}>
+                          <Tooltip label="Take off the return">
+                            <button type="button" className={styles.tileDelete} aria-label={`Take ${f.name} off the return`} onClick={() => { void removeFile(f) }}>
+                              <Icon name="delete" size={24} weight={300} />
+                            </button>
+                          </Tooltip>
+                        </span>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </section>
+    </Dialog>
     <ReturnPolicyDialog open={open && policyOpen} onClose={() => setPolicyOpen(false)} />
     </>
   )

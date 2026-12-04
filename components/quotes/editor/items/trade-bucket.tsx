@@ -69,7 +69,7 @@ export function BucketMenu({ trade, look = 'row' }: { trade: string; look?: 'row
         {look === 'row' ? (
           <Tooltip label="More options" disabled={open}>
             <span className={tableStyles.float}>
-              <IconButton icon="more_vert" label={`More options for ${trade}`} variant="primary" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
+              <IconButton icon="more_vert" label={`More options for ${trade}`} variant="bare" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
             </span>
           </Tooltip>
         ) : (

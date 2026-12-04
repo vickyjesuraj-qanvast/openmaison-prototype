@@ -4,7 +4,10 @@ const { chromium } = require('playwright')
 const { execSync } = require('child_process')
 /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-40) the studio block's menu opens Your profile · Sign out; View as, the studio's
    plan and the studios sit under its Demo fold — opened here before they are pressed (the fold is remembered per browser once open) */
-const openDemo = async (pg) => { const m = pg.locator('[role="menu"][aria-label="View as"], [role="dialog"][aria-label="View as"], [role="dialog"][aria-label="You"]').first(); await m.waitFor({ timeout: 8000 }).catch(() => {}); const f = m.getByTestId('demo-fold'); if (await f.count() && (await f.getAttribute('aria-expanded')) !== 'true') { await f.click(); await pg.waitForTimeout(300) } return m }
+/* (r19 2026-12-03, a deliberate change — REG-8197) View as and the Studio plan are one row each in the studio menu, each opening its own panel inside it
+   (the menu then takes the panel's name; a back leads out): every press here is in the plan's panel, so it opens that one first */
+const STUDIO_MENU = '[data-testid="studio-menu"], [role="menu"][aria-label="You"], [role="menu"][aria-label="View as"], [role="menu"][aria-label="Studio plan"]'
+const openDemo = async (pg, which = 'plan') => { const m = pg.locator(STUDIO_MENU).first(); await m.waitFor({ timeout: 8000 }).catch(() => {}); const row = m.getByTestId(which === 'plan' ? 'demo-plan-open' : 'demo-viewas-open'); if (await row.count() && await row.isVisible().catch(() => false)) { await row.click(); await pg.waitForTimeout(350) } return m }
 const S = process.env.S || '/private/tmp/claude-501/-Users-vicky-Documents-GitHub-openmaison-prototype/24a43f16-101f-4145-ad44-d6551add8f54/scratchpad/verify'
 const DB = `${S}/test.db`
 const OUT = `${S}/shots`
@@ -60,11 +63,9 @@ const balance = () => Number(q(`SELECT plan_credits + topup_credits FROM studio_
   console.log('View as › Studio plan · Free')
   const block = page.getByRole('button', { name: /^Demo Studio/ })
   await block.click()
-  const menu = page.getByRole('menu', { name: 'View as' })
-  await menu.waitFor()
-  await openDemo(page)
-  const plans = menu.getByTestId('demo-plan')
-  ok(await plans.isVisible(), 'View as has the Studio plan group')
+  await page.getByRole('menu', { name: 'View as' }).waitFor()
+  const plans = (await openDemo(page)).getByTestId('demo-plan')
+  ok(await plans.isVisible(), 'the studio menu\'s "Studio plan · {plan} ›" opens the Studio plan group (r19 2026-12-03, a deliberate change)')
   ok((await plans.getByRole('menuitemradio', { name: /^Pro — Studio The base plan/ }).getAttribute('aria-checked')) === 'true', 'Pro — Studio is ticked')
   await page.screenshot({ path: `${OUT}/cr1-04-view-as-plans.png` })
   await plans.getByRole('menuitemradio', { name: /^Free/ }).click()

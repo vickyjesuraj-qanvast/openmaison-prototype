@@ -582,7 +582,10 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
         await go(t, '/company/templates/contracts')
         ok(await t.getByTestId('library-card').count() >= 1 && await t.getByTestId('library-rows').count() === 0, '1024 landscape: the gallery keeps its grid')
         const listBtn = t.getByRole('radio', { name: 'List view' }).or(t.getByRole('button', { name: 'List view' })).first()
-        await tapEl(t, listBtn); await settle(t, 1200)
+        /* (r19 2026-12-03, a deliberate change — REG-8340: at 768–1024 the library toolbar folds its view switch into the ⋮, "View: Grid") */
+        if (await listBtn.count()) await tapEl(t, listBtn)
+        else { await tapEl(t, t.getByRole('button', { name: 'More options', exact: true }).first()); await settle(t, 600); await t.getByRole('menuitem', { name: /^View: Grid/ }).first().click() }
+        await settle(t, 1200)
         const lh = await t.getByTestId('library-table').locator('[role="columnheader"]').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().width > 0 && e.textContent.trim()).map((e) => e.textContent.trim().replace(/\s+/g, ' ')))
         ok(lh.length === 3 && /^Template/.test(lh[0]) && /^Used by/.test(lh[1]) && /^Updated/.test(lh[2]) && await t.getByTestId('library-actions-head').count() === 1, `1024: the list view opens with Template · Used by · Updated, its ⋮ frozen (C-05) — ${lh.join(' · ')}`)
         await shot(t, '30-t1024-template-list')

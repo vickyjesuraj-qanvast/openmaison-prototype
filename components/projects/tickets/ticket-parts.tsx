@@ -160,7 +160,7 @@ export function TicketDrawer({ open = true, ticket: t, lines, team, mayChange, m
   return (
     /* (the calm UI build 2026-10-27, 3-37) "Issues" on screen; the drawer's accessible name keeps "Ticket {n}" (a probe's handle).
        (Dane's Tickets review, merged 2026-10-28 — his changes 4 · 6) it slides out on close; the foot's shadow leaves at the thread's end */
-    <Drawer open={open} footShadowUntilEnd title={t.number} crumb="Issues / " onClose={onClose} label={`Ticket ${t.number}`} width="wide"
+    <Drawer open={open} title={t.number} crumb="Issues / " onClose={onClose} label={`Ticket ${t.number}`} width="wide"
             footer={mayChange ? (live ? (
               <div className={styles.footWrap}>
                 {/* (the calm UI build 2026-10-27, 1-22) the team's own line is a "Note · team only" — the words its line wears in the thread */}

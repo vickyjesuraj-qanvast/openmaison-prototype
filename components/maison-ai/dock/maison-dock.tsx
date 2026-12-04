@@ -12,8 +12,6 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownDivider, DropdownItem, DropdownLabel } from '@/components/leads/dropdown'
 import { AnswerBody } from '@/components/shell/maison-answer'
 import { usePlanRunner } from '@/components/shell/maison-plans'
-import { useResetPrototype } from '@/components/maison-ai/reset-prototype'
-import { SALES_DEMO } from '@/lib/demo/sales'
 import { leaveThen } from '@/components/company/leave-guard'
 import { MOBILE, PHONE_SIDEWAYS, useMediaQuery } from '@/lib/breakpoint'
 import { isAskKey, keyboardHeldElsewhere, useDockPresence, useMaisonAsk, type MaisonReceipt, type MaisonRow } from '@/lib/maison-ai'
@@ -33,8 +31,6 @@ import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the stud
 const KEEP = 3
 /** Past this the reading line shows — rule answers come back sooner, so it never flickers (D §4 ·5). */
 const SLOW_MS = 500
-/** A finger's jitter is not a scroll (the floating button's own dead zone, components/shell/maison-fab.tsx). */
-const DEADZONE = 6
 const UPRIGHT_TABLET = '(min-width: 768px) and (max-width: 1023px)'
 /** (the close-out round 2026-10-31) Runs once the press under way has landed — after its pointerup and the click that follows it. */
 function afterPress(run: () => void) {
@@ -88,7 +84,7 @@ export function typedMatches(text: string, pool: string[]): string[] {
  *   · **a tablet held upright (768–1023)**: the field docked at the foot at 16px; a press opens the house Sheet, which holds the conversation;
  *   · **a phone**: a field-shaped button just above the bottom dock that shrinks into a ✦ at the dock's end while the page scrolls down and comes
  *     back on the way up; a tap opens the Sheet — the answers, the suggestions and the field at its foot, which the keyboard lifts
- *     (`visualViewport`); a phone held sideways keeps the ✦ alone.
+ *     (`--om-keyboard`); a phone held sideways keeps the ✦ alone.
  * ⌘J / Ctrl J focuses it (Q-09); a question asked from the page (`askMaisonAi`) is answered here (Q-02 — the floating button steps aside on
  * the Dashboard, components/shell/maison-ai.tsx). No voice (Q-12). Answers come from the records by rule (lib/maison-ai/answer.ts) — no
  * model, no credits — and every proposal runs the house action behind its one button.
@@ -332,22 +328,18 @@ export function MaisonDock({ data }: { data: DockData }) {
   /* ── the phone's accessory: it shrinks into the ✦ at the bottom dock's end while the page scrolls down; a phone held sideways keeps it shrunk ── */
   useEffect(() => {
     setDockPresent(true)
-    return () => { setDockPresent(false); setDockShrunk(false); document.body.removeAttribute('data-om-dock-spark') }
+    return () => { setDockPresent(false); setDockShrunk(false); document.body.removeAttribute('data-om-dock-spark'); document.body.removeAttribute('data-om-dock-field') }
   }, [])
   useEffect(() => {
     if (sideways) { setDockShrunk(true); return }
     if (!phone) { setDockShrunk(false); return }
-    let lastY = window.scrollY
+    /* (Round 19 — the audit's SH-17, REG-8210) On a phone the Ask bar rests at the page's END, the touch tablet's rule (REG-2657) — never floating over the
+       rows above it (it covered a Needs row's Approve): the ✦ alone everywhere else, the field once the page has run out (or fits on one screen). */
     let frame = 0
     const apply = () => {
       frame = 0
-      const y = window.scrollY
       const max = document.documentElement.scrollHeight - window.innerHeight
-      if (y <= 24 || y >= max - 2) { lastY = y; setDockShrunk(false); return }
-      const d = y - lastY
-      if (Math.abs(d) < DEADZONE) return
-      lastY = y
-      setDockShrunk(d > 0)
+      setDockShrunk(!(max <= 2 || window.scrollY >= max - 2))
     }
     const later = () => { if (!frame) frame = requestAnimationFrame(apply) }
     apply()
@@ -355,19 +347,13 @@ export function MaisonDock({ data }: { data: DockData }) {
     window.addEventListener('resize', later)
     return () => { window.removeEventListener('scroll', later); window.removeEventListener('resize', later); if (frame) cancelAnimationFrame(frame) }
   }, [phone, sideways])
-  useEffect(() => { document.body.toggleAttribute('data-om-dock-spark', phone && shrunk) }, [phone, shrunk])
-
-  /* ── the sheet follows the on-screen keyboard (iOS and Chrome shrink only the visual viewport) ── */
-  const [lift, setLift] = useState(0)
   useEffect(() => {
-    const vv = window.visualViewport
-    if (!sheetOpen || !vv) return
-    const follow = () => setLift(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)))
-    const first = requestAnimationFrame(follow)
-    vv.addEventListener('resize', follow)
-    vv.addEventListener('scroll', follow)
-    return () => { cancelAnimationFrame(first); vv.removeEventListener('resize', follow); vv.removeEventListener('scroll', follow); setLift(0) }
-  }, [sheetOpen])
+    document.body.toggleAttribute('data-om-dock-spark', phone && shrunk)
+    /* (r19 regression 2026-12-04, REG-8470) the dock's room is the default (mobile-nav.module.css): this says when the field is out and the room goes */
+    document.body.toggleAttribute('data-om-dock-field', phone && !shrunk)
+  }, [phone, shrunk])
+
+  /* ── the sheet follows the on-screen keyboard: the house Sheet rests on `--om-keyboard` (keyboard-room.tsx writes it once for the whole page) — (round 19, F-4) no code of its own ── */
   const openSheet = (focus: boolean) => {
     setSheetOpen(true)
     if (focus) requestAnimationFrame(() => requestAnimationFrame(() => sheetInput.current?.focus()))
@@ -396,8 +382,7 @@ export function MaisonDock({ data }: { data: DockData }) {
   ) : null
 
   /* ── + : the tools that read a file for you (Maison AI's own `attach` answer), and the prototype's reset (the sheet's foot, everywhere else) ── */
-  const reset = useResetPrototype()
-  const plus = (place: 'dock' | 'sheet') => <PlusMenu place={place} tools={!!data.tools} onOpen={open} onReset={reset.ask} onOpenChange={place === 'dock' ? onPlus : undefined} />
+  const plus = (place: 'dock' | 'sheet') => <PlusMenu place={place} tools={!!data.tools} onOpen={open} onOpenChange={place === 'dock' ? onPlus : undefined} />
   /* a folded thread can take the focused control with it (a removed element fires no blur): read where the focus is once it has gone */
   useEffect(() => {
     if (inThread) return
@@ -421,7 +406,7 @@ export function MaisonDock({ data }: { data: DockData }) {
       <DockComposer value={text} onChange={(v) => { setText(v); loadRecent() }} onSubmit={submit} onStop={stop} reading={reading} about={chip}
                     onClearAbout={() => { setAbout(null); if (place === 'dock') deskInput.current?.focus() /* the pill stays in use: the caret goes back to the words */ }}
                     placeholder={place === 'sheet' && entries.length ? FOLLOW_UP_PLACEHOLDER : chip ? `Ask about ${chip.label}…` : layout === 'desk' ? FIELD_PLACEHOLDER : FIELD_PLACEHOLDER_SHORT}
-                    inputRef={place === 'dock' ? deskInput : sheetInput} menu={live && (!SALES_DEMO || !!data.tools) ? plus(place) : null} keyHint={mouse && (place === 'sheet' || !engaged)} onEscape={escape}
+                    inputRef={place === 'dock' ? deskInput : sheetInput} menu={live && !!data.tools ? plus(place) : null} keyHint={mouse && (place === 'sheet' || !engaged)} onEscape={escape}
                     onFocus={() => { loadRecent(); if (desk && entries.length) setFolded(false) }} place={place} testId={place === 'dock' ? 'dock-field' : 'dock-sheet-field'} />
     )
   }
@@ -504,7 +489,7 @@ export function MaisonDock({ data }: { data: DockData }) {
       </Drawer>
 
       {/* a tablet held upright, a phone: the house Sheet holds the conversation, the suggestions and the field at its foot */}
-      <Sheet open={!desk && sheetOpen} onClose={() => setSheetOpen(false)} title="Maison AI" label="Maison AI" lift={lift} bodyClassName={styles.sheetBody}
+      <Sheet open={!desk && sheetOpen} onClose={() => setSheetOpen(false)} title="Maison AI" label="Maison AI" bodyClassName={styles.sheetBody}
              footer={<div className={styles.sheetFoot}>{chipsRow('sheet')}{composer('sheet')}</div>}>
         <div className={styles.sheetThread} role="log" aria-live="polite" aria-label="Maison AI’s answers" data-testid="dock-sheet-thread">
           {entries.length ? (
@@ -515,14 +500,13 @@ export function MaisonDock({ data }: { data: DockData }) {
           ) : <p className={styles.welcome}>Ask about leads, {wordsFor('todo').many}, quotes, schedules and money — Maison AI answers from the studio’s records, and shows you any change before it happens.</p>}
         </div>
       </Sheet>
-      {reset.dialog}
     </>
   )
 }
 
 /** The + beside the field: the tools that read a file for you — Maison AI doesn't take files in the box yet (its `attach` answer's words and
     doors) — and, under a rule, the prototype's reset (it lived in the floating button's sheet, which steps aside here). */
-function PlusMenu({ place, tools, onOpen, onReset, onOpenChange }: { place: 'dock' | 'sheet'; tools: boolean; onOpen: (href: string) => void; onReset: () => void
+function PlusMenu({ place, tools, onOpen, onOpenChange }: { place: 'dock' | 'sheet'; tools: boolean; onOpen: (href: string) => void
   /** (the calm pass, C4) the dock keeps the field in use while the menu is open — its focus is in the menu's portal then */
   onOpenChange?: (open: boolean) => void }) {
   const [open, setOpenState] = useState(false)
@@ -535,8 +519,8 @@ function PlusMenu({ place, tools, onOpen, onReset, onOpenChange }: { place: 'doc
   const go = (href: string) => { setOpen(false); onOpen(href) }
   return (
     <span ref={anchor} className={styles.plus}>
-      <Tooltip label={SALES_DEMO ? 'Read a file' : tools ? 'Read a file · reset the prototype' : 'Reset the prototype'} disabled={open}>
-        <IconButton icon="add" label={SALES_DEMO ? 'Read a file' : tools ? 'Read a file, or reset the prototype' : 'Reset the prototype'} variant="bare" aria-haspopup="menu" aria-expanded={open}
+      <Tooltip label="Read a file" disabled={open}>
+        <IconButton icon="add" label="Read a file" variant="bare" aria-haspopup="menu" aria-expanded={open}
                     onClick={() => setOpen((o) => !o)} data-testid={place === 'dock' ? 'dock-plus' : 'dock-sheet-plus'} />
       </Tooltip>
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} role="menu" width={320} sheetTitle="Maison AI">
@@ -550,8 +534,7 @@ function PlusMenu({ place, tools, onOpen, onReset, onOpenChange }: { place: 'doc
             <DropdownDivider />
           </>
         ) : null}
-        {/* (the sales demo 2026-11-30, W-02) a sales build keeps Reset in the studio menu's Demo fold ("Reset demo data"); without the flag it stays here */}
-        {SALES_DEMO ? null : <DropdownItem onSelect={() => { setOpen(false); onReset() }} help={`Prototype only — leads, ${wordsFor('todo').many} and settings go back to the base state`}>Reset prototype to base</DropdownItem>}
+        {/* (Round 19 — SH-M5, REG-8197) Reset prototype to base lives in the studio menu's Demo group now, one door */}
       </PortalMenu>
     </span>
   )

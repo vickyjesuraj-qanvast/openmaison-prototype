@@ -323,8 +323,12 @@ const notesCount = () => {
       /* P9 under a finger: a tap on a tab's count says what it counts, and stays on the page */
       const before = t.url()
       const count = t.locator(`${STRIP} [data-testid="tab-count"]`).first()   // (the standard page 2026-11-25, a deliberate change) the house strip
-      await count.tap(); await t.waitForTimeout(700)
-      ok(/needs? your attention/.test(await words(t.locator('[role="tooltip"]'))) && t.url() === before, 'a tap on a count says what it counts, and stays', await words(t.locator('[role="tooltip"]')))
+      /* (r19 2026-12-03, a deliberate change — lane A: a tap on a tab's count opens the tab; a LONG press says what it counts and stays) */
+      const cdp = await tab.newCDPSession(t), cb2 = await count.boundingBox(), at = { x: cb2.x + cb2.width / 2, y: cb2.y + cb2.height / 2 }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }); await t.waitForTimeout(800)
+      const said = await words(t.locator('[role="tooltip"]'))
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await t.waitForTimeout(600)
+      ok(/needs? your attention/.test(said) && t.url() === before, 'a long press on a count says what it counts, and stays (r19 2026-12-03, a deliberate change)', said)
       await tab.close()
       const up = await browser.newContext({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true })
       const u = await up.newPage(); await go(u, `/projects/${P}/schedule`)

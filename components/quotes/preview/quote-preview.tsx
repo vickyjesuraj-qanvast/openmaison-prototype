@@ -102,7 +102,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
   const [internal, setInternal] = useState(false)
   const [panel, setPanel] = useState(openPanel && !data.kept && !readOnly)
   const tabletDown = useMediaQuery(TABLET_DOWN)
-  const sheet = useSheetLayout()
+  const sheet = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the preview's phone bar and foot are ≤767 stylesheets; a sideways phone keeps the paper's tablet frame
   /* (K3 — P-05) the phone's reading layout and the touch widths' one-line bar; printing always draws the paper as the desk does */
   const phone = sheet && !print
   const touch = tabletDown && !print
@@ -240,16 +240,16 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
   const ask = sendCtx.ask
   const approvalAsk = useMemo(() => {
     if (!ask) return null
-    const place: 'lead' | 'project' = quote.kind === 'variation' ? 'project' : 'lead'
+    const place: 'lead' | 'project' = quote.kind === 'variation' && quote.project ? 'project' : 'lead'   // (Round 19, ASK-E) an order with no project yet is the lead's
     const q = data.data.quote
     return {
       route: approvalRoute({ mode: ask.mode, senderId: ask.meId, leadMemberIds: ask.leadMemberIds, members: ask.members }),
       studioNames: studioApproverNames(ask.members, ask.backupApproverIds),   // (the pending calls build 2026-11-03, card p1-c2)
-      where: quote.kind === 'variation' ? quote.project?.name ?? 'this project' : `${possessive(data.data.client.name)} lead`, place,
+      where: quote.kind === 'variation' && quote.project ? quote.project.name : `${possessive(data.data.client.name)} lead`, place,
       checks: sendChecks(data.data.items, { typicalLines: ask.typicalLines, costs, floorPct: ask.floorPct, pricing: { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: q.discounts, gstRule: q.gstRule ?? null }, tradeMarkups: ask.tradeMarkups ?? null, trades: ask.trades ?? [], grades: data.data.grades ? data.data.grades.names : null, pick: data.data.grades?.picked ?? null }),   // (item 6b, the wave's landing) the studio's trade defaults · (wave C — item 1) both grades
       onShowLines: () => router.push(`${back}${back.includes('?') ? '&' : '?'}section=items`),
     }
-  }, [ask, quote.kind, quote.project?.name, data.data, costs, router, back])
+  }, [ask, quote.kind, quote.project, data.data, costs, router, back])
   const quoteSend = useQuoteSend({
     approvalAsk,
     quote: { id: quote.id, number: quote.number, leadId: quote.leadId, version: quote.version, confirmToken: quote.confirmToken }, status: status as QuoteStatus,

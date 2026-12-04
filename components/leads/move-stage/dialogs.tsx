@@ -9,7 +9,7 @@ import { useOnTheMove } from '@/components/leads/log/use-move-layout'
 import logStyles from '@/components/leads/log/log.module.css'
 import { MSG } from '@/lib/forms'
 import { displayDate, displayDateNear, inputDate, parseInputDate, parseInputDateTime, daysFromToday } from '@/lib/format'
-import { DEFAULT_HOLD_DURATION, HOLD_DURATIONS, holdDurationLabel, holdFollowUpAt } from '@/lib/leads/enums'
+import { DEFAULT_HOLD_DURATION, HOLD_DURATIONS, holdDurationLabel, holdFollowUpAt, stageLabel } from '@/lib/leads/enums'
 import { DEFAULT_HOLD_REASONS, DEFAULT_LOST_REASONS, LOST_COMPETITOR, LOST_POSTPONED, type LeadReason } from '@/lib/settings/types'
 import { ChoiceChips, DateField, Dropzone, TextField } from './fields'
 import styles from './wizard.module.css'
@@ -103,7 +103,7 @@ export function AutoFillDialog({
 export const SUGGESTED_TODO = 'Prepare sample designs and floor plan illustrations for the client'
 
 export function SuggestedTasksDialog({
-  open, onClose, onSave, autoAdded, autoAddedDue, suggestions, picked, onToggle, title = `Suggested ${wordsFor('todo').many}`, width = 400, variant = 'wizard', onSkip, skipLabel = 'Cancel',
+  open, onClose, onSave, autoAdded, autoAddedDue, suggestions, picked, onToggle, title = `Suggested ${wordsFor('todo').many}`, width = 400, variant = 'wizard', onSkip, skipLabel = 'Cancel', moves = false,
 }: {
   /** (UHD-060) The auto-added row's due when its words don't carry it — the log sheet's call-back ("Call Kelvin back") is dated apart from its title.
       Unset = read from the title, as the window's reminder writes it. */
@@ -112,6 +112,9 @@ export function SuggestedTasksDialog({
   /** (UX audit 2026-09-30, L10) The footer's secondary button when it does more than close: the Move stage window's "Move without
       tasks" completes the move, while ✕ / Esc (`onClose`) go back to the log. Without it the button is Cancel and closes. */
   onSkip?: () => void; skipLabel?: string
+  /** (round 19, LD-25) The Move stage window's step: Save completes the move, so the primary names it by its count — "Add 1 to-do and move", off while
+      nothing is ticked (it did what "Move without to-dos" does, under the word "Save"). Notes › Add tasks keeps "Save". */
+  moves?: boolean
   /** (REG-319) Empty when nothing was scheduled — the auto-added row is then left out. Its due is read from its own words (`reminderDueOf`). */
   autoAdded: string; suggestions: string[]
   picked: Set<string>; onToggle: (s: string) => void
@@ -121,8 +124,11 @@ export function SuggestedTasksDialog({
 }) {
   const notes = variant === 'notes'
   /* (Leads on the move, B-23) the feet's buttons take the 48 target on a finger — the label and the desk untouched (wizard.module.css .touchBtn) */
+  const T = wordsFor('todo')
+  const n = (autoAdded ? 1 : 0) + suggestions.filter((x) => picked.has(x)).length
+  const primary = moves ? (n === 0 ? `Add ${T.many} and move` : `Add ${n} ${n === 1 ? T.one : T.many} and move`) : 'Save'
   const footer = <><Button variant="secondary" appearance="outlined" onPress={onSkip ?? onClose} className={styles.touchBtn}>{skipLabel}</Button>
-                   <Button onPress={onSave} className={styles.touchBtn}>Save</Button></>
+                   <Button onPress={onSave} isDisabled={moves && n === 0} className={styles.touchBtn} data-testid={moves ? 'suggested-primary' : undefined}>{primary}</Button></>
   const list = <ProposedTodos label={title} autoAdded={autoAdded} autoAddedDue={autoAddedDue} suggestions={suggestions} picked={picked} onToggle={onToggle} />
   if (notes) return <Dialog open={open} onClose={onClose} title={title} width={width} size="modal" footer={footer}>{list}</Dialog>
   return <Dialog open={open} onClose={onClose} title={title} width={width} footer={footer} nested>{list}</Dialog>
@@ -174,6 +180,11 @@ function ProposedTodos({ label, autoAdded, autoAddedDue, suggestions, picked, on
  * house Sheet, so a refusal said just before it opened is withdrawn (B-14). The desk and a tablet held sideways keep the two dialogs.
  * *(invented copy: "Mark as lost", "Why", "Follow up in")*
  */
+/** (round 19, LD-26) The park dialogs' line under their title: whose lead and where it stands now — "Audit-Ld Moves · Contacted" — as the Move stage
+    window's own subtitle says it; the old "Moving to …" only when the caller named no lead. */
+const whoseWords = (leadName: string | undefined, stage: string | undefined, fallback: string): string =>
+  leadName ? (stage ? `${leadName} · ${stageLabel(stage)}` : leadName) : fallback
+
 function ParkSheet({ open, onClose, title, leadName, onSave, testId, children }: {
   open: boolean; onClose: () => void; title: string; leadName?: string; onSave: () => void; testId: string; children: ReactNode
 }) {
@@ -196,8 +207,11 @@ function ReasonChips({ options, value, onChange, error, hint }: { options: reado
 }
 
 export function OnHoldDialog({
-  open, onClose, onSave, reason, setReason, openedAt, options = DEFAULT_HOLD_REASONS.map((r) => r.name), followUpOn = null, leadName, subtitle,
+  open, onClose, onSave, reason, setReason, openedAt, options = DEFAULT_HOLD_REASONS.map((r) => r.name), followUpOn = null, leadName, stage, subtitle,
 }: {
+  /** (round 19, LD-26) the lead's stage now — the desk dialog's line under its title is "<name> · <stage>", as the Move stage window's, never the
+      title said twice ("Put on hold · Moving to On hold") */
+  stage?: string
   /** (Leads on the move, P-04) the lead's name — the sheet on the move says whose hold it is */
   leadName?: string
   /** (UAT round 2026-11-02 — row 458) the desk dialog's line under its title in place of "Moving to On Hold" — the listing's bulk bar says how
@@ -261,7 +275,7 @@ export function OnHoldDialog({
      2026-10-27 — 2-29) the button says what happens, as Lost's twin does. */
   return (
     <Dialog open={open} onClose={close} title="Put on hold" width={400} size="form"
-            subtitle={<span className={styles.subtitle}>{subtitle ?? 'Moving to On hold'}</span>}   /* (the restore 2026-10-31 — R-66) it still says it is a stage move · (row 458) how many */
+            subtitle={<span className={styles.subtitle} data-testid="park-subtitle">{subtitle ?? whoseWords(leadName, stage, 'Moving to On hold')}</span>}   /* (the restore 2026-10-31 — R-66) it still says it is a stage move · (row 458) how many */
             footer={<><Button variant="secondary" appearance="outlined" onPress={close}>Cancel</Button>
                      <Button onPress={save}>Put on hold</Button></>}>
       <TextField label="Reason" required value={reason} onChange={setReason} mode="select"
@@ -287,8 +301,10 @@ export type LostDetail = { otherReason?: string; competitor?: string; restartAt?
  * block (the owner's call, 2026-09-24): Save never waits on it.
  */
 export function LostDialog({
-  open, onClose, onSave, reason, setReason, options = DEFAULT_LOST_REASONS.map((r) => r.name), reasons = DEFAULT_LOST_REASONS, contactCount = 0, today, competitorHint = null, onHoldInstead, leadName, subtitle,
+  open, onClose, onSave, reason, setReason, options = DEFAULT_LOST_REASONS.map((r) => r.name), reasons = DEFAULT_LOST_REASONS, contactCount = 0, today, competitorHint = null, onHoldInstead, leadName, stage, subtitle,
 }: {
+  /** (round 19, LD-26) the lead's stage now — see OnHoldDialog */
+  stage?: string
   /** (Leads on the move, P-04) the lead's name — the sheet on the move says whose it is */
   leadName?: string
   /** (UAT round 2026-11-02 — row 458) as On Hold's: "Moving 12 leads to Lost" in place of "Moving to Lost" */
@@ -383,7 +399,7 @@ export function LostDialog({
   /* (the calm UI build 2026-10-27 — 2-29) On Hold's twin: titled for what it does, the button the same verb — (the restore — R-66) its subtitle again */
   return (
     <Dialog open={open} onClose={close} title="Mark as lost" width={400}
-            subtitle={<span className={styles.subtitle}>{subtitle ?? 'Moving to Lost'}</span>}   /* (the restore 2026-10-31 — R-66) · (row 458) how many */
+            subtitle={<span className={styles.subtitle} data-testid="park-subtitle">{subtitle ?? whoseWords(leadName, stage, 'Moving to Lost')}</span>}   /* (the restore 2026-10-31 — R-66) · (row 458) how many */
             footer={<><Button variant="secondary" appearance="outlined" onPress={close}>Cancel</Button>
                      <Button onPress={save}>Mark as lost</Button></>}>
       <TextField label="Reason" required value={reason} onChange={setReason} mode="select"

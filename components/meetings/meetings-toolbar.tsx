@@ -48,7 +48,7 @@ export function MeetingsToolbar({ title, bare, query, onQuery, onNew, onColumns,
      applied dot while one is on. It stands only while something waits (with nothing to narrow to, the list is All). The chips' words, counts and
      press are the menu's rows; the tab's own count (the strip's "Meetings · 1") still says what waits at rest. */
   const waiting = todos.save > 0 || todos.write > 0
-  const phone = useSheetLayout()   // ≤767 the pill takes a line of its own under the title and the glyphs (the calm build's T-15 place for the chips)
+  const phone = useSheetLayout({ sideways: false })   // ≤767 the pill takes a line of its own under the title and the glyphs (the calm build's T-15 place for the chips)
   const show = waiting ? (
     <span className={styles.todo} data-testid="meetings-show">
       <ShowPill testId="meetings-show-pill" value={todos.on ?? 'all'} defaultValue="all" sheetTitle="Show" onChange={(v) => todos.onPick(v === 'save' || v === 'write' ? v : null)}
@@ -101,7 +101,7 @@ export function MeetingsToolbar({ title, bare, query, onQuery, onNew, onColumns,
 /** New Meeting ▾ — Plan a meeting · Start a meeting now · Write up a meeting · Upload a recording. `filled` in a page header (Tools' page). */
 export function NewMeetingMenu({ onNew, filled = false, plus = false }: { onNew: (k: NewMeetingKind) => void; filled?: boolean; /** (the Projects polish 2026-11-26) "+ New meeting ▾", as its siblings' creates wear the + on a project */ plus?: boolean }) {
   const [open, setOpen] = useState(false)
-  const sheet = useSheetLayout()
+  const sheet = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the one-row toolbar is a ≤767 stylesheet; held sideways the tablet's toolbar has the width
   const pick = (k: NewMeetingKind) => () => { setOpen(false); onNew(k) }
   return (
     <span className={styles.menuWrap}>

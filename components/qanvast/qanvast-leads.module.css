@@ -242,3 +242,5 @@
 .window { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%; }
 .window[data-state='expired'], .window[data-state='capped'] { color: var(--om-color-on-surface-secondary); }
 .kebabWrap { position: relative; display: inline-flex; }
+/* (round 19, lane M — ST-21) a phone held sideways: the page header scrolls away (page-header.module.css), the strip pins at the top */
+@media screen and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) { .stickyTabs.stickyTabs { top: 0; } }

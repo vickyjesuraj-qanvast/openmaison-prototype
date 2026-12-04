@@ -51,14 +51,13 @@
   border-radius: var(--om-radius-1);
   text-decoration: none; text-underline-offset: 2px; text-decoration-thickness: 1px; transition: color var(--motion-hover);
 }
-.row:hover .name, .name:hover { color: var(--om-color-primary-default); text-decoration: underline; }
+@media (hover: hover) { .row:hover .name, .name:hover { color: var(--om-color-primary-default); text-decoration: underline; } }
 .name:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 
 /* Status: the card's ribbon word, then its note on one line ("Sarah · 2d ago · v1 still prints", "unpublished changes"). */
 .status { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .statusWord { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .statusWord[data-tone='draft'] { color: var(--om-color-on-surface-secondary); }
-.statusWord[data-tone='await'] { color: var(--om-color-primary-default); }
 .statusNote { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .usedLink { composes: link from '../../om/text-link.module.css'; white-space: nowrap; }   /* (REG-729) the house text link — the hover ink, no underline */
 .muted { color: var(--om-color-on-surface-secondary); white-space: nowrap; }

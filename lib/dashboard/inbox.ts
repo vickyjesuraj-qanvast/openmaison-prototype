@@ -123,6 +123,10 @@ export type InboxRow = {
   /** Why it can't be set aside, when it can't (the ⋮'s help line). */
   stays?: string
   rank: number
+  /** (Round 19 — ASK-C, REG-8191) When an approval began to wait (ms) — its band sorts oldest first by it. */
+  since?: number
+  /** (Round 19 — ASK-C) "waiting 3 days", the row's age, said by the server on the studio's day. */
+  age?: string
   /** How the greeting names it when it is the first. */
   phrase?: string
   /** What the row is about — a lead or a project (Ask about this, the Since chips). */
@@ -162,7 +166,8 @@ export const INBOX_SHOWN_PHONE = 4
    "Everywhere") **Overdue** — the house's one word for past its day, as the To-dos' Overdue group, the bell and every row say it; the key `late`
    stays */
 export const CHIP_LABEL: Record<InboxChip, string> = { all: 'All', ok: 'Approvals', client: 'Clients waiting', late: 'Overdue' }
-const CHIP_ORDER: InboxChip[] = ['all', 'ok', 'client', 'late']
+/* (Round 19 — SH-29, REG-8205) Overdue right after All: on a narrow card it is the chip that must never go off the rail */
+const CHIP_ORDER: InboxChip[] = ['all', 'late', 'ok', 'client']
 
 /* ── a row's caption: one short line (the calm pass 2026-10-26) ───────────────────────────────────────────────────────────────────────── */
 
@@ -207,10 +212,23 @@ export function chipsOf(rows: Pick<InboxRow, 'group' | 'ok' | 'tone'>[]): InboxD
   return CHIP_ORDER.map((key) => ({ key, label: CHIP_LABEL[key], count: rows.filter((r) => inChip(r, key)).length })).filter((g) => g.key === 'all' || g.count > 0)
 }
 
-/** Needs you's order: Your OK first, then Q-03's places (the rank); inside a place, what is late first, then as its producer listed it. */
-export function orderInbox<T extends Pick<InboxRow, 'ok' | 'rank' | 'tone'>>(rows: T[]): T[] {
+/**
+ * (Round 19 — ASK-C, REG-8191) The approvals' own order, one everywhere (the Dashboard's Needs card, the bell's Waiting on you, the count): what holds up a
+ * client first (a held update, a quote, a payment to confirm), then money out (a bill, an expense), then the studio's house (the Price book, a template, AI
+ * credits) — oldest first inside each. A row is placed by its kind; the producers' `since` is the age.
+ */
+export const approvalBand = (kind: string): 0 | 1 | 2 => {
+  if (/^(need:)?(review-update|approve-update|approve-done|approve-quote|confirm-payment|invoice-review|countersign)|^(quote-approve|named-update|payment-ask|named-payment)$/.test(kind)) return 0   // holds up a client
+  if (/^need:cost-|^need:todo-ask$|^(need:)?(approve-expense|approve-bill|bill-check|bill_check)/.test(kind)) return 1   // money out (a purchase order, a bill, an expense, a commission ask)
+  return 2   // the studio's house (the Price book, a template, a time ask, AI credits…)
+}
+
+/** Needs you's order: Your OK first (by `approvalBand`, oldest first), then Q-03's places (the rank); inside a place, what is late first, then as its producer listed it. */
+export function orderInbox<T extends Pick<InboxRow, 'ok' | 'rank' | 'tone'> & { kind?: string; since?: number }>(rows: T[]): T[] {
   const toneRank = (r: T) => (r.tone === 'late' ? 0 : 1)
-  return rows.map((r, i) => ({ r, i })).sort((a, b) => Number(b.r.ok) - Number(a.r.ok) || a.r.rank - b.r.rank || toneRank(a.r) - toneRank(b.r) || a.i - b.i).map(({ r }) => r)
+  const band = (r: T) => (r.ok ? approvalBand(r.kind ?? '') : 0)
+  const age = (r: T) => (r.ok ? r.since ?? Number.POSITIVE_INFINITY : 0)
+  return rows.map((r, i) => ({ r, i })).sort((a, b) => Number(b.r.ok) - Number(a.r.ok) || band(a.r) - band(b.r) || (age(a.r) === age(b.r) ? 0 : age(a.r) < age(b.r) ? -1 : 1) || a.r.rank - b.r.rank || toneRank(a.r) - toneRank(b.r) || a.i - b.i).map(({ r }) => r)
 }
 
 /** Q-03's places on one scale: a hold's Resume and Start right after the approvals, then money, Complete handover, the client waiting on us,

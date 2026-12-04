@@ -43,6 +43,10 @@ const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const parts = (n: number) => { const u = new Date(n * DAY_MS); return { d: u.getUTCDate(), m: u.getUTCMonth(), y: u.getUTCFullYear(), w: u.getUTCDay() } }
 /** The canvas's day: "Fri 13 Nov". */
 export const dayLabel = (n: number): string => { const p = parts(n); return `${WD[p.w]} ${p.d} ${MON[p.m]}` }
+/** (Round 19, PRJ-15 · M6) A day as the house says it on a screen: "4 Jan" this year, "4 Jan ’27" any other — the `…Near` helpers' rule on the schedule's own day numbers; `today` is the studio's day. */
+export const dayNear = (n: number, today: number): string => { const p = parts(n); return `${p.d} ${MON[p.m]}${p.y !== parts(today).y ? ` ’${String(p.y).slice(2)}` : ''}` }
+/** The canvas's day with its year only when not this year: "Mon 4 Jan ’27" — the summary's sentences. */
+export const dayLabelNear = (n: number, today: number): string => `${dayLabel(n)}${parts(n).y !== parts(today).y ? ` ’${String(parts(n).y).slice(2)}` : ''}`
 /** "13 Nov". */
 export const dayMonth = (n: number): string => { const p = parts(n); return `${p.d} ${MON[p.m]}` }
 /** The canvas's range: "21 – 28 Aug", "31 Aug – 18 Sep", "28 Dec – 4 Jan 2027". (round 15 2026-11-27 — Vicky: "go ahead with as you recommend",
@@ -379,7 +383,7 @@ export function rowLine(m: Milestone, today: number, o: { was?: { start: number;
   const parts: string[] = []
   /* (gaps build, package C — 8 · 5) what waits on an Owner or an Admin comes first: a Done to approve, more time asked */
   if (m.doneAsked) parts.push('Done — waiting for approval')
-  if (o.moreTo != null) parts.push(`More time asked, to ${dayLabel(o.moreTo)}`)
+  if (o.moreTo != null) parts.push(o.moreTo > m.end ? `Asks ${o.moreTo - m.end} more ${o.moreTo - m.end === 1 ? 'day' : 'days'} (to ${dayMonth(o.moreTo)})` : `Asks to finish ${spanWord(m.end - o.moreTo)} sooner (to ${dayMonth(o.moreTo)})`)   // (Round 19, PRJ-05) the ask in days against the end it has now; the days against the plan are the tooltip's
   if (m.status === 'blocked') parts.push('Blocked')
   if (m.waiting && o.waitingWho) {
     const days = !late && m.waiting.since !== null ? Math.max(0, today - m.waiting.since) : null
@@ -504,14 +508,14 @@ export function summaryOf(list: Milestone[], snap: ScheduleSnapshot | null, toda
   if (!h) return { headline: 'No milestones yet.', line: '' }
   if (o.hold && !live.every((m) => m.status === 'done')) {
     const until = o.hold.until !== null ? dayOf(new Date(o.hold.until)) : null
-    const resumes = until === null ? 'no resume date yet' : until < today ? `was to resume ${dayLabel(until)}` : `resumes ${dayLabel(until)}`
+    const resumes = until === null ? 'no resume date yet' : until < today ? `was to resume ${dayLabelNear(until, today)}` : `resumes ${dayLabelNear(until, today)}`
     const reason = o.hold.reason.trim().replace(/[.!?]+$/, '')
-    return { headline: `On hold since ${dayMonth(dayOf(new Date(o.hold.since)))}, ${resumes}.`, line: `${reason ? `${reason.replace(/^./, (c) => c.toUpperCase())}. ` : ''}Nothing counts as overdue while the project is on hold.` }
+    return { headline: `On hold since ${dayNear(dayOf(new Date(o.hold.since)), today)}, ${resumes}.`, line: `${reason ? `${reason.replace(/^./, (c) => c.toUpperCase())}. ` : ''}Nothing counts as overdue while the project is on hold.` }
   }
   /* (B-39) "handover" only when the last milestone is named so; else the schedule's finish */
   const named = namedHandover(h)
   /* (the consistency round 2026-11-25, A3-05) one handover date — the completion's when there is one — and no "Every milestone is done." (Done n of n says it) */
-  if (live.every((m) => m.status === 'done')) { const on = o.completedDay ?? h.end; return { headline: named || o.completedDay != null ? `Handed over on ${dayLabel(on)}.` : `Finished on ${dayLabel(on)}.`, line: '' } }
+  if (live.every((m) => m.status === 'done')) { const on = o.completedDay ?? h.end; return { headline: named || o.completedDay != null ? `Handed over on ${dayLabelNear(on, today)}.` : `Finished on ${dayLabelNear(on, today)}.`, line: '' } }
   /* the handover moved since the client last saw it — what moved, and what moved with it */
   const sharedH = snap?.handover ? dayOfIso(snap.handover) : null
   if (sharedH !== null && sharedH !== h.end) {
@@ -528,7 +532,7 @@ export function summaryOf(list: Milestone[], snap: ScheduleSnapshot | null, toda
     const span = `${spanWords(d)} ${d > 0 ? 'later' : 'earlier'}`
     /* (the consistency round 2026-11-25, A1-06 · A4-03) the summary keeps its headline; what moved is each row's own ("Ends Thu 10 Dec · was Thu 3 Dec",
        "+7 days") — `line` is kept for a reader that wants the sentence (`withRows`) */
-    return { headline: named ? `Handover moves to ${dayLabel(h.end)}, ${span}.` : `The schedule now ends ${dayLabel(h.end)}, ${span}.`, line: o.withRows ? line : '' }
+    return { headline: named ? `Handover moves to ${dayLabelNear(h.end, today)}, ${span}.` : `The schedule now ends ${dayLabelNear(h.end, today)}, ${span}.`, line: o.withRows ? line : '' }
   }
   const late = live.filter((m) => isLate(m, today))
   /* (B-05) a blocked milestone is not under way: it has its own clause, with what it waits on */
@@ -595,14 +599,18 @@ export function nextPayment(list: Milestone[], payments: PaymentOption[], today:
   return tied.sort((a, b) => a.day - b.day)[0] ?? null
 }
 /** (B-20) The Next payment figure in Money's words: "30% overdue since 2 Oct" · "30% · payment to confirm" · "30% part paid · due 9 Oct" ·
-    "30% due 18 Sep" · "30% on 20 Nov". */
-export function nextPaymentWords(n: { payment: PaymentOption; day: number; overdue: boolean; passed: boolean }): string {
+    "30% due 18 Sep, in 5 days" · "30% ready to send" · "30% on 20 Nov". (Round 19 — PRJ-01) A payment is "due" only once its invoice is sent: an
+    unsent one that is ready says "ready to send" (the studio's to do), never "due 7 Nov" in red; `paymentWords`' (lib/projects/money.ts) story. */
+export function nextPaymentWords(n: { payment: PaymentOption; day: number; overdue: boolean; passed: boolean }, today?: number): string {
   const pct = payMarkWord(n.payment), state = n.payment.invoice?.state   // (S44O — row 297) a fixed fee says its amount — (the studio knobs 2026-11-27) as card money
   if (n.overdue) return `${pct} overdue since ${dayMonth(n.day)}`
   /* (the calm UI build 2026-10-27, 3-23 · W-571) a payment to confirm says its sum — "S$ 13,370 to confirm" — not the share and a phrase */
   if (state === 'to_confirm') { const sum = n.payment.invoice?.toConfirmMinor || n.payment.amountMinor; return sum ? `${moneyCard(sum)} to confirm` : `${pct} to confirm` }
   if (state === 'part_paid') return `${pct} part paid · due ${dayMonth(n.day)}`
-  return `${pct} ${state === 'sent' || n.passed ? 'due' : 'on'} ${dayMonth(n.day)}`
+  if (state === 'ready') return `${pct} ready to send`
+  if (state === 'awaiting') return `${pct} waiting for approval`
+  if (state === 'sent') { const d = today === undefined ? null : n.day - today; return `${pct} due ${dayMonth(n.day)}${d === null ? '' : d === 0 ? ', today' : d === 1 ? ', tomorrow' : d > 1 ? `, in ${d} days` : ''}` }
+  return `${pct} on ${dayMonth(n.day)}`
 }
 /** (B-29) Every tied stage paid — a finished job's Next payment reads "Paid in full". */
 export const paidInFull = (list: Milestone[], payments: PaymentOption[]): boolean => {

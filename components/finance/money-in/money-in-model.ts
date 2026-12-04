@@ -32,6 +32,14 @@ export const voKey = (v: Pick<MoneyInVariation, 'label'>) => v.label
 export const CREDIT_STATUS = { issued: { label: 'Issued', tone: 'green' as Tone }, void: { label: 'Void', tone: 'default' as Tone } }
 
 export type AnyRow = MoneyInInvoice | MoneyInPayment | MoneyInVariation | MoneyInCredit
+/** (round 19, ST-05 · ST-28 — REG-8330) Whether a row is still open — owed, waiting to be confirmed, a variation order not yet approved: the rows the lists put first and
+    the kind chips count. A credit note is a record, never open. */
+export function isOpenRow(kind: MoneyInKind, r: AnyRow): boolean {
+  if (kind === 'invoices') return !['paid', 'credited', 'void'].includes((r as MoneyInInvoice).status)
+  if (kind === 'payments') return (r as MoneyInPayment).status === 'to_confirm'
+  if (kind === 'variations') return !(r as MoneyInVariation).approved
+  return false
+}
 /** A row's status key, by kind. */
 export function statusOf(kind: MoneyInKind, r: AnyRow): string {
   if (kind === 'invoices') return (r as MoneyInInvoice).status

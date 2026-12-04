@@ -113,7 +113,7 @@ async function sw(scope, name) { const input = scope.getByRole('switch', { name 
   await step('editor: the first-visit hint and the Quote settings sentence', async () => {
     await page.reload(); await page.locator('[data-page]').first().waitFor(); await ready(page)
     ok('the first visit shows the hint under the top bar; once Got it is pressed it stays away', firstHint === 1 && await page.getByTestId('editor-hint').count() === 0)
-    await page.getByRole('tab', { name: 'Quote settings' }).click(); await page.waitForTimeout(300)
+    await page.getByRole('tab', { name: 'New quotes' }).click(); await page.waitForTimeout(300)   // (r19 2026-12-03, a deliberate change — REG-8351: the tab reads New quotes, on one line)
     const pane = await page.getByTestId('left-pane').innerText()
     ok('Quote settings says it all at rest — once you publish, quotes you have keep theirs, Apply defaults', /once you publish\. Quotes you already have keep their own settings; a Draft quote can take these from its template card \(Apply defaults\)/.test(pane.replace(/\s+/g, ' ')) && await page.getByTestId('defaults-how').count() === 0)
     await page.getByRole('tab', { name: 'Page' }).click(); await page.waitForTimeout(300)

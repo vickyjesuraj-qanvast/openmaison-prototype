@@ -30,6 +30,7 @@ import { outsideOf } from '@/lib/leads/outside'
 import styles from './tasks-table.module.css'
 import { BLANK_TASK_TITLE } from '@/lib/leads/task-title'   // (the pending calls build 2026-11-03 — card v1-blank-task)
 import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+import type { ListDivider } from '@/lib/listing-divider'
 import { clientOfTask, dueWordsIn, type TaskGroup } from '@/lib/leads/task-groups'   // (To-dos round 2) the one grouping rule, and a to-do's client
 
 const NO_HOVER = '(hover: none)'
@@ -45,6 +46,8 @@ export type TasksTableProps = {
   /** (To-dos round 2, D4) The list's groups in reading order, each with its to-dos as the list orders them and whether it is folded; one group
       keyed 'all' draws no head (the list isn't grouped). */
   groups: readonly TaskListGroup[]
+  /** (round 19 · LD-30) an All list's quiet divider before the done to-dos (lib/listing-divider.ts): drawn in the one ungrouped group, before its row `at`. */
+  divider?: ListDivider | null
   /** A group head's chevron: fold it or open it (for the visit). */
   onFold: (key: string) => void
   /** A group head's "+ Add a to-do" (on its hover / focus at a desk, always under a finger) — for the groups that take an add. */
@@ -163,7 +166,7 @@ type TaskColumnSets = { lead: readonly TableColumnDef[]; studio: readonly TableC
    still doesn't fit rests below a window width with a mouse (`deskHiddenBelow` — one tick in Column settings, a saved set wins, touch untouched):
    Tags first, then Creator, and on a project's narrower frame Status below 1440. At 1440: a lead's tab holds all seven; the To-dos place holds
    Creator and Status (Tags from 1600); a project's holds Status (Creator from 1600, Tags from 1680). */
-const SHOWN_TRACK: Record<string, string> = { creator: '140', tags: '160' }
+const SHOWN_TRACK: Record<string, string> = { creator: '96', tags: '160' }   /* (round 19 · LD-29) Creator is a face now: 96 holds its head word */
 const SHOWN_RESTS: Record<'lead' | 'studio' | 'project', Record<string, number>> = {
   lead: { tags: 1440 },
   studio: { creator: 1440, tags: 1600 },
@@ -197,7 +200,7 @@ const SORTABLE: Record<string, boolean> = { title: false, lead: false, milestone
  * anywhere on the row opens the to-do (the Edit pill went). The groups (D4) with their heads, the kept tick (D8).
  */
 export function TasksTable({
-  groups, onFold, onAddToGroup, kept, picking = null, now, selected, onSelect, unseen, descriptionMatches,
+  groups, divider = null, onFold, onAddToGroup, kept, picking = null, now, selected, onSelect, unseen, descriptionMatches,
   adding, addAt = null, addPreset = null, onAddSubmit, addKey, onAddCancel, addMembers, onAddAssign,
   renaming, onRenameInPanel, onRenameSubmit, onRenameCancel,
   onOpen, onOpenComments, onToggleDone, onAssign, onDue, onAddTags, onRowMenu, onEdit, onAddClick, columns, onReorder, leadPicker, pulse = null, milestonePicker, sort = null, onSort,
@@ -206,7 +209,7 @@ export function TasksTable({
   const [menuRow, setMenuRow] = useState<string | null>(null)
   /* (Leads on the move, L4 — P-10 · C-03 · C-05 · C-07) ≤767 the tasks are cards (task-card.tsx: whole names, the due chip, a hold selects);
      a touch tablet keeps the table with its tablet set, the due day's short words and the ⋮ frozen at the right. The server renders the desk. */
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the phone's cards are a ≤767 stylesheet; held sideways the table is the tablet's
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
   /** The rows on screen, in order — a folded group's are not (select all, a Shift range and the pulse read this). */
   const tasks = groups.flatMap((g) => (g.folded ? [] : g.tasks))
@@ -289,12 +292,15 @@ export function TasksTable({
           {groups.map((g) => (
             <Fragment key={g.group.key}>
               {g.group.key === 'all' ? null : <GroupHead group={g.group} n={g.tasks.length} folded={g.folded} onFold={onFold} onAdd={onAddToGroup} studio={studio} />}
-              {g.folded ? null : g.tasks.map((task) => (
+              {g.folded ? null : g.tasks.map((task, i) => (
+                <Fragment key={task.id}>
+                {divider && g.group.key === 'all' && divider.at === i ? <p className={cardStyles.divider} data-testid="list-divider"><span data-testid="list-divider-label">{divider.label}</span></p> : null}
                 <TaskCard key={task.id} task={task} group={g.group.key} now={now} unseen={unseen.has(task.id)} fresh={flash === task.id} kept={kept.has(task.id)} selected={selected.has(task.id)} selectMode={selectMode}
                   descriptionMatch={descriptionMatches?.has(task.id) ?? false} studio={studio && showFor} milestone={milestoneOf(task)}
                   menuOpen={menuRow === task.id} onMenuToggle={() => setMenuRow((m) => (m === task.id ? null : task.id))} onMenuClose={() => setMenuRow(null)}
                   onToggleSelect={() => toggleOne(task.id, indexOf(task.id), false)} onOpen={(t) => onOpen(t, tableEl.current ?? document.body)} onOpenComments={onOpenComments}
                   onToggleDone={onToggleDone} onAssign={onAssign} onRowMenu={onRowMenu} viewerRole={viewerRole} />
+                </Fragment>
               ))}
             </Fragment>
           ))}
@@ -309,8 +315,7 @@ export function TasksTable({
   }
   return (
     <div className={styles.card} role="table" data-drag-root="" aria-label={wordsFor('todo').Many} data-kb-list="task" data-cols="lead-tasks" data-rest={rest} data-touch-tablet={touchTablet || undefined} data-select-mode={selectMode || undefined} data-selecting={selectMode || undefined} style={{ ...(colVars ?? {}), '--table-min': `${floor}px` } as React.CSSProperties}>
-    <div ref={frame} className={styles.scroller} data-overflow={overflowing || undefined}
-         onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) }}>
+    <div ref={frame} className={styles.scroller} data-overflow={overflowing || undefined}>
     <div className={styles.table} ref={tableEl}>
       {/* Head row — selection head = a real select-all checkbox (check_box_outline_blank 24/Light in the mock); (D7) shown on the head's hover
           and once something is ticked */}
@@ -349,7 +354,13 @@ export function TasksTable({
         <Fragment key={g.group.key}>
           {g.group.key === 'all' ? null : <GroupHead group={g.group} n={g.tasks.length} folded={g.folded} onFold={onFold} onAdd={onAddToGroup} studio={studio} />}
           {addRow(g.group.key)}
-          {g.folded ? null : g.tasks.map((task) => (
+          {g.folded ? null : g.tasks.map((task, i) => (
+            <Fragment key={task.id}>
+            {divider && g.group.key === 'all' && divider.at === i ? (
+              <div className={styles.divider} role="row" data-testid="list-divider">
+                <span className={styles.dividerLabel} role="cell" aria-colspan={columns.length} data-testid="list-divider-label">{divider.label}</span>
+              </div>
+            ) : null}
             <TaskRowView L={L} viewerRole={viewerRole} group={g.group.key}
               onRenameInPanel={onRenameInPanel}
               key={task.id}
@@ -371,6 +382,7 @@ export function TasksTable({
               onOpen={onOpen} onOpenComments={onOpenComments} onToggleDone={onToggleDone} onAssign={onAssign} onDue={onDue} onAddTags={onAddTags}
               onRowMenu={onRowMenu} onEdit={onEdit} milestonePicker={milestonePicker}
             />
+            </Fragment>
           ))}
         </Fragment>
       ))}
@@ -825,8 +837,9 @@ function TaskRowView({
       <div className={`${styles.cell} ${styles.colCreator} ${L.pinned('creator') ? styles.pin : ''}`} role="cell" data-col="creator" data-pin-edge={L.edge('creator') || undefined} style={L.style('creator')}>
         {task.creator ? (
           <>
-            <Avatar name={task.creator.name} color={task.creator.color} size={24} tooltip={false} />
-            <span className={styles.creatorName}>{task.creator.name}</span>
+            {/* (round 19 · LD-29) a face — the To-dos rule, who as faces — the name on its hover tooltip and for a screen reader; the track no longer cuts a long name */}
+            <Avatar name={task.creator.name} color={task.creator.color} size={24} />
+            <span className="visually-hidden" data-testid="task-row-creator">{task.creator.name}</span>
           </>
         ) : (
           <span className={styles.creatorName}>—</span>
@@ -849,10 +862,14 @@ function TaskRowView({
             </button>
           </Tooltip>
         ) : (
-          <Tooltip label="Set due date">
-            <IconButton icon="calendar_add_on" label={`Set due date for ${task.title}`} size={24} className={styles.rest}
-                        onClick={(e) => onDue(task, e.currentTarget)} />
-          </Tooltip>
+          <>
+            {/* (round 19 · LD-29) an empty value says "—" (the house rule); the calendar still waits for the pointer beside it */}
+            <span className={styles.creatorName} data-testid="task-row-due-empty">—</span>
+            <Tooltip label="Set due date">
+              <IconButton icon="calendar_add_on" label={`Set due date for ${task.title}`} size={24} className={styles.rest}
+                          onClick={(e) => onDue(task, e.currentTarget)} />
+            </Tooltip>
+          </>
         )}
       </div>
 

@@ -364,7 +364,11 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     const groups = await page.locator('[data-testid="notifications-panel"] section').evaluateAll((ss) => ss.map((s) => s.getAttribute('data-testid')))
     /* (the restore 2026-10-31, a deliberate change — R-09) back to UAT 11.06's rule: Due comes first while anything in it is late, under its head (the calm UI build had folded it at the end) */
     const lateRows = await page.locator('[data-testid="notifications-due"] [data-late]').count()
-    ok('g-bell with a late Due row, Due comes first', lateRows > 0 && groups[0] === 'notifications-due' && groups.includes('notifications-notices') && await page.getByTestId('notifications-due-fold').count() === 0, `${groups.join(' · ')} (late ${lateRows})`)
+    /* (r19 2026-12-03, a deliberate change — REG-8190, ASK-A: "Due turns red while anything is overdue. This replaces today's group reversal") All keeps one
+       order — Waiting on you pinned on top, the notices, then Due — and a late Due row turns the panel's Due red (`data-late`) instead of moving the group */
+    const lateMark = await page.getByTestId('notifications-panel').getAttribute('data-late')
+    const order = groups.filter((g) => ['notifications-waiting', 'notifications-notices', 'notifications-due'].includes(g))
+    ok('g-bell with a late Due row, the panel says it late — one order, Waiting on you on top (r19 2026-12-03, a deliberate change)', lateRows > 0 && lateMark !== null && JSON.stringify(order) === JSON.stringify(['notifications-waiting', 'notifications-notices', 'notifications-due'].filter((g) => order.includes(g))) && (order[0] === 'notifications-waiting' || !groups.includes('notifications-waiting')) && order.includes('notifications-due') && await page.getByTestId('notifications-due-fold').count() === 0, `${groups.join(' · ')} (late ${lateRows})`)
     const lines = await page.locator('[data-testid="notifications-due"] [data-testid="notification-row"] [data-late]').allInnerTexts()
     ok('g-weekday the bell’s late rows wear their day', lines.length > 0 && lines.every((l) => /^Due (today|(Sun|Mon|Tue|Wed|Thu|Fri|Sat),? \d{1,2} \w{3}( ’\d\d)?)/.test(l))   /* (the to-do consistency round 2026-11-20, a deliberate change) K1: "Due Thu 19 Nov · 10:00 AM · late" — the comma and year go, as the list says it */, lines.slice(0, 3).join(' | '))
     await shot(page, 'g-bell-due-first')
@@ -387,7 +391,8 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     await p.locator('[data-notifications-tile]').first().click().catch(async () => { await p.getByRole('button', { name: /Notifications/ }).first().click() })
     await p.getByTestId('notifications-panel').waitFor(); await p.waitForTimeout(1200)
     const groups = await p.locator('[data-testid="notifications-panel"] section').evaluateAll((ss) => ss.map((s) => s.getAttribute('data-testid')))
-    ok('phone 390 the bell’s sheet opens with Due first while late', groups[0] === 'notifications-due', groups.join(' · '))   // (the restore 2026-10-31, a deliberate change — R-09)
+    /* (r19 2026-12-03, a deliberate change — REG-8190) one order on a phone too: Waiting on you on top, Due last and red while late */
+    ok('phone 390 the bell’s sheet: Waiting on you on top, Due said late (r19 2026-12-03, a deliberate change)', (groups[0] === 'notifications-waiting' || !groups.includes('notifications-waiting')) && groups.includes('notifications-due') && (await p.getByTestId('notifications-panel').getAttribute('data-late')) !== null, groups.join(' · '))
     await shot(p, 'phone-bell')
     await p.goto(`${BASE}/leads/${SERENA}`); await ready(p)
     const row = p.getByTestId('next-follow-up')
@@ -421,7 +426,9 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     const groups = await page.locator('[data-testid="notifications-panel"] section').evaluateAll((ss) => ss.map((s) => s.getAttribute('data-testid')))
     /* (the restore 2026-10-31, a deliberate change — R-09) the Due rows are in sight under their head — no fold to open */
     const lateRows = await page.locator('[data-testid="notifications-due"] [data-late]').count()
-    ok('g-bell with nothing late, the Notices come first', lateRows === 0 && groups[0] === 'notifications-notices' && groups.includes('notifications-due'), `${groups.join(' · ')} (late ${lateRows})`)
+    /* (r19 2026-12-03, a deliberate change — REG-8190) nothing late: the same order (Waiting on you pinned, then the notices, then Due), and no late mark */
+    const order0 = groups.filter((g) => g !== 'notifications-waiting')
+    ok('g-bell with nothing late, the Notices come before Due — and nothing says late (r19 2026-12-03, a deliberate change)', lateRows === 0 && order0[0] === 'notifications-notices' && groups.includes('notifications-due') && (await page.getByTestId('notifications-panel').getAttribute('data-late')) === null, `${groups.join(' · ')} (late ${lateRows})`)
     await shot(page, 'g-bell-updates-first')
   })
 

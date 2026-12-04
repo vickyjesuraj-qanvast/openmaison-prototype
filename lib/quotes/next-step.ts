@@ -24,6 +24,8 @@ export type NextStep = {
   more: string | null
   /** The line's glyph, by state. */
   icon: string
+  /** (Round 19, DOC-08 — REG-8082) The sender's note for the approver, quoted on the card's second line: “Please check the margin” — Sarah. Null when there is none. */
+  quote?: string | null
 }
 
 export type QuoteFacts = {
@@ -43,7 +45,7 @@ export type QuoteFacts = {
   /** The client opened their link since it went out (pending modules S04). */
   opened: { at: number; count: number } | null
   /** Waiting for approval: who sent it and when — (UAT round 2026-11-01, item 7) and the member it was sent to (`toMe` = this viewer). */
-  waiting: { by: string | null; at: number | null; to?: string | null; toMe?: boolean } | null
+  waiting: { by: string | null; at: number | null; to?: string | null; toMe?: boolean; /** (Round 19, DOC-08) the sender's note for the approver */ note?: string | null } | null
   /** (item 7) Before it is sent: who checks it, by the studio's rule and the lead's members ("Alex, the other member on …, checks it");
       null = the studio's approvers. */
   checker?: string | null
@@ -62,6 +64,8 @@ export type QuoteFacts = {
   signedTotal: string | null
   /** (UAT round 2026-11-01, rows 514 · 515) its link is closed — another quote on the lead was confirmed or signed since it went out */
   closed?: { number: string; word: string } | null
+  /** (Round 19, ASK-E) the viewer may start a variation order from a signed or confirmed quote — the state's longer words say which door changes what */
+  startsVo?: boolean
   /** (UAT round 2026-11-01, rows 621 · 623) the client said yes first — it waits for the studio's countersign: when, and how they said it */
   countersign?: { at: number | null; word: string } | null
 }
@@ -93,8 +97,10 @@ export function nextStep(f: QuoteFacts, now: number): NextStep {
     const to = f.waiting?.toMe ? ' to you' : f.waiting?.to ? ` to ${f.waiting.to}` : ''
     const sent = `${by} sent it${to} for approval${when(f.waiting?.at ?? null, now)}.`
     const look = f.checks ? ` ${f.checks} ${f.checks === 1 ? 'check' : 'checks'} to look at first.` : ''
-    if (f.canApprove) return { primary: 'approve', label: 'Approve', lead: 'Next', icon: 'approval', text: `${sent}${look} Approve it, or request changes from ⋮.`, more: null }
-    return { primary: null, label: null, lead: null, icon: 'approval', text: `${sent} Waiting for ${f.waiting?.to ?? 'an Owner, an Admin or the backup approver'}.`, more: null }
+    /* (Round 19, DOC-08 — REG-8082) the sender's note is quoted under the line, and the decision sits in the foot (Request changes · Approve) — never "request changes from ⋮." */
+    const quote = f.waiting?.note ? `“${f.waiting.note}” — ${by}` : null
+    if (f.canApprove) return { primary: 'approve', label: 'Approve', lead: 'Next', icon: 'approval', text: `${sent}${look}`, more: null, quote }
+    return { primary: null, label: null, lead: null, icon: 'approval', text: `${sent} Waiting for ${f.waiting?.to ?? 'an Owner, an Admin or the backup approver'}.`, more: null, quote }
   }
   /* (UAT round 2026-11-01, rows 621 · 623) the client signed first: the studio's countersign is what they wait on — the signed copy goes with it.
      It holds nothing up (the lead, the project), so the state's own next step follows it on ⋮ and in the desk's banners. *(invented copy)* */
@@ -124,7 +130,7 @@ export function nextStep(f: QuoteFacts, now: number): NextStep {
   }
   if (f.status === 'Signed') {
     const signed = `signed${when(f.at, now)} — ${versionPhrase(f.version, !!f.r)} is the agreed quote`
-    const more = f.signedTotal ? `The client signed for ${f.signedTotal} — edits here don’t change the contract; a change after signing is a variation order.` : 'To change it, revise from ⋮ — this version stays as signed.'
+    const more = f.signedTotal ? `The client signed for ${f.signedTotal} — edits here don’t change the contract; a change after signing is a variation order.` : f.startsVo && !f.variation ? 'To change just part of it, add a variation order from ⋮; to change the whole quote, revise from ⋮ — this version stays as signed.' : 'To change it, revise from ⋮ — this version stays as signed.'
     if (f.contract) return { primary: 'contract', label: 'Open contract', lead: 'Next', icon: 'contract', text: `${signed}. The signed copy is on ${f.contract.title}.`, more }
     if (f.leadStage && f.leadStage !== 'Won' && f.leadStage !== 'Lost') return { primary: 'won', label: 'Move to Won', lead: 'Next', icon: 'task_alt', text: `${signed}. Move ${possessive(first)} lead to Won to start the project.`, more }
     return { primary: null, label: null, lead: null, icon: 'lock', text: `${signed[0]!.toUpperCase()}${signed.slice(1)}.`, more }

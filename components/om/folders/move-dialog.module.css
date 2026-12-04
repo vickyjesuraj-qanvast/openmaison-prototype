@@ -2,18 +2,9 @@
    Measurements: design-source/context/lead-files/04-dialogs-move-deleted.txt.
    (REG-725) The panel's look, the head and the foot are the house's (surfaceClasses.panel · SurfaceHead · SurfaceFoot,
    components/om/dialog.tsx): r12 at level 5; the 64 head (the title and the close) with its rule inside; the 68 foot, its top
-   rule always and the house shadow while the list scrolls (REG-322) — the mock's raw 0 25 50 @25 is gone. */
-.overlay {
-  overscroll-behavior: contain;
-  position: fixed; inset: 0; z-index: 110;   /* (REG-725) the dialogs' layer */
-  background: var(--om-color-overlay-60p);
-  display: flex; align-items: safe center; justify-content: center;
-  padding: 48px 0; overflow-y: auto;
-}
-.panel {
-  width: var(--om-modal-m); height: 600px; max-height: calc(100vh - 96px);
-}
-
+   rule always and the house shadow while the list scrolls (REG-322) — the mock's raw 0 25 50 @25 is gone.
+   (round 19, F-6) The shell — the scrim, the panel's 600 × 600, the ≤1024 clamp, the phone's bottom sheet with its grabber, the sideways phone's 8 — is the
+   house Dialog's (components/om/dialog.tsx, `bare`); this file keeps the body's layout and the foot's phone wrap. */
 /* (REG-725) The mock's second head row opens the body: the location row, then the note, V g16. The body pads 12, so the block adds
    the other 12 (the .folderHead / .create compensation) and sits on the house body's 24 from the head's rule and the panel's sides. */
 .where { display: flex; flex-direction: column; gap: var(--om-spacing-4); padding: var(--om-spacing-3) var(--om-spacing-3) 0; flex-shrink: 0; }
@@ -74,23 +65,11 @@
 .footerRight { display: inline-flex; align-items: center; gap: var(--om-spacing-3); }
 
 /* ── Responsive (REG-269) ─────────────────────────────────────────────────────────────────────────────
-   This modal carries its own shell (copied from the tasks filters modal), so it repeats the shared
-   Dialog clamp (components/om/dialog.module.css): ≤1024 it clamps to the viewport minus 48, ≤767 it is
-   a full-screen sheet. The browse rows are already fluid — only the paddings come down to the mobile 16
-   and the footer may wrap so New Folder · Cancel · Move never clip. */
-@media (max-width: 1024px) {
-  .overlay { padding: var(--om-spacing-12) var(--om-spacing-6); }
-  .panel { width: min(var(--om-modal-m), calc(100vw - 48px)); }
-}
+   The browse rows are fluid — only the paddings come down to the mobile 16 and the footer may wrap so New Folder · Cancel · Move never clip. */
 @media (max-width: 767px) {
-  .overlay { padding: 0; }
-  .panel { width: 100vw; height: 100dvh; max-height: 100dvh; }
-  /* Qualified, so they hold over the house head and foot (components/om/dialog.module.css) whichever stylesheet loads first. */
-  .panel .heading { padding: var(--om-spacing-5) var(--om-spacing-4); }
-  .body { padding: var(--om-spacing-3) var(--om-spacing-3) var(--om-spacing-4); }
+  .body { padding: var(--om-spacing-3) var(--om-spacing-4) var(--om-spacing-4); }   /* the sheet's 16 on the sides (REG-377) */
   .where { padding-left: 0; padding-right: 0; }   /* the location row stays on the head's 16, where it sat as the head's second row */
-  .panel .footer { padding: var(--om-spacing-4); flex-wrap: wrap; row-gap: var(--om-spacing-3); }
-  .panel .footer { padding-bottom: calc(var(--om-spacing-4) + env(safe-area-inset-bottom, 0px)); }   /* (REG-308) clears the home indicator (viewport-fit=cover); 16 where env() is 0 */
+  .footer.footer { flex-wrap: wrap; row-gap: var(--om-spacing-3); }
 }
 
 /* (REG-307) Touch ergonomics (REG-273) — also on a touch pointer up to 1024, so an iPad gets the same boxes. */
@@ -115,28 +94,5 @@
   .rowMove { opacity: 1; pointer-events: auto; }
 }
 
-/* (REG-377) The canvas draws Move file as a bottom sheet; it opened as a full-screen white page with ~400px of
-   empty white under the last row. Same conversion the shared Dialog performs (components/om/dialog.module.css),
-   with the grabber drawn by the panel itself so no markup changes, and head / body / footer on the REG-372 16. */
-@media (max-width: 767px) {
-  .overlay { padding: 0; align-items: flex-end; justify-content: stretch; }
-  .panel {
-    width: 100vw; max-width: 100vw; height: auto;
-    max-height: min(88dvh, calc(100dvh - 56px));
-  }
-  .overlay .panel { border-radius: var(--om-radius-3) var(--om-radius-3) 0 0; }   /* qualified, over the house panel's 12 all round */
-  .panel::before {
-    content: ''; flex-shrink: 0; align-self: center;
-    width: 56px; height: 4px; margin: var(--om-spacing-2) 0 var(--om-spacing-1);
-    border-radius: var(--om-radius-full); background: var(--om-color-surface-variant);
-  }
-  .panel .heading, .body, .panel .footer { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); }
-  .panel .heading { padding-top: var(--om-spacing-3); }
-}
-
-/* (responsive audit 2026-10-23, W1 — a bug fix) A phone held sideways (844 × 390, PHONE_SIDEWAYS): the 48 above and below left a 294 panel for the
-   folder list; there it spends 8 above and below, off a notched phone's home indicator (env() is 0 everywhere else). */
-@media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
-  .overlay { padding: var(--om-spacing-2) calc(var(--om-spacing-6) + env(safe-area-inset-right, 0px)) calc(var(--om-spacing-2) + env(safe-area-inset-bottom, 0px)) calc(var(--om-spacing-6) + env(safe-area-inset-left, 0px)); }
-  .panel { max-height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); }
-}
+/* The footer's shadow follows the list, this modal's own scroller (REG-322): the house foot lifts it while more of the list is below. */
+[data-move]:has(.list[data-overflows]:not([data-at-end])) > .footer { box-shadow: var(--om-shadow-modal-footer); }

@@ -16,7 +16,7 @@ import { LibraryDeletedSheet } from '@/components/company/templates/library-dele
 import { useRememberShape } from '@/lib/ghost-shape'
 import { MOBILE, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { withFrom } from '@/lib/nav'
-import { displayDateNear, displayDue, displayWhenNear, parseInputDateTime, titleCaseName, studioToday } from '@/lib/format'
+import { displayDateNear, displayDue, displayWhenNear, parseInputDateTime, studioToday } from '@/lib/format'
 import { meetingStepHref, meetingStepLabel } from '@/lib/meetings/next-step'   // (S42G) the stage the studio's rule allows
 import { clientMeetingPath, firstOf, standingOf, meetingHref } from '@/lib/meetings/model'
 import { inviteMessage } from '@/lib/meetings/words'
@@ -33,6 +33,7 @@ import { WriteUpDialog, type WriteUpValue } from './write-up-dialog'
 import styles from './meetings.module.css'
 import { wordsFor } from '@/lib/menu/model'
 import { useProjectContext } from '@/components/projects/project-context'   // (the Projects polish 2026-11-26) a completed project's first-run card
+import { leadNameOf } from '@/lib/leads/lead-name'   // (round 19 · LD-23) a name typed by hand is kept as typed
 
 export type MeetingsLead = { id: string; name: string; phone: string; email: string | null; stage: string; propertyType: string; propertyAddress: string | null; reachedMet: boolean }
 
@@ -197,7 +198,7 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
       void cancelMeeting(r.id).then((x) => {
         if ('error' in x) { fail('cancel the meeting', refusalOf(x.error)); return }
         refresh()
-        snackbar({ message: `${r.title} with ${firstOf(titleCaseName(r.leadName))} cancelled${x.undo.length ? ' — its reminder too' : ''}`, actionLabel: 'Undo', onAction: () => { void run('put the meeting back', () => undoCancelMeeting(r.id, x.undo), 'The meeting is back', { refresh: true }) } })
+        snackbar({ message: `${r.title} with ${firstOf(leadNameOf(r.leadName))} cancelled${x.undo.length ? ' — its reminder too' : ''}`, actionLabel: 'Undo', onAction: () => { void run('put the meeting back', () => undoCancelMeeting(r.id, x.undo), 'The meeting is back', { refresh: true }) } })
       }, () => fail('cancel the meeting'))
       return
     }
@@ -265,10 +266,10 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
       <PlanDialog open={!!plan} onClose={() => setPlan(null)} onSave={savePlan} team={team} client={forLead?.name ?? plan?.editing?.leadName ?? ''} defaults={plan?.defaults ?? {}} today={today} busy={busy} editing={!!plan?.editing} meetingId={plan?.editing?.id ?? null} />
       <WriteUpDialog open={!!writeUp} onClose={() => setWriteUp(null)} onSave={saveWriteUp} team={team} client={forLead?.name ?? ''} defaults={writeUp?.defaults ?? {}} today={today} busy={busy} start={writeUp?.start ?? 'notes'} />
       {invite ? (
-        <SendContractDialog open onClose={() => setInvite(null)} title="Send the invitation" subtitle={`${firstOf(titleCaseName(invite.row.leadName))} gets the day and the place, a calendar invite, and a way to say if the time doesn’t suit.`}
+        <SendContractDialog open onClose={() => setInvite(null)} title="Send the invitation" subtitle={`${firstOf(leadNameOf(invite.row.leadName))} gets the day and the place, a calendar invite, and a way to say if the time doesn’t suit.`}
           link={absolute(clientMeetingPath(invite.token))} copyDone="Invitation link copied" phoneLabel="Client mobile" sendLabel="Send on WhatsApp"
           onCopy={() => inviteClient(invite.row.id, 'copy').then((x) => { if ('error' in x) { fail('record the invitation', refusalOf(x.error)); return false } snackbar({ message: 'Invitation link copied' }); refresh(); return true }, () => false)}
-          defaults={{ name: titleCaseName(invite.row.leadName), phone: leadFor(invite.row.leadId)?.phone ?? '' }}
+          defaults={{ name: leadNameOf(invite.row.leadName), phone: leadFor(invite.row.leadId)?.phone ?? '' }}
           draft={(name) => inviteMessage({ client: name, studio: studioName, aim: invite.row.aim, startsAt: invite.row.startsAt, whereKind: invite.row.whereKind, place: invite.row.place, link: absolute(clientMeetingPath(invite.token)) })}
           extra={leadFor(invite.row.leadId)?.email ? (
             <div className={styles.emailRow}><span className={styles.muted}>Or send it to {leadFor(invite.row.leadId)!.email} — the email carries the same link.</span>
@@ -278,7 +279,7 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
             window.open(`https://wa.me/65${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')   // on the press (REG-534)
             const row = invite.row
             setInvite(null)
-            void run('record the invitation', () => inviteClient(row.id, 'whatsapp'), `Invitation sent to ${firstOf(titleCaseName(row.leadName))}`, { refresh: true })
+            void run('record the invitation', () => inviteClient(row.id, 'whatsapp'), `Invitation sent to ${firstOf(leadNameOf(row.leadName))}`, { refresh: true })
           }} />
       ) : null}
       <LibraryDeletedSheet open={deletedOpen} rows={deletedItems} crumb={studio ? 'Meetings' : `${lead?.name ?? 'Lead'} / Meetings`} ariaLabel="Deleted meetings" title="Deleted meetings" noun={{ one: 'meeting', many: 'meetings' }} nameLabel="Meeting" byLabel="Deleted by" usageLabel="When"

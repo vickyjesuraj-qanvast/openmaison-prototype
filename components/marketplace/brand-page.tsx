@@ -47,7 +47,7 @@ export function BrandPage({ data, from }: { data: BrandPageData; from?: string }
   const back = from ?? '/marketplace'
   const backName = from && !from.startsWith('/marketplace') ? fromLabel(from) : null
   const market = useMarket({ viewer: data.viewer, studioName: data.studioName, here })
-  const phone = useSheetLayout()   // (the calm UI build) the header's buttons share one row on a phone
+  const phone = useSheetLayout({ sideways: false })   // (the calm UI build) the header's buttons share one row on a phone
   const [vendor, setVendor] = useState<VendorLink | null>(b.vendor)
   const [was, setWas] = useState(b.vendor)
   if (was !== b.vendor) { setWas(b.vendor); setVendor(b.vendor) }

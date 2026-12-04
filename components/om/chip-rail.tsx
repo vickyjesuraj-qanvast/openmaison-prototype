@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { ScrollPagers } from './scroll-pagers'
 import { RAIL_NARROW, bringIntoRail, useEdgeFade } from './edge-fade'
 import styles from './chip-rail.module.css'
+import { scrollBehavior } from '@/lib/motion'
 
 /** What a rail's picked item says about itself — a radio chip, a tab, a toggle, the current link (the house pieces' own marks). */
 const PICKED = '[aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="page"], [aria-current="true"], [data-selected]'
@@ -31,7 +32,7 @@ export function ChipRail({ children, className, label = 'Filters' }: { children:
   return (
     <div className={className ? `${styles.wrap} ${className}` : styles.wrap}>
       <div ref={rail} className={styles.rail} role="group" aria-label={label}
-           onClickCapture={(e) => { (e.target as HTMLElement).closest('button, [role="tab"], a')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }) }}>
+           onClickCapture={(e) => { (e.target as HTMLElement).closest('button, [role="tab"], a')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: scrollBehavior() }) }}>
         <div className={styles.track}>{children}</div>
       </div>
       <ScrollPagers scrollRef={rail} maskOnTouch />

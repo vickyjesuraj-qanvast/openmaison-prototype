@@ -201,11 +201,11 @@
 .docDot { color: var(--om-color-on-surface-secondary); }
 .docValue { color: var(--om-color-on-surface-default); font: var(--om-type-subheading-m); font-variant-numeric: tabular-nums; }
 .docLink { display: inline-flex; align-items: center; gap: var(--om-spacing-0-5); color: var(--om-color-on-surface-default); text-decoration: none; border-radius: var(--om-radius-1); }
-.docLink:hover .docLinkText, .docLink:hover { text-decoration: underline; text-underline-offset: 2px; }
+@media (hover: hover) { .docLink:hover .docLinkText, .docLink:hover { text-decoration: underline; text-underline-offset: 2px; } }
 .docLink:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .docArrow { color: var(--om-color-on-surface-secondary); }
 .docButton { display: inline-flex; align-items: center; gap: var(--om-spacing-0-5); padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--om-color-on-surface-default); border-radius: var(--om-radius-1); }
-.docButton:hover { text-decoration: underline; text-underline-offset: 2px; }
+@media (hover: hover) { .docButton:hover { text-decoration: underline; text-underline-offset: 2px; } }
 .docButton:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   .docLink, .docButton { min-height: 44px; }
@@ -224,7 +224,7 @@
 /* (the consistency round 2026-11-25, A4-29 · R6) a row's name is content: ink at rest, purple and underlined under the pointer (the Leads and Projects
    listings' rule, REG-450) */
 .nameLink.nameLink { color: var(--om-color-on-surface-default); text-decoration: none; }
-.nameLink.nameLink:hover { color: var(--om-color-primary-default); text-decoration: underline; text-underline-offset: 2px; }
+@media (hover: hover) { .nameLink.nameLink:hover { color: var(--om-color-primary-default); text-decoration: underline; text-underline-offset: 2px; } }
 /* (the consistency round 2026-11-25, A3-23) the ghost's contract line: one line at a desk, the page's short list of 44 rows under a finger */
 .ghostContractList.ghostContractList { display: none; }
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
@@ -251,7 +251,7 @@
 /* (REG-6796, R6) the contract line's own press — Change · Add the value — wears the house text link's look (text-link.module.css lives in its layer, so the
    line's unlayered ink would win over a composed class) */
 .docButton.docAction { font: var(--om-type-subheading-m); color: var(--om-color-primary-default); }
-.docButton.docAction:hover { color: var(--om-color-primary-hover); text-decoration: none; }
+@media (hover: hover) { .docButton.docAction:hover { color: var(--om-color-primary-hover); text-decoration: none; } }
 /* (the Projects polish 2026-11-26 — REG-6797) under a finger the contract line is a short list, a door a row: each row starts with its capital ("From the
    signed quote …", "Contract signed 20 Sep") — mid-sentence words led a row of their own in lower case */
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {

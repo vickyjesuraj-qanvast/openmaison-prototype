@@ -9,7 +9,7 @@
 /* ── Meta row (the reference's second line): 56 tall, white, 1px rule inside; title · recipient chip · date ── */
 .meta { position: sticky; top: 76px; z-index: 19; display: flex; align-items: center; gap: var(--om-spacing-4); min-height: 56px; padding: var(--om-spacing-2) var(--om-spacing-6); background: var(--om-color-surface-default); box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
 .titleInput { flex: 1; min-width: 0; max-width: 560px; height: 36px; padding: 0 var(--om-spacing-2); margin-left: calc(-1 * var(--om-spacing-2)); border: var(--om-border-1) solid transparent; border-radius: var(--om-radius-1); background: none; font: var(--om-type-heading-h5); color: var(--om-color-on-surface-default); outline: none; transition: border-color var(--motion-hover), background-color var(--motion-hover); }
-.titleInput:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .titleInput:hover { background: var(--om-color-hover-04p); } }
 .titleInput:focus { border-color: var(--om-color-primary-default); background: var(--om-color-surface-default); }
 .titleInput::placeholder { color: var(--om-color-on-surface-disabled); }
 /* (responsive audit 2026-10-23, W6 — a bug fix, W4-29) Under a finger the name field (a contract's, and the Tasks · T&Cs · Payments · Schedules
@@ -20,7 +20,7 @@
    and steps aside while the title is typed or can't be changed. */
 .titleField { flex: 1; min-width: 0; max-width: 560px; display: flex; align-items: center; gap: var(--om-spacing-1); margin-left: calc(-1 * var(--om-spacing-2)); cursor: text; }
 .titleField > .titleInput { flex: 1 1 auto; max-width: none; margin-left: 0; }
-.titleField:hover > .titleInput { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .titleField:hover > .titleInput { background: var(--om-color-hover-04p); } }
 .titleField > .titleInput:focus { background: var(--om-color-surface-default); }
 .titlePencil { display: inline-flex; flex-shrink: 0; color: var(--om-color-on-surface-secondary); pointer-events: none; transition: opacity var(--motion-hover); }
 .titleInput:focus + .titlePencil { opacity: 0; visibility: hidden; }
@@ -39,7 +39,7 @@
   padding: 0 var(--om-spacing-1); margin-left: calc(-1 * var(--om-spacing-1)); border: 0; border-radius: var(--om-radius-1);
   background: none; font: inherit; color: inherit; text-align: left; cursor: text; transition: background-color var(--motion-hover);
 }
-.headTitleButton:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .headTitleButton:hover { background: var(--om-color-hover-04p); } }
 .headTitleButton:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .headTitleField.headTitleField { flex: 0 1 auto; max-width: none; }
 .headTitleInput.headTitleInput { height: 32px; margin-block: -4px; font: var(--om-type-heading-h3); }
@@ -55,7 +55,7 @@
 .metaEnd.metaStart { margin-left: 0; }   /* (the calm UI build 2026-10-27, 4-18) the title left the row (it renames from the header's ⋮): the row starts with the recipient */
 /* The recipient chip (the reference's "👤 Jonathan Slattery ✎"): a 36px pill-less button — glyph · name · edit glyph on hover. */
 .recipient { display: inline-flex; align-items: center; gap: var(--om-spacing-2); height: 36px; padding: 0 var(--om-spacing-3); border: var(--om-border-1) solid var(--om-color-on-surface-border); border-radius: var(--om-radius-1); background: var(--om-color-surface-default); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); cursor: pointer; max-width: 320px; min-width: 0; transition: background-color var(--motion-hover); }
-.recipient:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .recipient:hover { background: var(--om-color-hover-04p); } }
 .recipient:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .recipientName { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recipientMeta { color: var(--om-color-on-surface-secondary); white-space: nowrap; }
@@ -80,7 +80,7 @@
 .barEnd { display: inline-flex; align-items: center; gap: var(--om-spacing-2); flex-shrink: 0; }
 /* The Text style ▾ / align ▾ triggers: 36 tall text buttons with a trailing chevron, the listing's toolbar language. */
 .styleBtn { display: inline-flex; align-items: center; gap: var(--om-spacing-1); height: 36px; padding: 0 var(--om-spacing-2) 0 var(--om-spacing-3); border: 0; border-radius: var(--om-radius-1); background: none; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); cursor: pointer; white-space: nowrap; transition: background-color var(--motion-hover); }
-.styleBtn:hover { background: var(--om-color-hover-08p); }
+@media (hover: hover) { .styleBtn:hover { background: var(--om-color-hover-08p); } }
 .styleBtn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
 .styleBtn[data-open] { background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); }
 .styleBtn:disabled { color: var(--om-color-on-surface-disabled); cursor: default; background: none; }   /* (S42 B-19) */
@@ -97,14 +97,14 @@
 .styleH3 { font: var(--om-type-subheading-m); }
 
 /* ── Canvas: outline · paper · (drawer) ── */
-.body { flex: 1; display: flex; align-items: flex-start; min-height: 0; padding: var(--om-spacing-6); gap: var(--om-spacing-6); padding-bottom: var(--fab-clearance, 96px); }
+.body { flex: 1; display: flex; align-items: flex-start; min-height: 0; padding: var(--om-spacing-6); gap: var(--om-spacing-6); padding-bottom: var(--om-page-end); }
 .outline { width: 264px; flex-shrink: 0; position: sticky; top: calc(76px + 56px + 52px + var(--om-spacing-6)); max-height: calc(100dvh - 76px - 56px - 52px - var(--om-spacing-6) * 2); overflow-y: auto; display: flex; flex-direction: column; background: var(--om-color-surface-default); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); }
 .outlineHead { display: flex; align-items: center; gap: var(--om-spacing-2); padding: var(--om-spacing-3) var(--om-spacing-3) var(--om-spacing-3) var(--om-spacing-4); font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
 .outlineHead > :first-child { color: var(--om-color-on-surface-secondary); }
 .outlineTitle { flex: 1; min-width: 0; }
 .outlineList { margin: 0; padding: var(--om-spacing-2) 0; list-style: none; display: flex; flex-direction: column; }
 .outlineItem { display: block; width: 100%; padding: var(--om-spacing-2) var(--om-spacing-4); border: 0; background: none; text-align: left; cursor: pointer; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color var(--motion-hover); }
-.outlineItem:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .outlineItem:hover { background: var(--om-color-hover-04p); } }
 .outlineItem[data-level='2'] { padding-left: calc(var(--om-spacing-4) + var(--om-spacing-4)); font: var(--om-type-body-s); line-height: 20px; }
 .outlineItem[data-level='3'] { padding-left: calc(var(--om-spacing-4) + var(--om-spacing-8)); font: var(--om-type-body-s); line-height: 20px; color: var(--om-color-on-surface-secondary); }
 .outlineItem[data-level='1'] { font: var(--om-type-subtitle-m); }
@@ -188,7 +188,7 @@
      eSignatures) the next, right-aligned and wrapping: on one line the tools were squeezed to nothing and, at 320, the end ran off the screen */
   .barTools { flex: 1 1 100%; }
   .barEnd { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; row-gap: var(--om-spacing-2); }
-  .body { padding: var(--om-spacing-4); padding-bottom: var(--fab-clearance, 96px); }
+  .body { padding: var(--om-spacing-4); padding-bottom: var(--om-page-end); }
   .paper { padding: var(--om-spacing-6) var(--om-spacing-4); min-height: 0; }
   .doc { min-height: 480px; }
   .doc :global(.om-sign) { width: 100%; }
@@ -232,6 +232,7 @@
 .gateWords textarea { min-block-size: 72px; field-sizing: content; }
 /* (REG-634, contracts parity Q-22) The Send dialog's "Before it goes": the readiness warnings, not blocking. */
 .sendNotes { display: flex; flex-direction: column; gap: var(--om-spacing-1); padding: var(--om-spacing-3) var(--om-spacing-4); border-radius: var(--om-radius-1); background: var(--om-color-surface-bg); box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-surface-variant); font: var(--om-type-body-s); color: var(--om-color-on-surface-default); }
+.sendApproves { display: flex; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-2) var(--om-spacing-3); border-radius: var(--om-radius-1); color: var(--om-color-on-surface-default); font: var(--om-type-body-m); }   /* (Round 19, DOC-10 — REG-8080) the tone itself is approvalTone.bar's */
 .sendNotesHead { display: inline-flex; align-items: center; gap: var(--om-spacing-2); font: var(--om-type-subtitle-s); color: var(--om-color-on-surface-secondary); }
 .sendNotes ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 2px; }
 /* (REG-634, contracts parity E-114) At ≤1024 the Outline opens as a drawer — the pane itself is hidden there. */

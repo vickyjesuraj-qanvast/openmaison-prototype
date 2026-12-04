@@ -14,7 +14,7 @@ import styles from './files-empty.module.css'
 export function FilesEmpty({ onCreateFolder, onUpload, readOnly = false, onPhoto }: { onCreateFolder: () => void; onUpload: () => void; /** (pending modules S06) Accounting reads only — the card says whose files they are, with no buttons */ readOnly?: boolean
   /** (Leads on the move, L4 — P-11) A phone's first way in: the camera — on site, Files is photos. */
   onPhoto?: () => void }) {
-  const phone = useSheetLayout()
+  const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the camera-first empty state is the phone's (≤767); held sideways the desk's empty state has the width
   if (phone && onPhoto && !readOnly) {
     /* (L4 — P-11 · C-09) a phone: Take a photo is the filled one, then Choose files and Create Folder *(invented copy: the help line)* */
     return (

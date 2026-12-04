@@ -330,7 +330,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
     await head('status').getByRole('button').click(); await settle(p, 500)
     const st = await p.locator('[data-kb-row] [data-col="status"]').allInnerTexts()
     const order = ['Draft', 'Waiting for approval', 'Approved', 'With client', 'Confirmed', 'Signed']   // (the calm UI build 2026-10-27, a deliberate change) T-01: the words on screen; the order is the journey's, unchanged
-    const rank = st.map((t) => order.findIndex((s) => t.trim().startsWith(s)))
+    const rank = st.map((t) => order.findIndex((s) => t.trim().startsWith(s) || (s === 'Waiting for approval' && /^Waiting for /.test(t.trim()))))   // (r19 2026-12-03, a deliberate change) ASK-C: the waiting state's mark says "Waiting for you" / "Waiting for {first}" — the same place in the journey
     ok(rank.every((v, i) => i === 0 || rank[i - 1] <= v), `Status sorts in the journey’s order (${st.map((t) => t.trim().split('\n')[0]).join(' · ')})`)
     await head('status').getByRole('button').click(); await head('status').getByRole('button').click(); await settle(p, 400)
     ok(await head('status').getAttribute('aria-sort') === null, '…and a third press lets go')

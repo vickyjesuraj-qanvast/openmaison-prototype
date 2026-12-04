@@ -131,6 +131,7 @@ export function FloorplanTool({ live, materials = [] }: { /** an image model ans
     setStage('confirm'); setStep(1)
   }
   const pickSample = (s: SamplePlan) => { void begin({ kind: 'sample', sample: s }, () => readPlanUrl(s.plan, s.name)) }
+  const cameraRef = useRef<HTMLInputElement>(null), fileRef = useRef<HTMLInputElement>(null)
   const pickFile = (f?: File) => { if (f) { setOwnFile(f); void begin({ kind: 'own', name: f.name.replace(/\.[^.]+$/, '') || 'Floor plan' }, () => readPlanFile(f, f.name)) } }
   /* (row 632) the 3D Space Planner's door: Trace a floor-plan photo opens over this page with the plan already in — the file a studio dropped,
      or the sample's own picture — and its Place the rooms opens the new layout, its Back coming here */
@@ -238,7 +239,17 @@ export function FloorplanTool({ live, materials = [] }: { /** an image model ans
                   <ol className={welcome.steps}>
                     {FP3D_WORDS.steps.map(([b, rest], i) => <li key={b}><span className={welcome.stepN} aria-hidden>{i + 1}</span><span><b>{b}</b>{rest}</span></li>)}
                   </ol>
-                  <Dropzone title={FP3D_WORDS.drop} helper={FP3D_WORDS.dropHelp} accept={`${PLAN_ACCEPT},image/heic,image/heif,.heic,.heif`} label="Upload a floor plan" onPick={pickFile} />
+                  {/* (round 19, PRJ-28) under a finger there is nothing to drop on: two buttons, the action under the heading (the examples and the samples come after) */}
+                  <div className={styles.deskDrop}><Dropzone title={FP3D_WORDS.drop} helper={FP3D_WORDS.dropHelp} accept={`${PLAN_ACCEPT},image/heic,image/heif,.heic,.heif`} label="Upload a floor plan" onPick={pickFile} /></div>
+                  <div className={styles.touchPick} data-testid="fp3d-touch-pick">
+                    <div className={styles.touchButtons}>
+                      <Button variant="secondary" appearance="outlined" onPress={() => cameraRef.current?.click()} data-testid="fp3d-take-photo">Take a photo</Button>
+                      <Button variant="secondary" appearance="outlined" onPress={() => fileRef.current?.click()} data-testid="fp3d-choose-file">Choose a file</Button>
+                    </div>
+                    <p className={styles.touchHelp}>{FP3D_WORDS.dropHelp}</p>
+                    <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden aria-label="Take a photo of the floor plan" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = '' }} />
+                    <input ref={fileRef} type="file" accept={`${PLAN_ACCEPT},image/heic,image/heif,.heic,.heif`} hidden aria-label="Choose a floor plan file" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = '' }} />
+                  </div>
                   {/* (2026-10-27, REG-3073) said before the upload, never as a surprise after it — (the restore 2026-10-31, R-378) under the drop box
                       again, as the 1.0 audit put it (the calm UI build's header info glyph went) */}
                   {!live ? <p className={styles.hint} data-testid="fp3d-prototype-hint"><Icon name="info" size={18} weight={300} /><span>{FP3D_WORDS.prototypeHint}</span></p> : null}

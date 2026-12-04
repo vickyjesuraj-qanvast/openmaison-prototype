@@ -4,6 +4,7 @@ import { useEffect, useState, type RefObject } from 'react'
 import { Icon } from './icon'
 import { Tooltip } from './tooltip'
 import styles from './scroll-pagers.module.css'
+import { scrollBehavior } from '@/lib/motion'
 
 /**
  * Edge pagers for any horizontal scroller (chip rails, boards): a chevron button (r4, REG-729) appears at
@@ -42,7 +43,7 @@ export function ScrollPagers({ scrollRef, step, fades = true, labels = ['Scroll 
     const el = scrollRef.current
     if (!el) return
     const by = typeof step === 'function' ? step(el.clientWidth) : step ?? Math.round(el.clientWidth * 0.7)
-    el.scrollBy({ left: dir * by, behavior: 'smooth' })
+    el.scrollBy({ left: dir * by, behavior: scrollBehavior() })
   }
 
   return (

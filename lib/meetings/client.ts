@@ -7,11 +7,12 @@ import { leadClosed } from '@/lib/visualizer/queries'
 import { chipCss, styleBoard } from '@/lib/visualizer/materials'
 import { styleByName } from '@/lib/visualizer/styles'
 import { shortStudioName } from '@/lib/settings/types'
-import { displayDateLong, moneyCard, phoneDigits, titleCaseName } from '@/lib/format'
+import { displayDateLong, moneyCard, phoneDigits } from '@/lib/format'
 import { clientNotesOf } from '@/components/meetings/client/client-notes'
 import { DEFAULT_LENGTH_MIN, LINK_DAYS, aimLabel, clientMeetingPath, firstOf, idsOf, parseBrief, parseShare, parseState } from './model'
 import { calendarTitle, placeWords, whenWords } from './words'
 import { googleCalendarUrl, type CalendarEvent } from './calendar'
+import { leadNameOf } from '@/lib/leads/lead-name'   // (round 19 · LD-23) a name typed by hand is kept as typed
 
 /*
  * (pending modules S23 — Meetings and the Meeting Co-Pilot; the held card's "the client's meeting email" and 1.0's 24-hour share links,
@@ -178,7 +179,7 @@ export async function fetchClientMeeting(token: string, o: { origin?: string | n
   const aim = aimWords(m.aim)
   const date = displayDateLong(m.startsAt)
   const title = calendarTitle({ aim: m.aim, with: base.name })
-  const client = firstOf(titleCaseName(leadName))
+  const client = firstOf(leadNameOf(leadName))
   const studioContact = { name: base.name, phone: brand.details.phone ?? '' }
 
   if (state === 'held') {

@@ -7,8 +7,9 @@ import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { SurfaceHead } from '@/components/om/dialog'
 import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
+import { useCloseOnBack, useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import styles from './paper-viewer.module.css'
+import { scrollBehavior } from '@/lib/motion'
 
 /** The gutter on screen at fit: a page sits 16 in from each edge; between two pages the gutters meet (32). */
 const GUTTER = 16
@@ -50,6 +51,7 @@ export function PaperViewer({ open, onClose, title, subtitle, onDownload, childr
   const box = useRef<HTMLDivElement>(null)
   useScrollLock(open)
   useEscapeLayer(open, panel, onClose)
+  useCloseOnBack(open, onClose)   // (round 19, F-2) the phone's system Back closes the viewer, not the page under it
   useDialogFocus(open, panel)
   const [w, setW] = useState(0)
   const [scale, setScale] = useState(1)   // 1 = fit to width
@@ -96,7 +98,7 @@ export function PaperViewer({ open, onClose, title, subtitle, onDownload, childr
     })
   }
   useEffect(() => () => { if (raf.current) cancelAnimationFrame(raf.current) }, [])
-  const goTo = (i: number) => { const el = body.current; if (el) el.scrollTo({ left: i * el.clientWidth * scaleRef.current, behavior: 'smooth' }) }
+  const goTo = (i: number) => { const el = body.current; if (el) el.scrollTo({ left: i * el.clientWidth * scaleRef.current, behavior: scrollBehavior() }) }
   /* (W3-15) opened on a later page: once that page is drawn, the body starts there (the scroll then says which page is in view) */
   const started = useRef(false)
   useLayoutEffect(() => {

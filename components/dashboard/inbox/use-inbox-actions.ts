@@ -14,11 +14,12 @@ import { answerMoreTime, approveMilestoneDone, undoMarkDone, undoMoreTimeAnswer 
 import { answerExpense, approveBill, undoBillApproval, undoExpenseAnswer } from '@/app/finance/cost-actions'
 import { confirmPayment, remindInvoice, undoConfirmPayment } from '@/app/projects/payment-actions'
 import { approveQuote, undoApproveQuote } from '@/app/quotes/actions'
-import { approvePriceBookItem } from '@/app/company/price-book-actions'
+import { approvePriceBookItem, undoPriceBookApproval } from '@/app/company/price-book-actions'
 import { renewSigningLink } from '@/app/contracts/actions'
 import { retryXero } from '@/app/finance/xero-actions'
 import { setMonthlyAmount } from '@/app/credits/actions'
 import { bringBack, setAside } from '@/app/dashboard/inbox-actions'
+import { approvalsChanged } from '@/components/shell/approvals-count'   // (Round 19, ASK-C) an answer lands: the badges read the count again
 import { recordQuoteReminder, undoQuoteReminder } from '@/lib/maison-ai/remind-actions'   // (closing pass) the one record a quote's reminder keeps
 import { unsentWords } from '@/lib/notifications/held'
 
@@ -56,6 +57,7 @@ export function useInboxActions(remember: (c: AfterCall) => void) {
       if (o.after) hide(row.key)   // from the Review pane: the record stays in front of you until its answer lands
       if (s) snackbar(s)
       if (o.refresh !== false) router.refresh()
+      approvalsChanged()
       return true
     } catch (e) {
       show(row.key)
@@ -74,6 +76,7 @@ export function useInboxActions(remember: (c: AfterCall) => void) {
         show(row.key)
         if (said) snackbar({ message: said })
         router.refresh()
+        approvalsChanged()
       } catch (e) { snackbar({ message: couldnt(what, refusalOf(e)) }) }
     })()
   }, [snackbar, show, router])
@@ -97,7 +100,7 @@ export function useInboxActions(remember: (c: AfterCall) => void) {
         /* (Cut 8 2026-11-05 — c8) one press, and "Quote approved" takes Undo here as in the editor: back to Waiting for approval as it was */
         return settle('approve the quote', () => approveQuote(r.ref), (x) => ('undo' in x ? { message: r.done, actionLabel: 'Undo', onAction: undo(row, 'undo the approval', () => undoApproveQuote(r.ref, x.undo), 'It waits for approval again') } : { message: r.done }))
       case 'approve-price-book':
-        return settle('approve the item', async () => (await approvePriceBookItem(r.ref)) ?? { ok: true }, () => ({ message: r.done }))
+        return settle('approve the item', async () => (await approvePriceBookItem(r.ref)) ?? { ok: true }, () => ({ message: r.done, actionLabel: 'Undo', onAction: undo(row, 'undo the approval', () => undoPriceBookApproval(r.ref), 'It waits for approval again') }))   // (Round 19, SH-14) Undo, as a quote's and a bill's
       case 'confirm-payment':
         return settle('confirm the payment', () => confirmPayment(r.ref), (x) => ('receipt' in x ? { message: `${r.done}${x.receipt ? `, receipt ${x.receipt}` : ''}`, actionLabel: 'Undo', onAction: undo(row, 'take the confirmation back', () => undoConfirmPayment(r.ref), 'Back to To confirm') } : null))
       case 'remind-invoice':

@@ -30,3 +30,8 @@
    line (−6 above and below), its glyph on the card's inset (−8 at the right), the house 44 box round it. The head's baseline row aligns the name
    and the amount; the ⋮ sits at the row's top. */
 .menu { flex: none; align-self: flex-start; display: inline-flex; margin: -6px calc(-1 * var(--om-spacing-2)) -6px calc(-1 * var(--om-spacing-1)); }
+
+/* (round 19, ST-05 — REG-8330) the quiet divider before the closed records — the table core's caption words, on the page's grey, between the cards */
+.divider { list-style: none; display: flex; align-items: center; min-height: 40px; padding: 0 var(--om-spacing-1); }
+.dividerLabel { font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+.fact { display: inline-block; max-width: 100%; vertical-align: top; }

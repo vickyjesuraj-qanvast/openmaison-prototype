@@ -246,6 +246,15 @@
      WhatsApp's box instead. Neutralised, the two meet at 108/109 and never overlap (REG-365's own wording). */
   .identity .iconBtn::after { inset: -4px; width: auto; height: auto; transform: none; }
   .nameRow .iconBtn::after { inset: -12px; width: auto; height: auto; transform: none; }
+  /* (Round 19 — the whole-app audit 2026-12-03, LD-04) Copy phone, WhatsApp and Copy email were 16×16 targets under a finger (REG-365's ±4 around a 16 mark,
+     the rows 8 apart); the Edit pencil beside them has had its 44 since REG-273. Now the same 44 the pencil and the project's Client details popup
+     carry (`.popup`'s rows, below): each contact row 44 tall, the glyphs 28 apart so two 44 targets meet and never overlap, the mark 16 / 20 and in
+     its place; the number and the email's links are 44 tall too. Doubled: order-proof over the rules above. */
+  .column.column .contact { gap: 0; }
+  .column.column .contactRow { min-height: 44px; align-items: center; gap: 28px; }
+  .column.column .identity .iconBtn::after { inset: -12px; width: auto; height: auto; transform: none; }
+  .column.column .identity .iconBtn[data-size='16']::after { inset: -14px; width: auto; height: auto; transform: none; }
+  .column.column .callLink, .column.column .mailLink { display: inline-flex; align-items: center; min-height: 44px; }
 
   .sectionHead { height: auto; min-height: 44px; gap: var(--om-spacing-4); }
   .headLink { position: relative; }
@@ -288,6 +297,11 @@
   .column.column > .identity .name { display: none; }
   .column.column > .identity .nameActions { grid-column: 2; grid-row: 1; }
   .column.column > .identity > .contact { grid-column: 1; grid-row: 1; min-width: 0; }
+}
+/* (r19 triage — a bug fix) under a finger the number's row is 44 tall (round 19 · LD-04, REG-8133): the pencil at the end of that row sits on its
+   centre line, not 12 above it at the row's top */
+@media (max-width: 767px) and (hover: none) {
+  .column.column > .identity .nameActions { min-height: 44px; align-items: center; }
 }
 .infoSheet {
   display: flex; flex-direction: column; gap: var(--om-spacing-6);

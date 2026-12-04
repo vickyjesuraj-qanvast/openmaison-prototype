@@ -1,5 +1,6 @@
 'use client'
 
+import { scrollBehavior } from '@/lib/motion'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button, SearchBar } from '@/components/ds'
@@ -176,7 +177,7 @@ export function Conversation({ data: initial, onRead, headStart, onLeft, onStart
   useEffect(() => {
     if (!current) return
     const el = scroller.current?.querySelector(`[data-line-id="${CSS.escape(current)}"]`)
-    if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    if (el) el.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
   }, [current])
   /* ⌘K's Messages scope lands with `?at=<message>`: the line read back if it is further up, ringed, and the address keeps no flag */
   const atParam = params.get('at')

@@ -4,7 +4,7 @@ import { requirePlan } from '@/lib/credits/plan-gate'
 import { randomUUID } from 'node:crypto'
 import { and, eq, inArray, sql, isNull, isNotNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { contracts, leadTasks, leads, members, notifications, quoteComparisons, quoteFiles, quoteItemComments, quoteTemplates, quoteTextTemplates, quoteVersions, quotes, quotePayments, taskAssignees, type QuoteItem, type QuotePayment } from '@/lib/db/schema'
+import { contracts, leadAssignees, leadTasks, leads, members, notifications, quoteComparisons, quoteFiles, quoteItemComments, quoteTemplates, quoteTextTemplates, quoteVersions, quotes, quotePayments, taskAssignees, type QuoteItem, type QuotePayment } from '@/lib/db/schema'
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { agreedDeleteRule, archivesInstead, asksBeforeMarking as isClientStatus, canDeleteQuote, revertBlock, statusBlock } from '@/lib/quotes/policy'
 import { VO_DELETE_RULE, variationDeleteBlock } from '@/lib/projects/money'   // (parity map, MI-104)
@@ -41,6 +41,8 @@ import type { Refusal } from '@/lib/company/template-rules'
 import { figureWords } from '@/lib/quotes/grade-figures'   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
 import { money2 } from '@/lib/quotes/math'
 import { wordsFor } from '@/lib/menu/model'
+import { mayChangeProject, projectRule } from '@/lib/projects/policy'
+import { insertVariationFromQuote } from '@/lib/projects/draft-variation'
 
 /* Lead Details › Quotes (910-36240). Every action revalidates the lead's pages; the client calls router.refresh() as well. */
 
@@ -304,6 +306,25 @@ export async function duplicateQuote(quoteId: string): Promise<string | Refusal>
   if (q.gradesJson) { const { quoteAmounts } = await import('@/lib/quotes/grades-server'); await db.update(quotes).set(quoteAmounts({ ...q, gradePick: null }, items)).where(eq(quotes.id, id)) }
   touch(q.leadId); revalidatePath('/quotes')
   return id
+}
+
+/**
+ * (Round 19, ASK-E — REG-8070, Dyel's ask) ⋮ › Variation order, on a Signed or Confirmed quote: a Draft variation order that changes what the
+ * client signed, with no project needed (VO-n, counted per lead). The gate is Money's New ▾ › Variation order's own: the workspace's role rule,
+ * the lead in reach, and the row "Start a variation order" (the Accounting role cannot). On a lead that already has a project the order is that
+ * project's. Answers the new order's id and number.
+ */
+export async function createVariationFromQuote(quoteId: string): Promise<{ id: string; number: string } | Refusal> {
+  { const no = await deskRefusal(); if (no) return no }
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }
+  const [q] = await db.select({ leadId: quotes.leadId, kind: quotes.kind }).from(quotes).where(and(eq(quotes.id, typeof quoteId === 'string' ? quoteId : ''), isNull(quotes.deletedAt))).limit(1)
+  if (!q || q.kind !== 'quote') return { error: 'This quote is not there any more' }
+  const viewer = await fetchViewer()
+  const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, q.leadId))).map((r) => r.memberId)
+  if (!mayChangeProject(viewer, team, 'project-vo')) return { error: projectRule(viewer, 'project-vo') }
+  const r = await insertVariationFromQuote(quoteId, { memberId: viewer.id })
+  if (!('error' in r)) { touch(q.leadId); revalidatePath('/quotes') }
+  return r
 }
 
 /**

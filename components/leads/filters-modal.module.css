@@ -1,13 +1,9 @@
 /* Filters modal — 1:1 from 779:24985 (600×600, rail 160 + content 440).
    (REG-729) The shell — overlay, panel, rail, tabs, content, rows, the phone sheet — is the shared one (components/om/filters-modal.module.css,
    one for the four Filters modals); what stays here is what this modal's own panes add. */
-.overlay { composes: overlay from '../om/filters-modal.module.css'; }
-.panel { composes: panel from '../om/filters-modal.module.css'; }
-.body { composes: body from '../om/filters-modal.module.css'; }
 .rail { composes: rail from '../om/filters-modal.module.css'; }   /* (responsive audit W2-12) up to 1024 the rail scrolls — now the house rail's own rule */
 .tab { composes: tab from '../om/filters-modal.module.css'; }
 .tabDot { composes: tabDot from '../om/filters-modal.module.css'; }
-.content { composes: content from '../om/filters-modal.module.css'; }
 .search { composes: search from '../om/filters-modal.module.css'; }   /* (REG-729) the DS SearchBar, filled — it draws its own focus ring */
 .sectionTitle { composes: sectionTitle from '../om/filters-modal.module.css'; }
 .list { composes: list from '../om/filters-modal.module.css'; margin-top: 0; }   /* this modal's lists sit the pane's full 16 under their title */
@@ -38,7 +34,7 @@
 }
 
 /* (Leads on the move, L3 — A-11) The phone's one scrolling sheet: the groups 20 apart on the sheets' 16 gutter, each a title over its chips (the
-   house Chips grow to 44 on touch); the Custom dates stack under their chips. The sheet holds one height whatever is open — its body scrolls. */
-.sheetBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--om-spacing-5); padding: var(--om-spacing-4); }
+   house Chips grow to 44 on touch); the Custom dates stack under their chips. The sheet holds one height whatever is open — the Dialog's body scrolls (round 19, F-6). */
+.sheetBody { display: flex; flex-direction: column; gap: var(--om-spacing-5); padding: var(--om-spacing-4); }
 .sheetGroup { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
 .sheetDates { display: flex; flex-direction: column; gap: var(--om-spacing-4); }

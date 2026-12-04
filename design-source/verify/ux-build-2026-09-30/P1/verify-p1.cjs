@@ -106,7 +106,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   const pickedRow = wizard().locator('button[data-selected]').filter({ hasText: 'Gerald kitchen' })
   ok(await pickedRow.count() === 1, 'Q1: the quote is already picked (OM-19001 · Gerald kitchen)')
   await shot('q1-handoff-quote-sent')
-  await wizard().getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(1500)
+  await wizard().getByTestId('move-primary') /* (r19 2026-12-03, a deliberate change — REG-8137: the desk's primary names the move, "Save & move") */.click(); await p.waitForTimeout(1500)
   ok(/Moved to Quote Sent · OM-19001 marked sent to the client/.test(await snack().innerText()), 'Q1: the snackbar names the move and the quote marked sent')
   ok(sql(`select stage from leads where id='${L.gerald}'`) === 'Quote Sent', 'Q1: the lead is in Quote Sent')
   ok(sql(`select status||'|'||(client_sent_at is not null) from quotes where id='probe-q-app'`) === 'Sent to Client|1', 'Q1: the quote is Sent to Client, client_sent_at stamped')
@@ -119,7 +119,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   ok(await wizard().isVisible(), 'Q1: (as Sarah, Designer) the window opens at Quote Sent for the Draft')
   ok(/OM-19002 isn’t approved yet — a quote goes to the client once it’s approved/.test(await wizard().innerText()), 'Q1: the step says the Draft needs approval first')
   await shot('q1-approval-hold')
-  await wizard().getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(900)
+  await wizard().getByTestId('move-primary') /* (r19 2026-12-03, a deliberate change — REG-8137: the desk's primary names the move, "Save & move") */.click(); await p.waitForTimeout(900)
   ok(sql(`select stage from leads where id='${L.grace}'`) === 'Met' && sql(`select status from quotes where id='probe-q-draft'`) === 'Draft', 'Q1: Save refuses — the lead stays in Met, the Draft stays a Draft')
   await p.keyboard.press('Escape'); await p.waitForTimeout(300)
   sql(`update members set is_you = (id = 'dane')`)
@@ -190,17 +190,18 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   ok(await wizard().isVisible() && /Moving to Contacted/.test(await wizard().innerText()), 'L2: the window opens at Contacted')
   ok(await wizard().getByRole('radio', { name: 'Call', exact: true }).getAttribute('aria-checked') === 'true', 'L2: the log comes filled in (How: Call)')   // (the calm UI build 2026-10-27, a deliberate change) — "Callback requested" is a chip too now
   /* (leads on the move, a deliberate change of this rule — Q-02, his pick 2026-10-23, at every width) the screenshot is optional: the row says so */
-  ok(/Add a screenshot \(optional\)/.test(await wizard().innerText()) && !/Add a screenshot\*/.test(await wizard().innerText()), 'L2 · Q-02: the attach row says "(optional)", no required mark')   // (the calm UI build 2026-10-27, a deliberate change) — W-486
+  /* (r19 2026-12-03, a deliberate change — REG-8137: one drop that reads and keeps the screenshot) the drop has no required mark */
+  ok(await wizard().getByTestId('log-read-box-0').isVisible() && !/screenshot[^\n]*\*/i.test(await wizard().innerText()), 'L2 · Q-02: the log\'s drop is optional — no required mark (r19 2026-12-03, a deliberate change)')
   ok(await wizard().getByText('file-thumb-1.png').count() >= 1, 'L2: the log\'s photo came with it')
   await shot('l2-move-contacted-filled')
-  await wizard().getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(700)
+  await wizard().getByTestId('move-primary') /* (r19 2026-12-03, a deliberate change — REG-8137: the desk's primary names the move, "Save & move") */.click(); await p.waitForTimeout(700)
   const st = p.locator('[role="dialog"]').filter({ hasText: 'Suggested to-dos' })   // (the menu 2026-11-19, a deliberate change) REG-5473: Suggested to-dos · Move without to-dos
   ok(await st.isVisible(), 'L10: Suggested tasks opens')
   ok(await st.getByRole('button', { name: 'Move without to-dos' }).isVisible(), 'L10: its secondary button reads "Move without tasks"')
   await shot('l10-suggested-tasks')
   await st.getByRole('button', { name: /close/i }).first().click(); await p.waitForTimeout(500)
   ok(await wizard().isVisible() && sql(`select stage from leads where id='${L.marcus}'`) === 'New', 'L10: ✕ goes back to the log — nothing moved')
-  await wizard().getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(700)
+  await wizard().getByTestId('move-primary') /* (r19 2026-12-03, a deliberate change — REG-8137: the desk's primary names the move, "Save & move") */.click(); await p.waitForTimeout(700)
   await p.locator('[role="dialog"]').filter({ hasText: 'Suggested to-dos' }).getByRole('button', { name: 'Move without to-dos' }).click(); await p.waitForTimeout(1500)
   ok(sql(`select stage from leads where id='${L.marcus}'`) === 'Contacted', 'L10: "Move without tasks" completes the move')
   await go(`/leads/${L.marcus}/notes`)
@@ -213,7 +214,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   // L2 · the Contacted step's attach error is in view after Save
   await go(`/leads/${L.aisyah}`)
   await pickStage('Contacted')
-  await wizard().getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(900)
+  await wizard().getByTestId('move-primary') /* (r19 2026-12-03, a deliberate change — REG-8137: the desk's primary names the move, "Save & move") */.click(); await p.waitForTimeout(900)
   const err = wizard().locator('[role="alert"]').first()
   const box = await err.boundingBox(); const wbox = await wizard().boundingBox()
   ok(!!box && !!wbox && box.y >= wbox.y && box.y + box.height <= wbox.y + wbox.height, 'L2: Save scrolls the first error into view inside the window')
@@ -222,12 +223,11 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   await shot('l2-contacted-errors')
   // the case the audit met: every field filled but the screenshot — the one error sits below the fold, and Save brings it into view
   await wizard().getByRole('radio', { name: 'Call', exact: true }).click()   // (the calm UI build 2026-10-27, a deliberate change)
-  await wizard().locator('button[aria-haspopup="dialog"]').first().click(); await p.waitForTimeout(300)
-  await p.locator('#om-date-picker').getByRole('button', { name: dayLabel, exact: true }).click()
-  await p.locator('#om-date-picker').getByRole('button', { name: 'Done' }).click()
+  /* (r19 2026-12-03, a deliberate change — REG-8137: a log opens at now at every width) When is filled already; no day to pick */
+  ok(/^Now · /.test((await wizard().getByTestId('log-when').locator('[class*="whenValue"]').innerText()).trim()), 'L2: When opens at now (r19 2026-12-03, a deliberate change)')
   await howIt(wizard()).getByRole('radio', { name: 'Connected', exact: true }).click(); await p.waitForTimeout(300)   // (the calm UI build 2026-10-27, a deliberate change) — How it went is chips
   await wizard().locator('[class*="panel"]').evaluateAll((els) => els.forEach((el) => { el.scrollTop = 0 }))
-  await wizard().getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(1200)
+  await wizard().getByTestId('move-primary') /* (r19 2026-12-03, a deliberate change — REG-8137: the desk's primary names the move, "Save & move") */.click(); await p.waitForTimeout(1200)
   /* (leads on the move, a deliberate change of this rule — Q-02) a filled log with no screenshot is complete: Save goes on to Suggested tasks */
   const only = wizard().locator('[role="alert"]')
   ok(await only.count() === 0 && await p.locator('[role="dialog"]').filter({ hasText: 'Suggested to-dos' }).isVisible(), 'L2 · Q-02: a filled log with no screenshot is complete — Save goes on to Suggested tasks')
@@ -237,10 +237,11 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
 
   // T3 · Met's meeting logs in All Notes & Logs, read-only; saving a log on a non-New lead offers Add tasks
   await go(`/leads/${L.kevin}/notes`)
-  const meeting = p.locator('[data-testid="note-item"]').filter({ hasText: 'Meeting log' }).first()
-  ok(await meeting.isVisible(), 'T3: the Met stage\'s meeting log is listed under All Notes & Logs')
-  await meeting.locator('button').first().click(); await p.waitForTimeout(500)
-  ok(await p.getByText(/From the Met step — read only/).first().isVisible() && await p.locator('[data-testid="contact-editor"]').getByText('Where').first().isVisible(), 'T3: it opens read-only, naming the step it came from — Where · When')   // (the calm UI build 2026-10-27, a deliberate change) — W-106
+  /* (r19 2026-12-03, a deliberate change — REG-8154: a held meeting is one linked line) the Met step's held meeting is listed in All Notes & Logs
+     as one line that opens the Meetings row, never a second copy of the record */
+  const meeting = p.locator('[data-testid="note-item"]').filter({ has: p.getByTestId('note-meeting-link') }).first()
+  ok(await meeting.isVisible(), 'T3: the Met stage\'s held meeting is listed under All Notes & Logs (r19 2026-12-03, a deliberate change)')
+  ok(/\/meetings/.test(await meeting.getByTestId('note-meeting-link').getAttribute('href') || ''), 'T3: its line opens the meeting (r19 2026-12-03, a deliberate change — REG-8154)', await meeting.getByTestId('note-meeting-link').getAttribute('href'))
   await shot('t3-meeting-log')
   await go(`/leads/${L.jasmine}/notes?new=contact`)
   const ed2 = p.locator('[data-testid="contact-editor"]').first()
@@ -261,7 +262,9 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   console.log('L10 (reasons)')
   await go(`/leads/${L.jasmine}`)
   await pickStage('Lost')
-  const lostDlg = p.locator('[role="dialog"]').filter({ hasText: 'Moving to Lost' })   // (the restore 2026-10-31, a deliberate change) — R-66: the subtitle again (its title and button keep the verb, 2-29)
+  /* (r19 2026-12-03, a deliberate change — REG-8140: On hold and Lost say it once) the subtitle is "<lead> · <stage>", the title the verb */
+  const lostDlg = p.getByRole('dialog', { name: 'Mark as lost' })
+  ok(/^Jasmine Lee · Contacted$/.test((await lostDlg.getByTestId('park-subtitle').innerText().catch(() => '')).trim()), 'L10: the Lost dialog names the lead and its stage once (r19 2026-12-03, a deliberate change)')
   ok(await lostDlg.isVisible(), 'L10: Lost dialog opens')
   const reasonVal = (await lostDlg.getByRole('combobox', { name: /Reason/ }).innerText()).trim()
   ok(reasonVal === '', 'L10: no Lost reason chosen on arrival')
@@ -271,7 +274,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   await shot('l10-lost-no-reason')
   await lostDlg.getByRole('button', { name: 'Cancel' }).click(); await p.waitForTimeout(300)
   await pickStage('On hold')   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: the stage menu says "On hold"
-  const holdDlg = p.locator('[role="dialog"]').filter({ hasText: 'Moving to On Hold' })   // (the restore 2026-10-31, a deliberate change) — R-66
+  const holdDlg = p.getByRole('dialog', { name: 'Put on hold' })   // (r19 2026-12-03, a deliberate change — REG-8140) the title is the verb, the subtitle "<lead> · <stage>"
   ok((await holdDlg.getByRole('combobox', { name: /Reason/ }).innerText()).trim() === '', 'L10: no On Hold reason chosen on arrival')
   await holdDlg.getByRole('button', { name: 'Put on hold', exact: true }).click(); await p.waitForTimeout(300)
   ok(/Choose an option/.test(await holdDlg.innerText()) && sql(`select stage from leads where id='${L.jasmine}'`) === 'Contacted', 'L10: On Hold also asks for a reason — nothing moved')

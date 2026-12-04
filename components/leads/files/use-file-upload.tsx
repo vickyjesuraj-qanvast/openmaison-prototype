@@ -5,10 +5,11 @@ import { MOBILE } from '@/lib/breakpoint'
 import { useSnackbar } from '@/components/om/snackbar'
 import { refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { fileGlyph, fileKindOf, mimeFor, UPLOAD_WHO_KEY, type UploadWho } from '@/lib/leads/file-model'
-import { titleCaseName } from '@/lib/format'
+
 import { uploadPicked } from './upload-picture'
 import { UploadToast, type UploadRow } from './upload-toast'
 import { UploadWhoDialog } from './upload-who-dialog'
+import { leadNameOf } from '@/lib/leads/lead-name'   // (round 19 · LD-23) a name typed by hand is kept as typed
 
 /** (Leads on the move, L4 — P-11 · C-09) A run of photos from the camera: where they land (the snackbar names it) and the camera again. */
 export type PhotoRun = { where: string; again: () => void }
@@ -47,7 +48,7 @@ export function useFileUpload(leadId: string, o: { view?: () => void
   const [who, setWho] = useState<UploadWho>('studio')
   /* (B-F1) the photo run in hand — set by *Take another*, taken by the next photo; a new run (Take a photo, a pick, a drop) starts without it */
   const run = useRef<RunAnswer | null>(null)
-  const first = titleCaseName(o.client ?? '').split(/\s+/)[0] || 'the client'
+  const first = leadNameOf(o.client ?? '').split(/\s+/)[0] || 'the client'
   const place = useRef(o.place)
   useEffect(() => { place.current = o.place })
   const [collapsed, setCollapsed] = useState(false)

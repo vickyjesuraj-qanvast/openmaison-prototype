@@ -24,7 +24,7 @@
 }
 /* the card's edge is drawn over its picture, so a pick's ring runs all the way round */
 .opt::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-surface-variant); transition: box-shadow var(--motion-hover); }
-.opt:hover:not(:disabled)::after { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-border); }
+@media (hover: hover) { .opt:hover:not(:disabled)::after { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-border); } }
 .opt:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .opt[data-picked]::after { box-shadow: inset 0 0 0 var(--om-border-2) var(--om-color-primary-default); }
 .opt:disabled { cursor: default; }

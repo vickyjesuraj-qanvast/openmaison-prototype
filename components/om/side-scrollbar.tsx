@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from './icon'
 import { Tooltip } from './tooltip'
 import styles from './side-scrollbar.module.css'
+import { scrollBehavior } from '@/lib/motion'
 
 /**
  * (REG-570) The sideways scrollbar that stays in reach: a bar stuck to the bottom of the viewport (or the Expand's scroller) while
@@ -33,7 +34,7 @@ export function SideScrollbar({ scroller }: { scroller: React.RefObject<HTMLDivE
     for (const c of Array.from(el.children)) ro.observe(c)
     return () => { el.removeEventListener('scroll', measure); ro.disconnect() }
   }, [scroller])
-  const page = (dir: -1 | 1) => { const el = scroller.current; if (el) el.scrollBy({ left: dir * Math.round(el.clientWidth * 0.7), behavior: 'smooth' }) }
+  const page = (dir: -1 | 1) => { const el = scroller.current; if (el) el.scrollBy({ left: dir * Math.round(el.clientWidth * 0.7), behavior: scrollBehavior() }) }
   const onTrack = (e: React.PointerEvent<HTMLDivElement>) => {
     const el = scroller.current, tr = track.current
     if (!el || !tr || e.button !== 0) return

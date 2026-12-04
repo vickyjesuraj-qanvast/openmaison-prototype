@@ -129,6 +129,14 @@ export function nearText(text: string, now: number): string {
     : part.replace(dated, (m, day: string, y: string) => (y === yy ? day : m)).replace(comma, '$1 $2'))).join('')
 }
 
+/** (round 19, lane M — PRJ-04, "one fact, one number") A sentence written with a sum inside it — an Activity line whose words were stored when it
+    happened ("paid S$7,630.00", "from S$48,600.00 to S$60,000.00") — said as every row says a sum: `moneyCard`, "S$ 7,630", whole dollars, a space.
+    Words in quotation marks (a name, a client's own message) stay exactly as written. A figure with no "S$" before it ("Budget (S$): 68,000") stays. */
+export function cardMoneyText(text: string): string {
+  return text.split(/(“[^”]*”?)/).map((part) => (part.startsWith('“') ? part
+    : part.replace(/S\$ ?(\d+(?:,\d{3})*)(?:\.(\d{1,2}))?(?!\d)/g, (_m, whole: string, cents?: string) => moneyCard(Math.round((Number(whole.replace(/,/g, '')) + Number(`0.${cents ?? '0'}`)) * 100))))).join('')
+}
+
 /** The studio's offset from UTC, in minutes — Singapore, no daylight saving (the Dashboard's `studioDay` reads the same clock). */
 export const STUDIO_UTC_OFFSET_MIN = 480
 /** (A4-25) The studio's wall clock as a moment on this machine's clock: whatever zone the browser or the server is in, its local day and hour read
@@ -514,7 +522,7 @@ export const moneyCard = (minor: number): string => `S$ ${money(minor)}`
 
 /**
  * (the calm UI build 2026-10-27 — the audit's 4-43, T-11) ONE "Saved …" label for every editor (the quote's, the contract's, the libraries'):
- * "Saved just now" · "Saved 2 mins ago" · "Saved 3 hours ago" · "Saved 7 Sep ’26" — the house months (`displayDate`), never the server's locale
+ * "Saved just now" · "Saved 2 mins ago" · "Saved 3 hours ago" · "Saved 7 Sep" (this year's year not said, DOC-13) — the house months (`displayDate`), never the server's locale
  * ("7 Sept"). The quote editor's header wording (1201:33811).
  */
 export function savedLabel(updatedAt: number, now: number): string {
@@ -524,7 +532,7 @@ export function savedLabel(updatedAt: number, now: number): string {
   if (m < 60) return `Saved ${m} ${m === 1 ? 'min' : 'mins'} ago`
   const h = Math.round(m / 60)
   if (h < 24) return `Saved ${h} ${h === 1 ? 'hour' : 'hours'} ago`
-  return `Saved ${displayDate(new Date(updatedAt))}`
+  return `Saved ${displayDateNear(new Date(updatedAt), now)}`   // (Round 19, DOC-13 — REG-8093) this year's year is not said: "Saved 27 Sep", "Saved 7 Sep ’27" any other
 }
 
 /** (pending modules S16 — 1.0's rail and dock wrote "99+") A count on a glyph: the number up to 99, then "99+", so a busy studio's badge keeps to

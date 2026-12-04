@@ -116,7 +116,7 @@ export function ProjectMenuItems({ project, onPick, canRename = true, ends, edit
       {clientRows}
       <DropdownItem onSelect={() => onPick('access')}>Client portal</DropdownItem>
       {seeAs ? <DropdownItem onSelect={() => onPick('preview')} disabled={!!seeAs.why} title={seeAs.why ?? undefined}>{`See it as ${seeAs.first}`}</DropdownItem> : null}
-      {!project.direct ? <DropdownItem onSelect={() => onPick('lead')} help={documents ? 'Its quotes and contracts' : undefined}>Open the lead’s record</DropdownItem> : null}
+      {!project.direct ? <DropdownItem onSelect={() => onPick('lead')}>Open the lead’s record</DropdownItem> : null}
       {documents && project.quoteId ? <DropdownItem onSelect={() => onPick('quote')}>Open the signed quote</DropdownItem> : null}
       {documents && project.contractId ? <DropdownItem onSelect={() => onPick('contract')}>Open the contract</DropdownItem> : null}
       {commission ? <><DropdownDivider /><DropdownLabel>Money</DropdownLabel>{commission}</> : null}
@@ -129,7 +129,7 @@ export function ProjectMenuItems({ project, onPick, canRename = true, ends, edit
     <>
       {edit ? <DropdownItem onSelect={() => onPick('edit')} shortcut="edit" disabled={!canRename} title={canRename ? undefined : TEAM_RULE}>Edit details</DropdownItem> : null}
       {/* (parity P-11 · B-12) since one-home N-10 a Won lead's notes and questionnaire live on the project: the lead keeps its quotes and contracts */}
-      {!project.direct ? <DropdownItem onSelect={() => onPick('lead')} help="Its quotes and contracts">Open the lead’s record</DropdownItem> : null}
+      {!project.direct ? <DropdownItem onSelect={() => onPick('lead')}>Open the lead’s record</DropdownItem> : null}
       {project.quoteId ? <DropdownItem onSelect={() => onPick('quote')}>Open the signed quote</DropdownItem> : null}
       {project.contractId ? <DropdownItem onSelect={() => onPick('contract')}>Open the contract</DropdownItem> : null}
       {phone ? (

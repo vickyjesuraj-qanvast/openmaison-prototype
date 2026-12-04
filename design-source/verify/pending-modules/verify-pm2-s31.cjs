@@ -477,8 +477,8 @@ const FOUND = (() => { try { return fs.readdirSync(HOME) } catch { return [] } }
       const C = await desk(); const c = await page(C, 'reset')
       await go(c, '/leads', 900); await closeWelcome(c)
       ok(made().length >= 1 && await text(c.getByTestId('studio-name')) !== 'Demo Studio', 'a studio started here is open')
-      await c.getByRole('button', { name: 'Maison AI' }).first().click(); await settle(c, 800)
-      await c.getByRole('button', { name: /Reset prototype to base/ }).click(); await settle(c, 500)
+      /* (r19 2026-12-03, a deliberate change — REG-8197) Reset left Maison AI's sheet for the studio menu's demo rows */
+      await openMenu(c); await c.getByTestId('demo-reset').first().click(); await settle(c, 500)
       await c.getByRole('dialog', { name: 'Reset the prototype?' }).getByRole('button', { name: 'Reset' }).click()
       await c.waitForLoadState('networkidle').catch(() => {}); await settle(c, 4000)
       await go(c, '/leads', 1200)

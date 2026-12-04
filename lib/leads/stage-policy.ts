@@ -243,11 +243,16 @@ export type DetailTabSlug = (typeof DETAIL_TABS)[number]['slug']
     strip a lead shows: once it has a live project, the sales record — Overview · Quotes · Contracts; the tabs the project carries on (Tasks ·
     Files · Notes & Logs · Questionnaire · Activity, lib/projects/tabs.ts) are the project's alone, and their addresses redirect there. A lead
     whose project was deleted keeps every tab. */
-export const leadTabs = (onProject: boolean): readonly (typeof DETAIL_TABS)[number][] => (onProject ? DETAIL_TABS.filter((t) => !carriesLeadTab(t.slug)) : DETAIL_TABS)
+export const leadTabs = (onProject: boolean, activityOn = false): readonly (typeof DETAIL_TABS)[number][] =>
+  /* (Round 19 — the whole-app audit 2026-12-03, LD-M6 · LD-32) Activity is a place used now and then: it left the strip for the header's ⋮, as a project's did
+     (REG-6503 — frequency decides place), so the strip is eight tabs and fits a tablet held upright. Its address `/leads/<id>/activity` stays (the card's ↗, ⌘K,
+     the bell and every link open it) and `DETAIL_TABS` keeps it (revalidation, Settings › Menu's tab ticks). `activityOn`: the strip draws it only while that
+     page is the one open, so a reader sees where they are. */
+  (onProject ? DETAIL_TABS.filter((t) => !carriesLeadTab(t.slug)) : DETAIL_TABS).filter((t) => t.slug !== 'activity' || activityOn)
 /** (parity P-06 · Q-01, the owner's pick 2026-10-08) A count on a lead tab says what waits on you there — the project strip's rule (REG-1182):
     Tasks = open tasks, Quotes = quotes waiting for approval, Questionnaire = unanswered questions (`LeadDetail.tabCounts`, lib/leads/detail.ts). */
 export type LeadTabCounts = Partial<Record<'tasks' | 'quotes' | 'questionnaire' | 'meetings', number>>   // (pending modules S23) Meetings = briefs to save + notes to write up
 /** The strip as the house `Tabs` draws it: each tab's label, slug and its count (none, or 0, draws the tab as before). */
-export const leadTabItems = (onProject: boolean, counts: LeadTabCounts = {}) =>
-  leadTabs(onProject).map((t) => ({ label: t.label, slug: t.slug, count: t.slug === 'tasks' || t.slug === 'quotes' || t.slug === 'questionnaire' || t.slug === 'meetings' ? counts[t.slug] ?? 0 : 0 }))
+export const leadTabItems = (onProject: boolean, counts: LeadTabCounts = {}, activityOn = false) =>
+  leadTabs(onProject, activityOn).map((t) => ({ label: t.label, slug: t.slug, count: t.slug === 'tasks' || t.slug === 'quotes' || t.slug === 'questionnaire' || t.slug === 'meetings' ? counts[t.slug] ?? 0 : 0 }))
 export const detailHref = (leadId: string, slug: DetailTabSlug = '') => (slug ? `/leads/${leadId}/${slug}` : `/leads/${leadId}`)

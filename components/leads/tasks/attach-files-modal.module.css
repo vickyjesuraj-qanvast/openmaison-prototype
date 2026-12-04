@@ -1,27 +1,6 @@
 /* Attach files modal (902:28220) — 1200×928 xl modal; shell copied from the import wizard (components/leads/import-wizard.module.css). */
-.overlay {
-  overscroll-behavior: contain;
-  position: fixed; inset: 0; z-index: 110;   /* (REG-725) the house layer */
-  background: var(--om-color-overlay-60p);
-  display: flex; align-items: safe center; justify-content: center;
-  padding: 48px 0; overflow-y: auto;
-}
-/* (REG-2656, C-01) opened from a phone sheet (z 115): the house nested layer, as `Dialog nested` (REG-615's z 120) */
-.overlay[data-layered] { z-index: 120; }
-/* (REG-725) The look (surface, r12 — the mock's r10 → the modal standard's 12, REG-107 — level 5, the column) is the shared panel's
-   (surfaceClasses.panel); the head 64 and the foot 68 are the house's (SurfaceHead / SurfaceFoot, components/om/dialog.tsx). The
-   panel stays positioned: the upload toast is placed inside it. */
-.panel {
-  position: relative;
-  width: var(--om-modal-xl); height: var(--om-modal-xl-height); max-height: calc(100vh - 96px);   /* (pending modules S17) the tall xl height */
-}
-
-/* Body "Filter content": V g24 p24; scrolls when the groups outgrow the fixed 928. */
-.body {
-  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--om-spacing-6);
-  display: flex; flex-direction: column; gap: var(--om-spacing-6);
-}
+/* (round 19, F-6) The overlay, the panel (the tall xl window; a content-high sheet below 1025; a bottom sheet on a phone), the body (V g24 p24, scrolling when the groups
+   outgrow it), the head and the foot are the house Dialog's (components/om/dialog.tsx, size modal, `anchor`: the upload toast is placed inside the panel). */
 .rule { height: 1px; background: var(--om-color-surface-variant); flex-shrink: 0; }
 .blockTitle { font: var(--om-type-subheading-l); color: var(--om-color-on-surface-default); }
 
@@ -191,31 +170,14 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 
-/* Responsive (REG-269): this panel is hand-rolled (not the om Dialog), so it repeats the shell's clamps —
-   ≤1024 it fits the viewport, ≤767 it is a full-screen sheet. It opens stacked above the Return wizard and
-   the task panel, both of which are already sheets there.
-   REG-273 fix: both blocks addressed `.modal`, a class this module does not define (the panel is `.panel`),
-   so the clamps never applied — the xl modal still opened 1200 wide inside a 390 overlay and had to be
-   scrolled sideways to be used. */
-@media (max-width: 1024px) {
-  .panel { width: min(var(--om-modal-xl), calc(100vw - 48px)); height: auto; max-height: calc(100dvh - 48px); }
-}
+/* Responsive (REG-269): the panel's clamps and the phone sheet are the Dialog's (round 19, F-6). */
 @media (max-width: 767px) {
-  /* (REG-353) The mobile canvas' bottom sheet: full width on the bottom edge, rounded on top, as tall as its
-     content up to 88dvh, with the grabber above the heading — not the whole screen. */
-  .overlay { padding: 0; align-items: flex-end; justify-content: stretch; }
-  .panel.panel {   /* doubled: beats the shared panel's r12 whichever sheet loads last */
-    width: 100vw; max-width: 100vw;
-    height: auto; max-height: min(88dvh, calc(100dvh - 56px));
-    border-radius: var(--om-radius-3) var(--om-radius-3) 0 0;
-  }
   /* (REG-375) …and give up the fixed 36px height it keeps from the base rule, or the second line it was just
      told to wrap onto is drawn OUTSIDE the row: the file list rendered on top of the toolbar, so a tap on the
      visible "Kitchen" row fired the sort button hidden beneath it. */
   .bar { flex-wrap: wrap; row-gap: var(--om-spacing-3); height: auto; }
   .viewToggle { display: none; }   /* (pending modules S05) a phone always lists — the toggle would do nothing there */
   .search { width: 100%; flex-basis: 100%; flex-shrink: 1; }
-  .panel .foot { padding-bottom: calc(var(--om-spacing-4) + env(safe-area-inset-bottom, 0px)); }   /* (REG-308) clears the home indicator (viewport-fit=cover); 16 where env() is 0 */
 
   /* (REG-393, canvas 2j) "Your files" is a LIST on a phone, not the desktop's 276×262 tiles: a 262px-tall photo
      per file filled the sheet with two files and pushed Attach off the fold, and the 276px width is a desktop
@@ -250,28 +212,4 @@
   .folderKebab, .chip { position: relative; }
   .folderKebab::after { content: ''; position: absolute; inset: -10px; }
   .chip::after { content: ''; position: absolute; inset: -4px; }
-}
-
-/* (REG-353) The sheet starts below the status bar, so the head gives up the clearance it took as a
-   full-screen surface and the grabber (surfaceClasses.grabber) sits in that space. */
-@media (max-width: 767px) {
-  .panel .head { padding-top: var(--om-spacing-3); }
-}
-
-/* ── Bottom-sheet gutter (REG-372) ────────────────────────────────────────────────────────────────────
-   (user 2026-09-07: "bottom sheet header left and right spacing should be 16px and the same for the bottom
-   footer … looks like this padding issue across the bottom sheets, please keep it absolutely consistent")
-   Every sheet at ≤767 — heading, body and footer — sits on ONE 16px side gutter. The 24 they inherited is the
-   DESKTOP modal's gutter; on a 390 screen it spent 12% of the width on air, and the sheets did not even agree
-   with each other. Vertical padding is untouched. */
-@media (max-width: 767px) {
-  .panel .head, .body, .panel .foot { padding-left: var(--om-spacing-4); padding-right: var(--om-spacing-4); }
-}
-
-/* (responsive audit 2026-10-23, W6 — a bug fix, W1's hand-off) A phone held sideways (844 × 390, PHONE_SIDEWAYS): the 48 above and below
-   left a 294 panel — a head, a foot and two lines of body. There it spends 8 above and below, as the house Dialog does (W1-10), off a notched
-   phone's home indicator (env() is 0 everywhere else); its sides keep their margins. */
-@media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
-  .overlay { padding: var(--om-spacing-2) env(safe-area-inset-right, 0px) calc(var(--om-spacing-2) + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px); }
-  .panel { max-height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); }
 }

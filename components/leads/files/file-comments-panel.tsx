@@ -7,7 +7,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
 import { SurfaceFoot, SurfaceHead } from '@/components/om/dialog'
-import { useOverflow } from '@/components/om/use-overflow'
+import { useScrollEdgesRef } from '@/components/om/scroll-edges'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { relativeTime } from '@/lib/format'
 import { CommentComposer } from '@/components/leads/tasks/comment-composer'
@@ -43,7 +43,7 @@ export function FileCommentsPanel({
   const kebab = useRef<HTMLElement | null>(null)
   const menuComment = menuFor ? comments.find((c) => c.id === menuFor) ?? null : null
   const [editing, setEditing] = useState<{ id: string; body: string } | null>(null)
-  const [scrollRef, bodyScrolls] = useOverflow()   // (REG-725) the composer's shadow only while the thread scrolls under it
+  const scrollRef = useScrollEdgesRef()   // (REG-725 · round 19 F-1) the composer's shadow only while the thread scrolls under it: the body writes its edges, the house foot reads them
   const count = comments.length
 
   const saveEdit = () => {
@@ -131,7 +131,7 @@ export function FileCommentsPanel({
 
       {/* Footer (931:39946), p16/24, top rule. (UX audit 2026-09-30, T8) The mock's one-line field with no Submit is the task panel's composer
           now (components/leads/tasks/comment-composer.tsx): multi-line, Enter posts, Shift+Enter breaks the line, Submit beside the caption. */}
-      {readOnly ? null : <SurfaceFoot shadow={bodyScrolls} className={styles.footer}>
+      {readOnly ? null : <SurfaceFoot className={styles.footer}>
         <CommentComposer me={me} onSubmit={onAdd} />
       </SurfaceFoot>}
     </div>

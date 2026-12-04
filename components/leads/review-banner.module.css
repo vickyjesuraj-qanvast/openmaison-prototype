@@ -15,7 +15,7 @@
   border-radius: var(--om-radius-1);
   transition: background var(--motion-hover);
 }
-.banner:hover { background: var(--om-color-primary-variant); }
+@media (hover: hover) { .banner:hover { background: var(--om-color-primary-variant); } }
 .banner:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .lead { display: flex; align-items: center; gap: var(--om-spacing-3); min-width: 0; }
 .title { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -28,13 +28,13 @@
 /* (REG-303) One line at mobile: the duplicates tag goes (the count stays in the button's accessible name). */
 @media (max-width: 767px) {
   /* (the sales demo 2026-12-02 — rl-l3, fix-G) the line ends the page, and the page ends under the bottom dock: it stands the page's own end clearance
-     (`--fab-clearance`: the dock and the Maison AI button's room) above the screen's foot, so a finger reaches it — the listing's content gives that
+     (`--om-page-end`: the dock and the Maison AI button's room) above the screen's foot, so a finger reaches it — the listing's content gives that
      clearance up while the banner holds it (leads.module.css) */
-  .banner.banner { margin-bottom: var(--fab-clearance); }
+  .banner.banner { margin-bottom: var(--om-page-end); }
   .lead .tag { display: none; }   /* 0,2,0: over the DS Tag's own display, whichever sheet loads first */
 }
 /* (the sales demo 2026-12-02 — rwd-w1, REG-7950) a touch tablet and a phone held sideways: the line ends the page there too, right under the Maison AI
    button's resting place, so the button stepped aside for good at the page's end. The line keeps the page's end clearance under a finger up to 1024. */
 @media screen and (hover: none) and (min-width: 768px) and (max-width: 1024px) {
-  .banner.banner { margin-bottom: var(--fab-clearance); }
+  .banner.banner { margin-bottom: var(--om-page-end); }
 }

@@ -380,8 +380,8 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
        reason still on the card (R-104), one press away */
     const moreBtn = m.locator('[data-testid="card-attention-more"]').first()
     let everyReason = await m.locator('[data-testid="card-attention"]').count() >= 1
-    if (await moreBtn.count()) { const n = Number(((await moreBtn.innerText()).match(/\d+/) ?? ['0'])[0]); const box = moreBtn.locator('xpath=..'); await moreBtn.click(); await m.waitForTimeout(300); everyReason = everyReason && await box.locator('[class*="reason"]').count() === 2 + n }
-    ok(everyReason, 'a card names two reasons and "+ n more" opens the rest (R-104: every reason on the card)')
+    if (await moreBtn.count()) { const n = Number(((await moreBtn.innerText()).match(/\d+/) ?? ['0'])[0]); const box = moreBtn.locator('xpath=..'); await moreBtn.click(); await m.waitForTimeout(300); everyReason = everyReason && await box.locator('[class*="reason"]').count() === 1 + n }
+    ok(everyReason, 'a card names its first reason and "+ n more" opens the rest (R-104: every reason on the card)')   // (r19 2026-12-03, a deliberate change — REG-8258: the phone card's second line is the first reason, + n more)
     ok(await m.locator('[data-testid="open-insights"]').isVisible(), 'the header\'s reports square on a phone (R-102)')
     const dock = m.locator('nav[aria-label="Primary"] a[href^="/projects"]')
     ok(await dock.count() === 1 && await dock.getAttribute('data-active') !== null, 'the dock\'s Projects is live and lit')

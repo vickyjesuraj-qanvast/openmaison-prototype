@@ -1,6 +1,7 @@
 import type { PreparedByMode } from '@/lib/templates/model'
 import { allows, roleOf, type Who } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1)
 import { wallOf } from '@/lib/format'
+import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (round 19, ST-13 — REG-8362) the states in the words every list says
 /**
  * Stage movement — studio-level policy set under Settings › Leads (user brief 2026-08-29).
  *   linear   one stage at a time: changing stage opens the Move stage window for the next stage only;
@@ -55,8 +56,8 @@ export type QuoteApproval = (typeof QUOTE_APPROVALS)[number]
 export const DEFAULT_QUOTE_APPROVAL: QuoteApproval = 'required'
 
 export const QUOTE_APPROVAL_OPTIONS: { key: QuoteApproval; title: string; help: string }[] = [
-  { key: 'required', title: 'Required', help: 'Quotes are reviewed inside the studio before they reach the client. A quote runs Draft → Sent for Approval → Approved → Sent to Client → Signed.' },
-  { key: 'not-required', title: 'Not required', help: 'Designers send quotes straight to the client. A quote runs Draft → Sent to Client → Signed.' },
+  { key: 'required', title: 'Required', help: `Quotes are reviewed inside the studio before they reach the client. A quote runs ${['Draft', 'Sent for Approval', 'Approved', 'Sent to Client', 'Signed'].map(quoteStatusLabel).join(' → ')}.` },
+  { key: 'not-required', title: 'Not required', help: `Designers send quotes straight to the client. A quote runs ${['Draft', 'Sent to Client', 'Signed'].map(quoteStatusLabel).join(' → ')}.` },
 ]
 
 export function parseQuoteApproval(v: unknown): QuoteApproval {

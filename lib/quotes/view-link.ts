@@ -28,9 +28,15 @@ const awaitingApproval = (o: { status: string; approval: string }) => o.approval
  * yet approved reaches no client (REG-624, Q3) — the row says why in the status menu's words, and an approver's says what to do. An archived
  * quote is put back first. `null` = the link may be made. A studio that does not review quotes shares a Draft, live, as 1.0 did.
  */
-export function viewLinkBlock(o: { status: string; approval: string; approver: boolean; archived: boolean }): string | null {
+export function viewLinkBlock(o: { status: string; approval: string; approver: boolean; archived: boolean
+  /** (Round 19, DOC-09 — REG-8085) who a quote waiting for approval waits on ("Dane or Hui Min"): the sender is told what they already did — never "send it for approval" */
+  waitsOn?: string | null }): string | null {
   if (o.archived) return 'An archived quote isn’t shared — unarchive it first'
-  if (awaitingApproval(o)) return o.approver ? 'Approve it first — the client sees a quote once it’s approved' : 'It needs an approver’s OK first — send it for approval'
+  if (awaitingApproval(o)) {
+    if (o.approver) return 'Approve it first — the client sees a quote once it’s approved'
+    /* (Round 19, DOC-09) a Draft is told to go for approval; a quote already sent for it says whose OK it waits for, as the download hold does (`holdWords`) */
+    return o.status === 'Sent for Approval' ? `Waiting for ${o.waitsOn ?? 'an approver'}’s OK — it opens once it’s approved` : 'It needs an approver’s OK first — send it for approval'
+  }
   return null
 }
 

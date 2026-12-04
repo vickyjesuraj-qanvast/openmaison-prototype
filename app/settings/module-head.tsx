@@ -5,6 +5,7 @@ import { useEdgeFade } from '@/components/om/edge-fade'   // (the phone pass 202
 import { usePathname, useRouter } from 'next/navigation'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
+import { Tooltip } from '@/components/om/tooltip'
 import { useHere } from '@/components/om/use-here'
 import { ReadOnlyNote } from '@/components/company/read-only-note'
 import { leaveThen } from '@/components/company/leave-guard'
@@ -42,7 +43,7 @@ export function ModuleHead({ id, title, help, readOnly = false, links = [], afte
   title: string
   help: string
   readOnly?: boolean
-  links?: { label: string; icon: string; href: string }[]
+  links?: { label: string; icon: string; href: string; tip?: string }[]
   /** (gaps build F1) where the links' records were kept. (One Settings 2026-11-27 — C9) no longer drawn: the line reads *Related:* — the links
       are rows of the same list now; kept so no caller breaks */
   kept?: string
@@ -76,20 +77,27 @@ export function ModuleHead({ id, title, help, readOnly = false, links = [], afte
       <p className={styles.sectionHelp}><span className={styles.helpWhole}>{help}</span><span className={styles.helpSplit}>{first}{rest ? <span className={styles.foldRest}>{' '}{rest}</span> : null}{' '}<FoldPress open={open} onToggle={() => setOpen((o) => !o)} controls={foldId} /></span></p>
       <div className={styles.foldAfter} id={foldId}>
         {after}
-        <span className={styles.foldYours}>{YOURS_LINE.words} {YOURS_LINE.label}.</span>
+        {yoursHash ? <span className={styles.foldYours}>{YOURS_LINE.words} {YOURS_LINE.label}.</span> : null}
       </div>
       {readOnly ? <ReadOnlyNote /> : null}
       <div className={styles.headDoors} ref={edges} role="group" aria-label={RELATED_WORDS.replace(/:$/, '')}>
         {doors.length ? (
           <div className={styles.moduleLinks} data-testid="module-links">
             <span className={styles.settingHelp}>{RELATED_WORDS}</span>   {/* (One Settings — C9) was "Kept in Company:" — the same doors, now rows of the same list */}
-            {doors.map((l) => <Button key={l.href} appearance="text" iconStart={<Icon name={l.icon} size={18} />} onPress={() => leaveThen(() => router.push(l.href))}>{l.label}</Button>)}
+            {doors.map((l) => {
+              const door = <Button key={l.href} appearance="text" iconStart={<Icon name={l.icon} size={18} />} onPress={() => leaveThen(() => router.push(l.href))}>{l.label}</Button>
+              return l.tip ? <Tooltip key={l.href} label={l.tip}><span className={styles.doorTip}>{door}</span></Tooltip> : door
+            })}
           </div>
         ) : null}
-        <div className={styles.moduleLinks} data-testid="module-yours">
-          <span className={styles.settingHelp}>{YOURS_LINE.words}</span>
-          <Button appearance="text" iconStart={<Icon name={YOURS_LINE.icon} size={18} />} onPress={() => leaveThen(() => router.push(`${withFrom('/profile', here)}${yoursHash ? `#${yoursHash}` : ''}`))}>{YOURS_LINE.label}</Button>
-        </div>
+        {/* (round 19, ST-17 — REG-8360) "Your profile" lives once — in the studio menu, where every member opens it — not under every module; the one module
+            whose head also reaches the member's own *notifications* there (Studio notifications, `yoursHash`) keeps its door */}
+        {yoursHash ? (
+          <div className={styles.moduleLinks} data-testid="module-yours">
+            <span className={styles.settingHelp}>{YOURS_LINE.words}</span>
+            <Button appearance="text" iconStart={<Icon name={YOURS_LINE.icon} size={18} />} onPress={() => leaveThen(() => router.push(`${withFrom('/profile', here)}#${yoursHash}`))}>{YOURS_LINE.label}</Button>
+          </div>
+        ) : null}
       </div>
     </div>
   )

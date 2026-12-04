@@ -190,7 +190,7 @@ export function VisualizerHome({ data }: { data: HomeData }) {
            the page opens on, as many cards as it has (up to two rows) */
         page={{ title: 'AI Visualizer', skeleton: <VisualizerHomeGhost /> }}   /* (REG-708) the ghost its loading.tsx drew — the usual page, the member's own intro */
         intro={introHidden ? <VisualizerIntro /> : (
-          <VisualizerIntroCard hasDesigns={items.length > 0} dismiss={<Tooltip label="Dismiss"><IconButton icon="close" label="Dismiss" size={24} variant="bare" iconSize={20} onClick={() => setIntroHidden(true)} /></Tooltip>} />
+          <VisualizerIntroCard hasDesigns={items.length > 0} dismiss={<Tooltip label="Dismiss"><IconButton icon="close" label="Dismiss" size={36} variant="bare" iconSize={20} onClick={() => setIntroHidden(true)} data-testid="viz-intro-dismiss" /></Tooltip>} />
         )}
         items={items}
         deleted={deleted}

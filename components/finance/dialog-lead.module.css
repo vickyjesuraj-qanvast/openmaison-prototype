@@ -1,0 +1,2 @@
+/* (round 19, ST-23 — REG-8337) a form's one line of help, at the top of its body (dialog-lead.tsx) */
+.lead { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }

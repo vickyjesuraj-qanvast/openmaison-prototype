@@ -24,10 +24,10 @@ export const UNTOUCHED_DAYS = 90
  * stages — "Mine", then the To do group (the three quick filters with their counts; it was "Needs attention" — a project's word, REG-914). One of them, or a stage, scopes the listing;
  * the pill names it ("Overdue follow-ups (4)") and wears the applied dot.
  */
-export type AttentionScope = Exclude<QuickFilter, 'untouched'> | 'mine' | 'today' | 'quiet'   // (the sales demo 2026-11-30) 'quiet' = the Dashboard's "n going quiet"   // (row 458) the backlog filter is the Filters modal's, not the pill's
+export type AttentionScope = QuickFilter | 'mine' | 'today' | 'quiet'   // (the sales demo 2026-11-30) 'quiet' = the Dashboard's "n going quiet"   // (round 19 · LD-M1) 'untouched' — Filters' last quick filter moved into the pill's menu (row 458's backlog, 90 days)
 /* (Overdue again 2026-11-25, REG-6511 — reverses the consistency round's R2 "Late follow-ups") the scope's words are "Overdue follow-ups"; its key
    `overdue`, `?scope=overdue`, the quick filter's stored value and ⌘K's words stay */
-export const ATTENTION_LABEL: Record<AttentionScope, string> = { mine: 'Mine', overdue: 'Overdue follow-ups', unassigned: 'Unassigned', unseen: 'Not opened yet', today: 'To call today', quiet: 'Going quiet' }
+export const ATTENTION_LABEL: Record<AttentionScope, string> = { mine: 'Mine', overdue: 'Overdue follow-ups', unassigned: 'Unassigned', unseen: 'Not opened yet', today: 'To call today', quiet: 'Going quiet', untouched: 'Untouched for 90 days' }
 
 /**
  * (the calm Leads follow-ups 2026-11-21 — Vicky: "go with your recommendations and land them", lane L's question 9) The pill's two whole-list
@@ -110,6 +110,7 @@ export function inAttention(r: LeadRow, key: AttentionScope, ctx: { now: number;
     case 'unseen': return ctx.unseen(r)
     case 'today': return isCallTodayLead(r, ctx.now)
     case 'quiet': return isQuietLead(r, ctx.now)
+    case 'untouched': return isUntouchedLead({ stage: r.stage, createdAt: r.createdAt, contacted: !!r.lastContact }, ctx.now, UNTOUCHED_DAYS * 24 * 60)   // (round 19 · LD-M1) the Filters chip's rule, row 458
   }
 }
 export type LeadFilters = {

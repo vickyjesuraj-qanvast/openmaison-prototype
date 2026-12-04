@@ -1,5 +1,6 @@
 'use client'
 
+import { scrollBehavior } from '@/lib/motion'
 import { useRef } from 'react'
 import Link from 'next/link'
 import { CompareSlider } from '@/components/om/compare-slider'
@@ -122,8 +123,7 @@ export function TryItFree({ label }: { label: string }) {
   return (
     <button type="button" className={cx(s.button, s.primary)} data-testid="trial-closing"
             onClick={() => {
-              const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-              document.getElementById('try-start')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+              document.getElementById('try-start')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
               document.querySelector<HTMLElement>('[data-testid="trial-upload"]')?.focus({ preventScroll: true })
             }}><Icon name="add_photo_alternate" size={20} />{label}</button>
   )

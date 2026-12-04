@@ -10,14 +10,31 @@ import { useEffect, useState, type RefObject } from 'react'
  */
 export function useStuck(el: RefObject<HTMLElement | null>, anchor: RefObject<HTMLElement | null>, edge: 'top' | 'bottom' = 'bottom', on = true): boolean {
   const [stuck, setStuck] = useState(false)
+  /* (round 19, F-1 — CODE-28) A sticky element held by a zero-height sentinel placed right before it (`edge: 'bottom'`, the Items head) is watched by an
+     IntersectionObserver whose root margin is the element's own stick line: it answers when the sentinel crosses that line, with no read on any
+     scroll frame. (The container form, `'top'`, has no sentinel to watch — its line is the top of a box that is itself the page — so it keeps the
+     frame-throttled read below.) */
   useEffect(() => {
-    if (!on) return
+    if (!on || edge !== 'bottom' || typeof IntersectionObserver === 'undefined') return
+    const a = el.current, b = anchor.current
+    if (!a || !b) return
+    const stickTop = parseFloat(getComputedStyle(a).top) || 0
+    const io = new IntersectionObserver(([e]) => {
+      if (!e) return
+      const above = !e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + stickTop
+      setStuck((s) => (s === above ? s : above))
+    }, { root: scrollParentOf(b), rootMargin: `${-Math.max(0, Math.round(stickTop))}px 0px 0px 0px`, threshold: [0, 1] })
+    io.observe(b)
+    return () => io.disconnect()
+  }, [el, anchor, edge, on])
+  useEffect(() => {
+    if (!on || edge === 'bottom') return
     let raf = 0
     const check = () => {
       raf = 0
       const a = el.current, b = anchor.current
       if (!a || !b) return
-      const line = edge === 'bottom' ? b.getBoundingClientRect().bottom : b.getBoundingClientRect().top
+      const line = b.getBoundingClientRect().top
       setStuck((s) => { const next = a.getBoundingClientRect().top > line + 1.5; return s === next ? s : next })
     }
     const schedule = () => { if (!raf) raf = requestAnimationFrame(check) }

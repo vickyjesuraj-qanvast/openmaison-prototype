@@ -151,7 +151,9 @@ const PHOTO = path.join(REPO, 'public/uat-files/kitchen-moodboard.jpg')
       ok(/Filled from chat\.txt: How, When and the call back\./.test(note2) && /Kept what you entered for How it went\./.test(note2), 'the chat export: what filled is said, the outcome entered first is kept and said so', note2)   // (the calm UI build 2026-10-27, a deliberate change — 2-08: the log sheet's words at every width)
       ok(await checkedChannel(w) === 'WhatsApp', 'How: WhatsApp — the export’s own shape')
       const at = (l) => l.evaluateAll((els) => els.map((el) => (el.tagName === 'INPUT' ? el.value : el.textContent || '').trim()))
-      const whens = [...await at(w.getByLabel(/^When\*?$/)), ...await at(w.getByLabel('Date and time', { exact: true }))]
+      /* (r19 2026-12-03, a deliberate change — REG-8137: the desk's log is the phone's form) When is the read-out row ("12 Oct ’26 · 8:03 PM"), the
+         call back's Date and time its field */
+      const whens = [...await at(w.getByTestId('log-when').locator('[class*="whenValue"]')), ...await at(w.getByLabel('Date and time', { exact: true }))].map((s) => s.replace(/ ’26/, ' 2026'))
       /* (the calm UI build 2026-10-27, a deliberate change — the audit's 3-20 · 4-16) a date field shows the house date and time ("12 Oct 2026 · 8:03 PM")
          for the d/m/yyyy, h:mm AM it still holds — the same moments */
       ok(whens.includes('12 Oct 2026 · 8:03 PM') && whens.includes('13 Oct 2026 · 7:00 PM'), 'When is the last message’s; the call back is “tomorrow at 7pm” read against the client’s message', whens.join(' | '))
@@ -167,7 +169,7 @@ const PHOTO = path.join(REPO, 'public/uat-files/kitchen-moodboard.jpg')
         if (body.includes('"toStage":"Contacted"') && body.includes('"channel":"WhatsApp"')) { bent++; return route.continue({ postData: body.replace('"channel":"WhatsApp"', '"channel":null') }) }
         return route.continue()
       })
-      await w.getByRole('button', { name: 'Save', exact: true }).click(); await settle(p, 900)
+      await w.getByTestId('move-primary').click() /* (r19 2026-12-03, a deliberate change — REG-8137: "Save & move") */; await settle(p, 900)
       const st = p.locator('[role="dialog"]').filter({ hasText: 'Suggested to-dos' }).last()
       if (await st.count()) { await st.getByRole('button', { name: 'Move without to-dos' }).click(); await settle(p, 2000) }
       /* (leads on the move, a deliberate change of this rule — Leads L2, P-04 / REG-2675) the server's refusal stays in the window's foot, the
@@ -187,7 +189,8 @@ const PHOTO = path.join(REPO, 'public/uat-files/kitchen-moodboard.jpg')
       await pickIn(p, w, MEETING_NOTES)
       const note = await text(w.getByTestId('auto-fill-note'))
       ok(/Filled from site-visit-notes\.txt: Where and When\./.test(note), 'Met: meeting notes fill Where and When', note)   // (the calm UI build 2026-10-27, a deliberate change — 2-08: the log sheet's words at every width)
-      const metWhere = await valueOf(w.getByLabel('Where')), metWhen = await valueOf(w.getByLabel(/^When\*?$/))
+      /* (r19 2026-12-03, a deliberate change — REG-8137) Where is the chips, When the read-out row */
+      const metWhere = (await w.getByTestId('log-where').getByRole('radio', { checked: true }).first().innerText().catch(() => '')).trim(), metWhen = (await w.getByTestId('log-when').locator('[class*="whenValue"]').innerText()).trim().replace(/ ’26/, ' 2026')
       ok(metWhere === 'In person' && metWhen === '14 Oct 2026 · 2:00 PM' /* (the calm UI build 2026-10-27, a deliberate change) the field's house date for 14/10/2026, 2:00 PM */, '…“Site visit at the unit” is In person; the labelled date is its moment', `${metWhere} | ${metWhen}`)
       await shot(p, '05-autofill-met-1440')
       await D.close()

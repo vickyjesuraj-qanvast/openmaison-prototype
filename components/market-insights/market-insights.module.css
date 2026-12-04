@@ -8,7 +8,7 @@
  */
 
 /* the page under the L1 header: 24 in, the bar · the note · the featured article · the cards 24 apart */
-.content { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); padding-bottom: var(--fab-clearance); min-width: 0; }
+.content { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); min-width: 0; }
 /* (the restore 2026-10-31, R-332) the bar: the categories' chips with their counts on a rail at the left, the search at the right */
 .bar { composes: bar from '../om/tab-toolbar.module.css'; }
 .views { flex: 1; min-width: 0; display: flex; align-items: center; }
@@ -78,7 +78,7 @@
   .featuredPic { min-height: 300px; }
 }
 @media (max-width: 767px) {
-  .content { padding: var(--om-spacing-4); gap: var(--om-spacing-4); padding-bottom: var(--fab-clearance); }
+  .content { padding: var(--om-spacing-4); gap: var(--om-spacing-4); }
   /* the featured article stacks: its cover over its words */
   .featured { grid-template-columns: minmax(0, 1fr); }
   .featuredPic { min-height: 0; aspect-ratio: 3 / 2; }

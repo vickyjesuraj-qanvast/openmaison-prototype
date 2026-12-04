@@ -3,13 +3,14 @@ import { after } from 'next/server'
 import { eq, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leads, meetings, members } from '@/lib/db/schema'
-import { titleCaseName } from '@/lib/format'
+
 import { serviceSlot } from '@/lib/services/slots'
 import { siteConfig } from '@/lib/config'
 import { endOf } from './client'
 import { aimLabel } from './model'
 import { placeWords } from './words'
 import type { CalendarEvent } from './calendar'
+import { leadNameOf } from '@/lib/leads/lead-name'   // (round 19 · LD-23) a name typed by hand is kept as typed
 
 /*
  * (pending modules S34 — the steps' note after S23: "Google Calendar two-way beside lib/meetings/calendar.ts") THE STUDIO'S OWN CALENDAR,
@@ -44,7 +45,7 @@ export async function studioEventsOf(leadId: string): Promise<StudioCalendarEven
   const rows = (await db.select().from(meetings).where(eq(meetings.leadId, leadId))).filter((m) => !m.deletedAt && m.status !== 'cancelled')
   const people = [...new Set(rows.flatMap((m) => ids(m.memberIds)))]
   const team = people.length ? await db.select({ id: members.id, name: members.name, email: members.email }).from(members).where(inArray(members.id, people)) : []
-  const client = titleCaseName(lead.name)
+  const client = leadNameOf(lead.name)
   return rows.map((m) => {
     const line = `${client} — ${placeWords(m.whereKind, m.place)}${m.aimNote ? `. ${m.aimNote}` : ''}`
     return {

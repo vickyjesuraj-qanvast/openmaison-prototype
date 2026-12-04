@@ -4,7 +4,7 @@
    like every fixed bottom element (bulk bar, snackbar) and sits one step above the FAB's z 90 so the two never tie
    (audit 2026-08-30, UPLOAD-TOAST-DOCK); still below every modal overlay (100). */
 .toast {
-  position: fixed; right: var(--om-spacing-6); bottom: calc(var(--om-spacing-6) + 48px + var(--om-spacing-4) + var(--bottom-dock, 0px)); z-index: 91;
+  position: fixed; right: var(--om-spacing-6); bottom: calc(max(var(--om-spacing-6), var(--om-inset-bottom) + 16px) + 48px + var(--om-spacing-4) + var(--bottom-dock, 0px)); z-index: calc(var(--om-z-fab) + 1);   /* (round 19, F-4) on the Maison AI button's own seat — it rides above a page's foot, an open sheet's foot and the keys (`--om-inset-bottom`) */
   transition: bottom var(--motion-toggle);
   width: 360px;   /* 360 wide as mocked; the height follows the rows — the mock's 200 frame holds two (head 56 + 2 × 64)
                      and this flow uploads one file at a time, so a fixed 200 would leave ~78px of white under the row. */
@@ -56,7 +56,7 @@
    place in the bottom band — the dock offset above the FAB and `--bottom-dock` are unchanged. */
 @media (max-width: 767px) {
   /* (REG-298) 16 above the FAB, which itself sits 16 above the dock. */
-  .toast { left: var(--om-spacing-4); right: var(--om-spacing-4); width: auto; bottom: calc(var(--app-mobile-dock-height) + 16px + 48px + var(--om-spacing-4) + var(--bottom-dock, 0px)); }
+  .toast { left: var(--om-spacing-4); right: var(--om-spacing-4); width: auto; bottom: calc(var(--om-inset-bottom) + 16px + 48px + var(--om-spacing-4) + var(--bottom-dock, 0px)); }
 }
 
 /* (REG-307) Touch ergonomics (REG-273) — also on a touch pointer up to 1024, so an iPad gets the same boxes. */

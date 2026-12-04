@@ -76,7 +76,7 @@ import { ChangeGradesDialog, GradesNote } from './grades-dialog'
 import { inGradedTrade, inGrade, settleSecond, type GradeNo, type QuoteGrades, type TwoGradesRule } from '@/lib/quotes/grades'
 import { setQuoteGrades, type GradesUndo } from '@/app/quotes/items-actions'
 import { setTradeVendor, undoTradeVendor } from '@/app/quotes/items-actions'   // (the pending calls build 2026-11-03 — card v1-contractor-per-category)
-import { LockLine, lockAsk, useQuoteLock } from './lock-context'   // (card c06) a confirmed or signed quote's lines read only
+import { LockLine, LockMark, lockAsk, useQuoteLock } from './lock-context'   // (card c06) a confirmed or signed quote's lines read only
 import { figureBlock, totalForProfit, totalPatch, unitPriceForTotal } from '@/lib/quotes/typed-figures'   // (Cut 9 2026-11-07)
 import { rowInternal } from '@/lib/quotes/internal-figures'
 import { SectionNotesContext } from './section-note'   // (SN — Yash's INV-115)
@@ -107,6 +107,7 @@ import { CostTotalsDialog } from './cost-totals-dialog'
 import { filledWords, pastedWords, readPasted, updatedWords, type PasteRead, type PasteSkip } from '@/lib/quotes/paste-range'   // (Cut 8 — c4, Yash's INV-122)
 import { aGrade, gradeName } from '@/lib/quotes/grades'
 import { possessive } from '@/lib/format'   // (the sales demo 2026-12-01) "Interiors’", never "Interiors’s"
+import { scrollBehavior } from '@/lib/motion'
 
 const AUTOSAVE_MS = 600
 
@@ -700,7 +701,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       const bar = bodyRef.current?.querySelector<HTMLElement>('[data-head-bar]')
       const top = Math.max(sc ? sc.getBoundingClientRect().top : 0, bar ? bar.getBoundingClientRect().bottom : 0)
       const bottom = sc ? sc.getBoundingClientRect().bottom : window.innerHeight
-      if (!opts.still && (r.top < top || r.bottom > bottom)) row.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      if (!opts.still && (r.top < top || r.bottom > bottom)) row.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
       if (opts.focus) { const input = row.querySelector<HTMLInputElement>('input[data-name]'); if (input) { input.focus({ preventScroll: true }); input.select() } }
       setFresh(new Set(ids))
       window.setTimeout(() => setFresh((f) => (ids.some((id) => f.has(id)) ? new Set([...f].filter((id) => !ids.includes(id))) : f)), 1500)
@@ -1737,7 +1738,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     const priced = tops.some((t) => (t.kind === 'item' ? counts(t) && lineTotalMinor(t) > 0 : items.some((c) => c.parentId === t.id && counts(c) && lineTotalMinor(c) > 0)))
     if (!priced) return
     setCollapsedBuckets(new Set([...usedLabels.categories, UNLABELLED.category].filter((k) => k !== name)))
-    window.setTimeout(() => bodyRef.current?.querySelector(`[data-bucket="${CSS.escape(name)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)
+    window.setTimeout(() => bodyRef.current?.querySelector(`[data-bucket="${CSS.escape(name)}"]`)?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }), 60)
   }
 
   /* ── (RBI1 — Yash's designs, built in 2.0 on Vicky's word 2026-11-05; REG-5140…) a trade on this quote, from its bucket's ⋮ in View by: Trade ── */
@@ -2267,7 +2268,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
               R5's call for the same reason): the chip and the graded trades with Change grades — or, while the studio's rule is on and this quote has lines
               in a graded trade, the offer itself (row 499: "couldn't find a way to switch these on") */}
           {/* (the pending calls build 2026-11-03 — card c06, the drawing) the card's note line is the lock line: what stays, and Revise */}
-          {lock ? <LockLine lock={lock} /> : null}
+          {lock ? <LockLine lock={lock} inBody={phone || expanded} /> : null}
           {offer || (gradesAction === 'offer' && !locked) ? (
             <p className={`${styles.printNote} ${styles.gradesRow}`} role="note" data-compact={phone || undefined} data-testid="grades-row">
               {offer ? <GradesNote grades={offer} picked={picked} pickedBy={seed.pickedBy ?? null} /> : <Icon name="layers" size={20} weight={300} />}
@@ -2376,7 +2377,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
         </>
       ) : (
         /* (REG-570) `sticky`: the top holds while the table scrolls. */
-        <SectionCard id="section-items" title={title} open={open} onToggle={onToggle} actions={toolbar} sticky>{body}</SectionCard>
+        <SectionCard id="section-items" title={title} open={open} onToggle={onToggle} actions={toolbar} sticky note={lock && !phone ? <LockMark lock={lock} /> : undefined}>{body}</SectionCard>
       )}
       {/* (Quotes on the move — P-03, C-07) ≤1024 the bar is three: Move to section · Delete · More… (a sheet of the rest) — it held 726px of
           buttons in 372 with Delete off the screen */}

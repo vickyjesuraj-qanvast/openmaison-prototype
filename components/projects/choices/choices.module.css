@@ -79,7 +79,7 @@
   border: var(--om-border-1) dashed var(--om-color-on-surface-border); border-radius: var(--om-radius-1); background: transparent;
   color: var(--om-color-primary-default); font: var(--om-type-subheading-s); cursor: pointer; transition: background var(--motion-hover);
 }
-.addTile:hover { background: var(--om-color-primary-variant); }
+@media (hover: hover) { .addTile:hover { background: var(--om-color-primary-variant); } }
 .addTile:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .addTile:disabled { color: var(--om-color-on-surface-disabled); cursor: default; background: transparent; }
 
@@ -118,7 +118,7 @@
 .sourceGroup { padding: var(--om-spacing-2) var(--om-spacing-3) var(--om-spacing-1); font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); background: var(--om-color-surface-bg); }
 .sourceRow { display: flex; align-items: center; gap: var(--om-spacing-3); width: 100%; min-height: 56px; padding: var(--om-spacing-2) var(--om-spacing-3); border: 0; border-top: var(--om-border-1) solid var(--om-color-surface-variant); background: var(--om-color-surface-default); text-align: left; cursor: pointer; color: inherit; transition: background var(--motion-hover); }
 .sourceRow:first-child { border-top: 0; }
-.sourceRow:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .sourceRow:hover { background: var(--om-color-hover-04p); } }
 .sourceRow:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
 .sourceThumb { composes: thumb from '../../om/thumb.module.css'; width: 40px; height: 40px; }
 .sourceText { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -150,4 +150,9 @@
 @media (hover: hover) {
   .option.option:not(:hover):not(:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible])) .optionMenu:not([data-open]) { opacity: 0; }
   .optionMenu { transition: opacity var(--motion-hover); }
+}
+
+/* (round 19, PRJ-24) the ≤1024 scale: 14 for a value, a name, a sentence — the card's facts ("Needed by …") and an option's price and source */
+@media (max-width: 1024px) {
+  .metaWords.metaWords, .optionPrice.optionPrice, .optionSource.optionSource { font: var(--om-type-body-m); }   /* (r19 landing) the type token, not a size of its own */
 }

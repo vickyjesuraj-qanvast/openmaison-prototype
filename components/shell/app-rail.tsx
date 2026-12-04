@@ -23,10 +23,14 @@ import { keysPlain } from '@/lib/keys/spec'
 import { closesReports, homeOfRole, opensPath, opensWorkspace } from '@/lib/settings/roles'
 import { isSettingsRow } from '@/lib/settings/door'   // (One Settings 2026-11-27, C3) Settings lights on every row of its list
 import { useSettingsDoor } from './settings-door'
-import { badgeCount } from '@/lib/format'   // (pending modules S16) 99+, as 1.0's rail
+import { badgeCount } from '@/lib/format'
+import { approvalTone } from '@/components/om/approval-mark'
+import { useBellBadges } from '@/components/shell/bell-count'
+import { useApprovalsWaiting } from '@/components/shell/approvals-count'   // (pending modules S16) 99+, as 1.0's rail
 import { DEMO_CHROME, type StudioChrome } from '@/lib/studios/model'   // (pending modules S31)
 import { DEFAULT_STATE, PLACES, currentMenu, dotOn, footPlaces, menuRows, placeShows, settingsInStudioMenu, studioMenuPlaces, wordsFor, type MenuState, type Place } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
 import styles from './app-rail.module.css'
+import { useScrollEdgesRef } from '@/components/om/scroll-edges'   // (round 19, F-1) the one edges hook
 
 /**
  * Side navigation — collapsed rail (52, item tooltips; the logo tile becomes
@@ -98,13 +102,24 @@ function BadgeMark({ look, n, className, dotClass, testId }: { look: BadgeLook; 
   return <span className={className} data-badge="count" data-testid={testId} aria-hidden>{badgeCount(n)}</span>
 }
 export { BadgeMark }
+/**
+ * (Round 19 — the whole-app audit 2026-12-03, ASK-C · SH-03; REG-8200) **The approvals waiting on you, as a count** — the approval tone's disc
+ * (components/om/approval-mark.tsx) as a small badge with its number, on the bell, the Dashboard's rail item and the phone dock's Dashboard slot. The
+ * other navigation counts stay red dots (REG-5475): this one is a number because it is a decision, and yellow because it waits on the reader.
+ */
+export function ApprovalsBadge({ n, className }: { n: number; className?: string }) {
+  if (n <= 0) return null
+  return <span className={`${approvalTone.disc} ${className ?? styles.approvalBadge}`} data-badge="approvals" data-testid="approvals-badge" aria-hidden>{badgeCount(n)}</span>
+}
+const approvalsWord = (n: number) => `${n} waiting for your approval`
 
-export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROME, menu = null }: { badges?: Record<string, number>; team?: SessionMember[]; credits?: CreditsChrome | null
+export function AppRail({ badges: railBadgeCounts, team = [], credits = null, studio = DEMO_CHROME, menu = null }: { badges?: Record<string, number>; team?: SessionMember[]; credits?: CreditsChrome | null
   /** (pending modules S31) the studio this prototype has open — the block's name, its second line, its picture, the Studios group */
   studio?: StudioChrome
   /** (the menu, 2026-11-19 — REG-5460…) the studio's menu (the shell reads it; the installed copy otherwise) */
   menu?: MenuState | null } = {}) {
   const comingSoon = useComingSoon()
+  const badges = useBellBadges(railBadgeCounts)   // (Round 19, SH-11) no keyboard on touch: the shortcuts note is no count
   const pathname = usePathname()
   const sp = useSearchParams()
   const home = recordHome(pathname, readFrom(sp.get('from')))   // (S42 audit C-24) a meeting opened from its lead lights Leads
@@ -140,6 +155,7 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
   const onContractors = pathname === '/projects' && sp.get('view') === 'workload' && sp.get('of') === 'contractors'
   /** A place's dot: its count, unless the studio turned that dot off. Quotes wears the approvals waiting on this member (Tools did, before Quotes
       was on the menu — and does again when a role doesn't see Quotes). */
+  const approvals = useApprovalsWaiting()   // (Round 19, ASK-C) the Dashboard's own count — on the bell and the Dashboard's item
   const countOf = (key: string | undefined, badgeKey: string | undefined): number => {
     if (!badgeKey) return 0
     if (key && PLACES[key as keyof typeof PLACES] && !dotOn(state, key as keyof typeof PLACES)) return 0
@@ -153,7 +169,7 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
   const settingsHeld = settingsInStudioMenu(state) && placeShows(state, 'company', role) && opens(PLACES.company)
   const settingsWaits = settingsHeld ? countOf('company', '/company') : 0
   const approvalsWords = (n: number) => `${n} ${n === 1 ? 'approval' : 'approvals'}`
-  const [scrolled, setScrolled] = useState(false)   // (REG-329) the rail body has scrolled under the logo → the head takes a shadow
+  const edgesRef = useScrollEdgesRef()   // (REG-329 · round 19 F-1) the rail body has scrolled under the logo → the head takes a shadow: the body writes its edges, the stylesheet reads them
 
   const onEnter = () => setRailHover(true)
   const onLeave = () => setRailHover(false)
@@ -195,7 +211,8 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
             count a red dot — Tasks, Issues, Projects, Leads, Company, Tools */}
         {/* (Vicky 2026-10-29) each count in its look (`BADGE_LOOK`) · (the menu, 2026-11-19) read through the menu: a place's dot the studio
             turned off draws nothing; Quotes wears the approvals waiting on you (Tools did); Contractors what waits on you there */}
-        {badgeKeyOf(it) ? <BadgeMark look={badgeLook(badgeKeyOf(it)!)} n={countOf(it.key, badgeKeyOf(it))} className={styles.badge} dotClass={styles.badgeDot} {...(it.key === 'finance' ? { testId: 'company-finance-badge' } : {})} /> : null}   {/* (One Settings 2026-11-27) the Company panel's Finance count's handle, on Finance's own dot */}
+        {it.label === 'Notifications' || it.href === '/dashboard' ? <ApprovalsBadge n={approvals} /> : null}
+        {badgeKeyOf(it) ? <BadgeMark look={badgeLook(badgeKeyOf(it)!)} n={it.label === 'Notifications' && approvals > 0 ? 0 : countOf(it.key, badgeKeyOf(it))} className={styles.badge} dotClass={styles.badgeDot} {...(it.key === 'finance' ? { testId: 'company-finance-badge' } : {})} /> : null}   {/* (One Settings 2026-11-27) the Company panel's Finance count's handle, on Finance's own dot */}
         <span className={styles.label}>{it.label}</span>
         {it.key === 'tools' || it.panel ? <Icon name="chevron_right" size={20} weight={300} className={styles.chev} /> : null}
       </>
@@ -227,12 +244,12 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
       <Tooltip key={it.label} label={soon ? `${it.label}${SOON}` : it.href ? badgeTip(it.label, badgeKeyOf(it) ?? it.href, countOf(it.key, badgeKeyOf(it))) : it.label} side="right" disabled={expanded && !shortcut && !soon && !countOf(it.key, badgeKeyOf(it))} shortcut={shortcut}>
         {it.href ? (
           <Link href={badgeHref(it.href, countOf(it.key, badgeKeyOf(it)))} className={className} data-kb={shortcut} data-place={it.key} data-active={active || undefined}
-                aria-label={it.key === 'quotes' && countOf('quotes', 'tools') ? `${it.label} (${countOf('quotes', 'tools')} waiting for your approval)` /* (the menu, 2026-11-19 — a bug fix) the place's own word: Quotations too */ : badgeLabel(it.label, badgeKeyOf(it) ?? it.href, countOf(it.key, badgeKeyOf(it))) ?? it.label}
+                aria-label={it.href === '/dashboard' && approvals > 0 ? `${it.label} (${approvalsWord(approvals)})` : it.key === 'quotes' && countOf('quotes', 'tools') ? `${it.label} (${countOf('quotes', 'tools')} waiting for your approval)` /* (the menu, 2026-11-19 — a bug fix) the place's own word: Quotations too */ : badgeLabel(it.label, badgeKeyOf(it) ?? it.href, countOf(it.key, badgeKeyOf(it))) ?? it.label}
                 aria-current={active ? 'page' : undefined}>
             {inner}
           </Link>
         ) : (
-          <button type="button" className={className} data-kb={shortcut} data-notifications-tile={it.label === 'Notifications' || undefined} aria-label={it.label === 'Notifications' && badges?.notifications ? `Notifications (${badges.notifications} unread)` : soon ? `${it.label}${SOON}` : it.label} onClick={it.label === 'Notifications' ? openNotifications : comingSoon}>   {/* (REG-604) the bell opens the feed */}
+          <button type="button" className={className} data-kb={shortcut} data-notifications-tile={it.label === 'Notifications' || undefined} aria-label={it.label === 'Notifications' && (badges?.notifications || approvals) ? `Notifications (${[approvals ? approvalsWord(approvals) : '', badges?.notifications ? `${badges.notifications} unread` : ''].filter(Boolean).join(', ')})` : soon ? `${it.label}${SOON}` : it.label} onClick={it.label === 'Notifications' ? openNotifications : comingSoon}>   {/* (REG-604) the bell opens the feed */}
             {inner}
           </button>
         )}
@@ -246,7 +263,7 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
            data-animate={animate || undefined}
            aria-label="Workspace" onMouseEnter={onEnter} onMouseLeave={onLeave}>
         {/* The logo row stays put; everything below it scrolls in .scroller when the viewport is short (REG-329). */}
-        <div className={styles.head} data-scrolled={scrolled || undefined}>
+        <div className={styles.head}>
           <div className={styles.logoRow} data-expanded={expanded || undefined}>
             {/* Both headers stay mounted and crossfade with the width change — no pop when collapsing / expanding. */}
             <div className={styles.headerExpanded} aria-hidden={!expanded} inert={!expanded}>
@@ -278,7 +295,7 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
             </div>
           </div>
         </div>
-        <div className={styles.scroller} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
+        <div ref={edgesRef} className={styles.scroller}>
         <div className={styles.top}>
           <div className={styles.searchBlock}>
             <Tooltip label="Search" side="right" disabled={expanded} shortcut="search">

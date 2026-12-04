@@ -34,7 +34,7 @@ export function ContactEditor({
   readBox?: ReactNode
   /** (S43B · F1-01) what Auto Fill read for this log — said at the top while it is being edited */
   fillNote?: string | null
-  /** (UX audit 2026-09-30, T3) A Met-stage meeting log, view only: Where · Date & Time · Remarks (no outcome, no schedule). */
+  /** (UX audit 2026-09-30, T3) A Met-stage meeting log, view only: Where · Date & Time · Notes (no outcome, no schedule). */
   meeting?: boolean
   draft: NoteDraft
   onChange: (patch: Partial<NoteDraft>) => void
@@ -88,7 +88,7 @@ export function ContactEditor({
             {/* Remarks is one of the fields now (REG-291, user 2026-09-02): the Move stage window's own
                 label + NotesArea, in place of the rich "Write a note..." body the formatting bar used to serve. */}
             <div className={styles.remarks}>
-              <span className={styles.sectionLabel}>Remarks (optional)</span>
+              <span className={styles.sectionLabel}>Notes (optional)</span>
               <NotesArea value={draft.body} onChange={(v) => onChange({ body: v })} />
             </div>
             {/* (REG-324, 780:89150) The Attach row, the Move stage window's own: a rule, then the label and the "Attach" link. */}
@@ -110,7 +110,7 @@ export function ContactEditor({
               {scheduled ? <span className={styles.label}>Call back</span> : null}
               {scheduled ? <span className={styles.label}>Call back by</span> : null}
               {/* Last row on both sides, so a remark that wraps cannot pull the columns out of step. */}
-              {remarks ? <span className={styles.label}>Remarks</span> : null}
+              {remarks ? <span className={styles.label}>Notes</span> : null}
             </div>
             <div className={styles.values}>
               <span className={styles.value}>{meeting ? draft.channel ?? '' : channelLabel(draft.channel)}</span>

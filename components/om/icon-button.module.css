@@ -14,25 +14,25 @@
 }
 .btn[data-size='36'] { width: 36px; height: 36px; }
 .btn[data-size='24'] { width: 24px; height: 24px; }
-.btn:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .btn:hover { background: var(--om-color-hover-04p); } }
 
 /* Primary 24 (assignee person_add): border+icon primary; hover darkens to variant. */
 .btn[data-variant='primary'] {
   border-color: var(--om-color-primary-default);
   color: var(--om-color-primary-default);
 }
-.btn[data-variant='primary']:hover {
+@media (hover: hover) { .btn[data-variant='primary']:hover {
   background: var(--om-color-hover-04p);
   border-color: var(--om-color-on-primary-variant);
   color: var(--om-color-on-primary-variant);
-}
+} }
 
 /* Bare "Link icon" (interaction-states.md: plain at rest → bg rgba(0,0,0,.08), radius 4): modal / drawer close X, row chevrons, deletes. */
 /* (REG-299) filled = the primary Button's plate at 36 square — the mobile header's icon-only Add Lead. */
 .btn[data-variant='filled'] { background: var(--om-color-primary-default); border-color: var(--om-color-primary-default); color: var(--om-color-on-primary-default); }
-.btn[data-variant='filled']:hover { background: var(--om-color-on-primary-variant); border-color: var(--om-color-on-primary-variant); }
+@media (hover: hover) { .btn[data-variant='filled']:hover { background: var(--om-color-on-primary-variant); border-color: var(--om-color-on-primary-variant); } }
 .btn[data-variant='bare'] { border: 0; }
-.btn[data-variant='bare']:hover { background: var(--om-color-hover-08p); }
+@media (hover: hover) { .btn[data-variant='bare']:hover { background: var(--om-color-hover-08p); } }
 
 /* Selected (e.g. active toggle contexts): lavender per segmented spec. */
 .btn[data-selected='true'] {
@@ -42,7 +42,7 @@
 .btn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 /* (sweep S3) A disabled icon button looks it — the disabled ink, no wash — wherever it stands. */
 .btn:disabled, .btn[aria-disabled='true'] { color: var(--om-color-on-surface-disabled); border-color: var(--om-color-surface-variant); cursor: default; }
-.btn:disabled:hover, .btn[aria-disabled='true']:hover { background: transparent; }
+@media (hover: hover) { .btn:disabled:hover, .btn[aria-disabled='true']:hover { background: transparent; } }
 
 /* ── Touch ergonomics (REG-273, rebuilt REG-344) ──────────────────────────────────────────────────────
    A fingertip wants 44; the mock draws 36 and 24. Growing the button to 44 (and giving the space back as a
@@ -59,4 +59,10 @@
     transform: translate(-50%, -50%);
     width: max(100%, 44px); height: max(100%, 44px);
   }
+}
+
+/* (round 19, F-3 — CODE-27) The one pressed state under a finger: the circle takes the hover tint for the tap's length — no transition in, the
+   piece's own 50 ms out. A disabled one answers nothing. */
+@media (hover: none) {
+  .btn:not(:disabled):not([aria-disabled='true']):active { background: var(--om-color-hover-08p); transition-duration: 0ms; }
 }

@@ -416,14 +416,15 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await go(d, `/leads/${L.jonathan}`)
     await d.locator('[data-testid="header-primary"] button').click(); await settle(d, 1200)
     const dwin = d.getByRole('dialog', { name: 'Move stage' })
-    ok(await dwin.getByRole('tablist').count() === 1 && await dwin.getByRole('button', { name: 'Cancel' }).isVisible() && await dwin.getByRole('button', { name: 'Save', exact: true }).isVisible() && await d.getByTestId('move-step-screen').count() === 0, 'the window keeps its rail and Cancel · Save')
+    ok(await dwin.getByRole('tablist').count() === 1 && await dwin.getByRole('button', { name: 'Cancel' }).isVisible() && await dwin.getByTestId('move-primary').isVisible() && await d.getByTestId('move-step-screen').count() === 0, 'the window keeps its rail and Cancel · its primary (r19 2026-12-03, a deliberate change — REG-8137: "Save & move")')
     await d.keyboard.press('Escape'); await settle(d, 600)
     /* (the sales demo 2026-12-01, a deliberate change) Marcus Chen is a Lost lead in the rebuilt demo: the desk's first-contact step is opened on a New lead that has a member, read from the records */
     const NEW_OWNED = sql(`select id from leads where stage = 'New' and deleted_at is null and direct = 0 and exists (select 1 from lead_assignees a where a.lead_id = leads.id) order by created_at limit 1`)
     await go(d, `/leads/${NEW_OWNED}`)
     await d.locator('[data-testid="header-primary"] button').click(); await settle(d, 1200)
-    const attachLabel = await d.getByRole('dialog', { name: 'Move stage' }).getByText(/^Add a screenshot/).first().innerText()   // (the calm UI build 2026-10-27, a deliberate change) — W-486
-    ok(attachLabel === 'Add a screenshot (optional)', `Q-02 at every width: "${attachLabel}" (no *)`)
+    /* (r19 2026-12-03, a deliberate change — REG-8137: one drop that reads and keeps the screenshot, at every width) the drop, no required mark */
+    const dropWords = await d.getByRole('dialog', { name: 'Move stage' }).getByTestId('log-read-box-0').innerText()
+    ok(/^Drop a screenshot or photo/.test(dropWords.trim()) && !/\*/.test(dropWords), `Q-02 at every width: the log's drop, optional (no *) — "${dropWords.split('\n')[0]}" (r19 2026-12-03, a deliberate change)`)
     await d.keyboard.press('Escape'); await settle(d, 600)
     await go(d, `/leads/${NEW_OWNED}/notes`)
     await d.getByRole('button', { name: /^New/ }).first().click(); await settle(d, 500)

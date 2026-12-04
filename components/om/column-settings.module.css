@@ -14,7 +14,7 @@
 .label { flex: 1; min-width: 0; font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pin { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; padding: 0; cursor: pointer; color: var(--om-color-on-surface-secondary); border-radius: var(--om-radius-1); }
 .pin[data-pinned] { color: var(--om-color-on-surface-default); }
-.pin:hover { background: var(--om-color-hover-08p); }
+@media (hover: hover) { .pin:hover { background: var(--om-color-hover-08p); } }
 .pin:disabled { color: var(--om-color-on-surface-disabled); cursor: default; background: none; }
 .pin:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .pinSlot { width: 24px; flex-shrink: 0; }

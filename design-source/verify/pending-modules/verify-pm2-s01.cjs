@@ -66,7 +66,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR
     const you = menu.getByRole('group', { name: 'You' }).getByTestId('open-profile')
     ok(await you.count() === 1 && /Dane/.test(await you.innerText()) && /Your profile/.test(await you.innerText()), 'the menu leads with you — Dane · Your profile')
     /* (the restore 2026-10-31, a deliberate change — R-13) then View as itself, under its title, as before (the calm UI build's Demo fold went) */
-    ok(await menu.getByRole('group', { name: 'Members' }).getByRole('menuitemradio').count() >= 2 && await menu.getByTestId('demo-fold').count() === 0, '…then View as, as before')
+    /* (r19 2026-12-03, a deliberate change — REG-8197) …then View as on one row, "View as · {name} ›", which opens the members in its own panel (still no fold) */
+    ok((await menu.getByTestId('demo-viewas-open').innerText().catch(() => '')).includes('View as · ') && await menu.getByTestId('demo-fold').count() === 0, '…then View as, one row (r19 2026-12-03, a deliberate change)')
     const mb = await menu.boundingBox()
     ok(!!mb && mb.y >= 0 && mb.y + mb.height <= 1024, `the menu stays inside the window (${mb ? Math.round(mb.y) + '…' + Math.round(mb.y + mb.height) : '?'})`)
     await shot(d, 's01-01-menu-1440')

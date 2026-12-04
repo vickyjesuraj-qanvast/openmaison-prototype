@@ -113,7 +113,7 @@ export function DatePicker({
   /* (the phone pass 2026-11-29 — REG-7211) …and on a phone held sideways too, as every menu there is (PortalMenu, the house Dropdown): the anchored
      card's 32 days stood under a finger's 44. Sideways the sheet lays the month and its pager beside the grid (a 390-tall screen holds six 44
      rows, not a title above them too) — `sideways` below. */
-  const phone = useSheetLayout(), sideways = useMediaQuery(PHONE_SIDEWAYS) && !phone
+  const phone = useSheetLayout({ sideways: false }), sideways = useMediaQuery(PHONE_SIDEWAYS) && !phone   // (round 19, F-7) the picker draws its own sideways sheet: the upright answer is what it asks
   const sheet = phone || sideways
 
   // Position from the anchor before paint (DOM write only); flips above when there is no room below.
@@ -300,7 +300,7 @@ export function DatePicker({
          Esc and a pick close it, as a bare menu sheet */
       <Sheet open={open} onClose={onClose} title={sideways ? undefined : label} label={label}
              footer={withTime && mode === 'days' && !sideways ? timeRow(true) : undefined}>
-        <div ref={panel} id={PANEL_ID} className={styles.sheetPanel} data-time={withTime || undefined} data-sideways={sideways || undefined} role="group" aria-label={label}
+        <div ref={panel} id={PANEL_ID} className={styles.sheetPanel} data-time={withTime || undefined} data-sideways={sideways || undefined} data-ends-on-actions={sideways || undefined} role="group" aria-label={label}
              onPointerDown={(e) => e.preventDefault() /* keep the anchor field focused while picking */}>
           {sideways ? <span className={styles.sideLabel} aria-hidden>{label}</span> : null}
           {body}

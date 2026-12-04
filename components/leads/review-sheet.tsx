@@ -1,22 +1,18 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
 import { Button, Switch, Tag } from '@/components/ds'
 import { Chips } from '@/components/om/chips'
 import { Icon } from '@/components/om/icon'
-import { useOverflow } from '@/components/om/use-overflow'
-import { overlayFade, modalPanel } from '@/lib/motion'
-import { displayDate, phoneLocal } from '@/lib/format'
+import { useScrollEdgesRef } from '@/components/om/scroll-edges'
+import { displayDateNear, phoneLocal } from '@/lib/format'
 import { whenWords } from '@/lib/leads/row-text'
 import type { ReviewRow } from '@/lib/leads/queries'
 import { readAmount } from '@/lib/leads/import-values'
 import styles from './review-sheet.module.css'
-import { useScrollLock } from '@/components/om/use-scroll-lock'
-import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { ChipRail } from '@/components/om/chip-rail'
 import { Tooltip } from '@/components/om/tooltip'
-import { FootStart, SurfaceFoot, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
+import { Dialog, FootStart, SurfaceFoot } from '@/components/om/dialog'
 import { TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
 import { wordsFor } from '@/lib/menu/model'
 
@@ -59,7 +55,6 @@ export function ReviewSheet({
   onReject: (ids: string[]) => Promise<boolean>
   onMerge: (rowId: string, picks: Record<string, Pick>) => Promise<boolean>
 }) {
-  useScrollLock(open)   // the page never scrolls behind this surface
   const [source, setSource] = useState<string | null>(null)
   const [dupOnly, setDupOnly] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -78,17 +73,11 @@ export function ReviewSheet({
   }
   useEffect(() => { if (open) busyRef.current = false }, [open])
 
-  /* (REG-287) aria-modal told assistive tech the page behind was inert while nothing held focus in: Tab walked
-     straight out of the panel. Same policy as Dialog / the Move stage window (components/om/surface.ts) — Esc
-     closes this surface only while it is the topmost one, focus moves into the panel on open, Tab cycles inside
-     it, and the opener gets focus back on close. Esc and the head's close share one gate: an approve / reject /
-     merge in flight is never interrupted (the ref is read in the handler, never in render). */
-  const panelRef = useRef<HTMLDivElement>(null)
+  /* (round 19, F-6) The house Dialog carries the dialog contract (focus in, Tab inside, focus back, Esc while topmost). Esc and the head's close share one gate: an
+     approve / reject / merge in flight is never interrupted (the ref is read in the handler, never in render). */
   const close = useCallback(() => { if (!busyRef.current) onClose() }, [onClose])
-  useEscapeLayer(open, panelRef, close)
-  useDialogFocus(open, panelRef)
-  const [scrollRef, bodyScrolls] = useOverflow()   // the footer's shadow follows the body's scroll (REG-322)
-
+  const detailRef = useScrollEdgesRef()   // the detail pane's foot lifts while more of the pane is below (the house foot's rule)
+  const tableRef = useScrollEdgesRef({ axis: 'x' })   // the merge table's frozen edges cast their shadow once it is scrolled sideways
   const duplicates = rows.filter((r) => r.row.status === 'duplicate')
   const clean = rows.filter((r) => r.row.status === 'pending')
   const effectiveDupOnly = dupOnly && duplicates.length > 0
@@ -112,7 +101,7 @@ export function ReviewSheet({
   const twinHead = twin
     ? `${twin.sameFile ? 'In this file' : 'Queued earlier'} · ${twin.status === 'approved' ? 'already added' : twin.status === 'pending' ? 'awaiting review' : twin.status}`
     : ''
-  const thisRowHead = selected ? `This row · ${displayDate(selected.receivedAt)}` : ''
+  const thisRowHead = selected ? `This row · ${displayDateNear(selected.receivedAt, now)}` : ''
 
   // Radios default to the existing value (mock); picks are keyed by row id + label.
   const pickOf = (label: string): Pick => picks[`${selected?.row.id}:${label}`] ?? 'existing'
@@ -130,7 +119,7 @@ export function ReviewSheet({
     if (f.leadKey === 'budgetMinor') return l.budgetMinor ? Math.round(l.budgetMinor / 100).toLocaleString('en-SG') : ''
     if (f.leadKey === 'phone') return l.phone ? phoneLocal(l.phone) : ''   // (leads on the move, A-16 · REG-456) both sides grouped — "9123 4567" beside "91234567" read as two numbers
     const v: unknown = l[f.leadKey]
-    if (v instanceof Date) return displayDate(v)
+    if (v instanceof Date) return displayDateNear(v, now)
     if (typeof v === 'number') return v ? String(v) : ''
     return (v as string | null) ?? ''
   }
@@ -139,19 +128,14 @@ export function ReviewSheet({
     return f.leadKey === 'budgetMinor' ? fmtBudget(v) : f.leadKey === 'phone' ? phoneLocal(v) : v
   }
   // Frozen-column shadows only while the table is scrolled (user 2026-08-29).
-  const markScroll = (e: React.UIEvent<HTMLDivElement>) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0)
   const matchedLabel = (r: ReviewRow) => (r.row.matchedOn === 'email' ? 'Email' : r.row.matchedOn === 'phone' ? 'Phone' : null)
 
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.div className={styles.overlay} variants={overlayFade} initial="initial" animate="animate" exit="exit">
-          <motion.div ref={panelRef} className={`${surfaceClasses.panel} ${styles.panel}`} variants={modalPanel} role="dialog" aria-modal aria-label="Review imported leads"
-                      tabIndex={-1}>
-            {/* (REG-725) the house head and foot (components/om/dialog.tsx), on the house panel; the close takes Esc's gate */}
-            <SurfaceHead title={`Review imported leads · ${rows.length}`} onClose={close} closeLabel="Close review" closeDisabled={busy} className={styles.heading} />
-
-            <div className={styles.toolbar}>
+    /* (round 19, F-6) The house Dialog, the xxl window (a phone takes the whole screen, held sideways too — K-9): no foot of its own (the detail pane keeps its own), no
+       scrim dismiss, the close named "Close review" and held while a decision is in flight. */
+    <Dialog open={open} onClose={close} title={`Review imported leads · ${rows.length}`} size="modal" fluid phoneFull sheetSideways bare closeOnScrim={false}
+            ariaLabel="Review imported leads" closeLabel="Close review" closeDisabled={busy} headClassName={styles.heading}>
+            <div className={styles.toolbar} data-pane={selectedId ? 'detail' : 'list'}>
               <ChipRail label="Filter by source">
                 {/* (REG-729) The house chips (components/om/chips.tsx): one pick, arrow keys between them; pressing the picked source
                     again lets go of it, back to All, as it always did. */}
@@ -163,7 +147,8 @@ export function ReviewSheet({
               <Switch size="sm" isSelected={effectiveDupOnly} onChange={setDupOnly} aria-label="Show only duplicates" />
               <span className={styles.toggleLabel}>Show only duplicates · {duplicates.length}</span>
               {/* (the calm UI build 2026-10-27 — audit 2-16, W-481) the house primary, in words: the green filled "Approve All Clean (13)" was off the palette */}
-              <Button isDisabled={clean.length === 0 || busy} data-testid="review-approve-clean"
+              {/* (round 19 · LD-16) outlined — the bulk Approve is the rarer, riskier act; the open pane's Approve is the screen's one filled button */}
+              <Button variant="primary" appearance="outlined" isDisabled={clean.length === 0 || busy} data-testid="review-approve-clean"
                       onPress={() => { void run(() => onApprove(clean.map((r) => r.row.id))) }}>
                 {`Approve ${clean.length} (no duplicates)`}
               </Button>
@@ -224,12 +209,12 @@ export function ReviewSheet({
                   <div className={styles.emptyDetail}>Select a lead to review it.</div>
                 ) : selected.row.status === 'duplicate' && selected.existing ? (
                   <>
-                    <div ref={scrollRef} className={styles.detailBody}>
+                    <div ref={detailRef} className={styles.detailBody}>
                       <span className={styles.detailTitle}>Merge with existing lead</span>
-                      <div className={styles.table} role="table" onScroll={markScroll} aria-label="Merge fields">
+                      <div className={styles.table} role="table" ref={tableRef} aria-label="Merge fields">
                         <div className={styles.tr} role="row">
                           <div className={`${styles.th} ${styles.cLabel}`} />
-                          <div className={`${styles.th} ${styles.cCol}`}>Existing · {displayDate(selected.existing.createdAt)}</div>
+                          <div className={`${styles.th} ${styles.cCol}`}>Existing · {displayDateNear(selected.existing.createdAt, now)}</div>
                           <div className={`${styles.th} ${styles.cCol}`}>New · {selected.data['Lead Source'] || 'Import'} · {whenWords(selected.receivedAt, now)}</div>
                           <div className={`${styles.th} ${styles.cMerged}`}>Merged result</div>
                         </div>
@@ -252,7 +237,7 @@ export function ReviewSheet({
                                 {f.label}{matched ? <span data-warn><Icon name="warning" size={16} /></span> : null}
                               </div>
                               <div className={`${styles.td} ${styles.cCol}`}>
-                                <span className={styles.stackLabel}>Existing{selected.existing ? ` · ${displayDate(selected.existing.createdAt)}` : ''}</span>
+                                <span className={styles.stackLabel}>Existing{selected.existing ? ` · ${displayDateNear(selected.existing.createdAt, now)}` : ''}</span>
                                 {f.radio && both ? (
                                   <Tooltip label={`Keep existing ${f.label}`}>
                                     <button type="button" className={styles.radioBtn} data-on={pick === 'existing' || undefined} aria-label={`Keep existing ${f.label}`} onClick={() => setPick(f.label, 'existing')}>
@@ -300,7 +285,7 @@ export function ReviewSheet({
                       })()}
                     </div>
                     {/* (REG-725) the house foot, kept in the detail pane: the note on its left, the three answers on its right */}
-                    <SurfaceFoot shadow={bodyScrolls} className={styles.footer}>
+                    <SurfaceFoot className={styles.footer}>
                       <FootStart><span className={styles.note}>Notes, {wordsFor('todo').many} and activity from both leads are kept. Merge can be undone for 30 days.</span></FootStart>
                       <Button variant="secondary" appearance="outlined" className={styles.toneRed} isDisabled={busy} onPress={() => { void run(() => onReject([selected.row.id])) }}>Discard new</Button>
                       <Button variant="secondary" appearance="outlined" isDisabled={busy} onPress={() => { void run(() => onApprove([selected.row.id])) }}>Keep both</Button>
@@ -315,12 +300,12 @@ export function ReviewSheet({
                 ) : selected.row.status === 'duplicate' && selected.twin ? (
                   <>
                     {/* In-file duplicate (user 2026-08-29: the match was never shown): the row it collided with, side by side. */}
-                    <div ref={scrollRef} className={styles.detailBody}>
+                    <div ref={detailRef} className={styles.detailBody}>
                       <span className={styles.detailTitle}>{selected.twin.sameFile ? 'Duplicate of another row in this file' : 'Duplicate of a row already in the queue'}</span>
                       <span className={styles.note}>{selected.twin.sameFile ? 'Both rows came in the same file' : `The same lead was imported earlier (${selected.twin.fileName})`} — there is no existing lead to merge into. Keep both as separate leads, or reject this one.</span>
                       {/* data-stack: at ≤767 this comparison stacks its two records one above the other (REG-269) —
                           the merge table next door keeps its frozen edges instead. */}
-                      <div className={styles.table} data-stack role="table" onScroll={markScroll} aria-label="Duplicate rows">
+                      <div className={styles.table} data-stack role="table" ref={tableRef} aria-label="Duplicate rows">
                         <div className={styles.tr} role="row">
                           <div className={`${styles.th} ${styles.cLabel}`} />
                           <div className={`${styles.th} ${styles.cCol}`}>{twinHead}</div>
@@ -348,20 +333,20 @@ export function ReviewSheet({
                         })}
                       </div>
                     </div>
-                    <SurfaceFoot shadow={bodyScrolls} className={styles.footer}>
+                    <SurfaceFoot className={styles.footer}>
                       <Button variant="secondary" appearance="outlined" className={styles.toneRed} isDisabled={busy} onPress={() => { void run(() => onReject([selected.row.id])) }}>Reject</Button>
                       <Button isDisabled={busy} onPress={() => { void run(() => onApprove([selected.row.id])) }}>Keep both</Button>
                     </SurfaceFoot>
                   </>
                 ) : (
                   <>
-                    <div ref={scrollRef} className={styles.detailBody}>
+                    <div ref={detailRef} className={styles.detailBody}>
                       <span className={styles.detailTitle}>{selected.row.status === 'duplicate' ? 'Duplicate of an earlier row in this file' : 'New lead'}</span>
                       {selected.row.status === 'duplicate' ? <span className={styles.note}>No existing lead to merge with — approve to keep it as a separate lead, or reject it.</span> : null}
-                      <div className={styles.table} role="table" onScroll={markScroll} aria-label="New lead details">
+                      <div className={styles.table} role="table" ref={tableRef} aria-label="New lead details">
                         <div className={styles.tr} role="row">
                           <div className={`${styles.th} ${styles.cLabel}`} />
-                          <div className={styles.th} style={{ flex: 1 }}>New · {displayDate(selected.receivedAt)}</div>
+                          <div className={styles.th} style={{ flex: 1 }}>New · {displayDateNear(selected.receivedAt, now)}</div>
                         </div>
                         {FIELDS.map((f) => (
                           <div key={f.label} className={styles.tr} role="row">
@@ -371,7 +356,7 @@ export function ReviewSheet({
                         ))}
                       </div>
                     </div>
-                    <SurfaceFoot shadow={bodyScrolls} className={styles.footer}>
+                    <SurfaceFoot className={styles.footer}>
                       <Button variant="secondary" appearance="outlined" className={styles.toneRed} isDisabled={busy} onPress={() => { void run(() => onReject([selected.row.id])) }}>Reject</Button>
                       <Button isDisabled={busy} onPress={() => { void run(() => onApprove([selected.row.id])) }}>Approve</Button>   {/* (2-16) the house primary, not green */}
                     </SurfaceFoot>
@@ -379,9 +364,6 @@ export function ReviewSheet({
                 )}
               </div>
             </div>
-          </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+    </Dialog>
   )
 }

@@ -52,7 +52,7 @@
 .name { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
 /* (the calm UI build 2026-10-27, 5-30) the name is the row's press (Edit) — a quiet text button, the name as it was; doubled over the house reset */
 .nameBtn.nameBtn { all: unset; font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); cursor: pointer; overflow-wrap: anywhere; }
-.nameBtn.nameBtn:hover { color: var(--om-color-primary-default); text-decoration: underline; }
+@media (hover: hover) { .nameBtn.nameBtn:hover { color: var(--om-color-primary-default); text-decoration: underline; } }
 .nameBtn.nameBtn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; border-radius: var(--om-radius-1); }
 .row:not([data-active]) .nameBtn.nameBtn { color: var(--om-color-on-surface-secondary); }
 .row:not([data-active]) .name { color: var(--om-color-on-surface-secondary); }   /* an inactive entry keeps its row, greyed */

@@ -7,7 +7,7 @@ import { GhostChip, GhostChips, GhostField, GhostHead2, GhostTextButton, Line, S
 import card from '@/components/leads/detail/card.module.css'
 import overview from '@/components/projects/project-overview.module.css'
 import { setFlagPref, useFlagPref } from '@/lib/prefs'
-import { displayDate, displayDateNear, displayDue, displayWhenNear, groupDigits, moneyCard, titleCaseName } from '@/lib/format'
+import { displayDate, displayDateNear, displayDue, displayWhenNear, groupDigits, moneyCard } from '@/lib/format'
 import { AIMS, DISCLOSURE, LISTENING_STAND_IN, TIER_LABEL, TIER_LINES, consentLabel, firstOf, heldMinutes, tierOf, type Profile } from '@/lib/meetings/model'
 import { meetingStepLabel, meetingStepWords } from '@/lib/meetings/next-step'   // (S42G)
 import { CATEGORIES, checklistFor } from '@/lib/meetings/checklists'
@@ -15,6 +15,7 @@ import { kindLabel } from '@/lib/meetings/objections'
 import type { MeetingRoomData } from '@/lib/meetings/queries'
 import styles from './room.module.css'
 import { wordsFor } from '@/lib/menu/model'
+import { leadNameOf } from '@/lib/leads/lead-name'   // (round 19 · LD-23) a name typed by hand is kept as typed
 
 type Status = 'planned' | 'live' | 'held' | 'cancelled'
 const key = (id: string, k: 'live' | 'held' | 'due' | 'invited') => `om.shape.meeting.${id || '_'}.${k}`
@@ -108,7 +109,7 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
   const day = (t: number) => (data ? displayDateNear(new Date(t), data.now) : displayDate(new Date(t)))
   const when = (t: number) => (data ? displayWhenNear(new Date(t), data.now) : displayDue(new Date(t)))
   const may = data ? data.mayChange : true
-  const first = data ? firstOf(titleCaseName(data.lead.name)) : null
+  const first = data ? firstOf(leadNameOf(data.lead.name)) : null
   const brief = m?.brief ?? null
   /* (S42 C-04) its time has come: no Send the invitation, and no Invitation card unless one went */
   const due = s === 'planned' && (m && data ? dueNow(m, data.now) : wasDue)

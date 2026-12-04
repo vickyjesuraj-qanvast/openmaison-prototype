@@ -65,8 +65,8 @@ const railKeys = (page) => page.$$eval('nav[aria-label="Workspace"] [data-place]
       ok(!(await railHas(page, 'Marketplace')), 'no Marketplace on the rail ((Studio menu 2026-11-28, a deliberate change))')
       await page.locator('[data-testid="studio-block"]').click(); await settle(page, 500)
       const order = await menuOrder(page)
-      const want = ['studio-menu-marketplace', 'studio-menu-reports', 'open-settings', 'sign-out']
-      ok(JSON.stringify(order.filter((t) => want.includes(t) || t === 'studio-menu-company')) === JSON.stringify(want), 'the studio menu: Marketplace · Reports · Settings · Sign out — one Settings row, no Company row ((Studio menu 2026-11-28, a deliberate change))', order.join(' · '))
+      const want = ['open-settings', 'studio-menu-reports', 'studio-menu-marketplace', 'sign-out']   // (r19 2026-12-03, a deliberate change — REG-8197) the menu by frequency
+      ok(JSON.stringify(order.filter((t) => want.includes(t) || t === 'studio-menu-company')) === JSON.stringify(want), 'the studio menu: Settings · Reports · Marketplace · Sign out — one Settings row, no Company row ((Studio menu 2026-11-28, a deliberate change); (r19 2026-12-03, a deliberate change — by frequency))', order.join(' · '))
       await shot(page, 'sm-01-demo-studio-menu-1440')
       await page.keyboard.press('Escape')
     })
@@ -82,8 +82,8 @@ const railKeys = (page) => page.$$eval('nav[aria-label="Workspace"] [data-place]
       await shot(page, 'sm-02-uh-rail-1440', { clip: { x: 0, y: 0, width: 260, height: 1024 } })
       await page.locator('[data-testid="studio-block"]').click(); await settle(page, 500)
       const order = await menuOrder(page)
-      const want = ['studio-menu-marketplace', 'studio-menu-reports', 'open-settings', 'sign-out']
-      ok(JSON.stringify(order.filter((t) => want.includes(t) || t === 'studio-menu-company')) === JSON.stringify(want), 'Marketplace · Reports · Settings · Sign out — one Settings row, no Company row ((Studio menu 2026-11-28, a deliberate change))', order.join(' · '))
+      const want = ['open-settings', 'studio-menu-reports', 'studio-menu-marketplace', 'sign-out']   // (r19 2026-12-03, a deliberate change — REG-8197) the menu by frequency
+      ok(JSON.stringify(order.filter((t) => want.includes(t) || t === 'studio-menu-company')) === JSON.stringify(want), 'Settings · Reports · Marketplace · Sign out — one Settings row, no Company row ((Studio menu 2026-11-28, a deliberate change); (r19 2026-12-03, a deliberate change — by frequency))', order.join(' · '))
       await shot(page, 'sm-03-uh-studio-menu-1440')
       // (One Settings 2026-11-27, a deliberate change) Company's panel went — the studio menu's Settings opens Settings' door (a row of its list)
       await page.locator('[data-testid="open-settings"]').click(); await settle(page, 1200)
@@ -104,8 +104,8 @@ const railKeys = (page) => page.$$eval('nav[aria-label="Workspace"] [data-place]
       const top = groups.find((g) => g.label === 'Top of the menu'), inMenu = groups.find((g) => g.label === 'In the studio menu')
       ok(!!top && !top.rows.some((r) => /^.?(Company|Marketplace|Reports|Settings)/.test(r.replace(/^[^A-Z]*/, ''))), 'the top list leaves them out ((Studio menu 2026-11-28, a deliberate change): Reports too)', top?.rows.map((r) => r.slice(0, 24)).join(' | '))
       const names = (inMenu?.rows ?? []).map((r) => /^(Marketplace|Reports|Settings|Company)/.exec(r.replace(/^[^A-Z]*/, ''))?.[1]).filter(Boolean)
-      ok(JSON.stringify(names) === JSON.stringify(['Marketplace', 'Reports', 'Settings']), 'In the studio menu: Marketplace, Reports, Settings — once ((Studio menu 2026-11-28, a deliberate change))', inMenu?.rows.map((r) => r.slice(0, 40)).join(' | '))
-      ok(!!inMenu && inMenu.rows.some((r) => /Marketplace.*Above Settings/.test(r)) && inMenu.rows.some((r) => /Reports.*Above Settings/.test(r)) && inMenu.rows.some((r) => /Settings.*Ticks: who opens its pages/.test(r)), '…each says where it is — Marketplace and Reports above Settings, Settings who its ticks open ((Studio menu 2026-11-28, a deliberate change): REG-7195)')
+      ok(JSON.stringify(names) === JSON.stringify(['Settings', 'Reports', 'Marketplace']), 'In the studio menu: Settings, Reports, Marketplace — once, the menu\'s own order ((Studio menu 2026-11-28, a deliberate change); (r19 2026-12-03, a deliberate change — REG-8197))', inMenu?.rows.map((r) => r.slice(0, 40)).join(' | '))
+      ok(!!inMenu && inMenu.rows.some((r) => /Marketplace.*Below Settings/.test(r)) && inMenu.rows.some((r) => /Reports.*Below Settings/.test(r)) && inMenu.rows.some((r) => /Settings.*Ticks: who opens its pages/.test(r)), '…each says where it is — Marketplace and Reports below Settings (r19 2026-12-03, a deliberate change), Settings who its ticks open ((Studio menu 2026-11-28, a deliberate change): REG-7195)')
       const prev = await page.$$eval('[data-testid="menu-preview-rail"] li', (ls) => ls.map((l) => l.textContent.trim()))
       /* (One Settings 2026-11-27, a deliberate change) a row's text starts with its glyph's ligature — read from the first capital (the line before this
          read it whole, so it could never match) */
@@ -152,7 +152,7 @@ const railKeys = (page) => page.$$eval('nav[aria-label="Workspace"] [data-place]
         await page.locator('[data-testid="phone-avatar"]').click(); await settle(page, 600)
         const order = await menuOrder(page).catch(() => [])
         const youRows = await page.$$eval('[data-testid="studio-menu-marketplace"], [data-testid="studio-menu-reports"], [data-testid="studio-menu-company"], [data-testid="open-settings"]', (els) => els.map((e) => e.getAttribute('data-testid')))
-        ok(JSON.stringify(youRows.slice(0, 3)) === JSON.stringify(['studio-menu-marketplace', 'studio-menu-reports', 'open-settings']) && !youRows.includes('studio-menu-company'), 'You: Marketplace · Reports · Settings, no Company row ((Studio menu 2026-11-28, a deliberate change): both studios)', youRows.join(' · '))
+        ok(JSON.stringify(youRows.slice(0, 3)) === JSON.stringify(['open-settings', 'studio-menu-reports', 'studio-menu-marketplace']) && !youRows.includes('studio-menu-company'), 'You: Settings · Reports · Marketplace, no Company row ((Studio menu 2026-11-28, a deliberate change): both studios; (r19 2026-12-03, a deliberate change — REG-8208, by frequency))', youRows.join(' · '))
         if (inUh) {
           await shot(page, 'sm-10-uh-390-you')
           /* (One Settings 2026-11-27, a deliberate change) Company's sheet went: Settings opens Settings' list on a phone */

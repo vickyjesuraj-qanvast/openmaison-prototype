@@ -68,8 +68,8 @@ const STUDIOS = { demo: { uh: false, designer: 'sarah' }, uh: { uh: true, design
         const blockLabel = await block.getAttribute('aria-label')
         await block.click(); await settle(p, 500)
         const order = await menuOrder(p)
-        const want = ['open-profile', 'studio-menu-marketplace', 'studio-menu-reports', 'open-settings', 'sign-out']
-        ok(JSON.stringify(order) === JSON.stringify(want), 'Your profile · Marketplace · Reports · Settings · Sign out', order.join(' · '))
+        const want = ['open-profile', 'open-settings', 'studio-menu-reports', 'studio-menu-marketplace', 'sign-out']   // (r19 2026-12-03, a deliberate change — REG-8197) by frequency
+        ok(JSON.stringify(order) === JSON.stringify(want), 'Your profile · Settings · Reports · Marketplace · Sign out (r19 2026-12-03, a deliberate change)', order.join(' · '))
         ok(await settingsRows(p) === 1, 'one Settings row', String(await settingsRows(p)))
         const settingsText = (await p.locator('[data-testid="open-settings"]').innerText()).replace(/\s+/g, ' ')
         const n = /(\d+) approvals?/.exec(settingsText)?.[1]
@@ -138,14 +138,16 @@ const STUDIOS = { demo: { uh: false, designer: 'sarah' }, uh: { uh: true, design
         await page.keyboard.press('Escape'); await settle(page, 400)
         await page.locator('[data-testid="phone-avatar"]').click(); await settle(page, 600)
         const you = await menuOrder(page)
-        ok(JSON.stringify(you.filter((t) => t !== 'open-profile' && t !== 'sign-out')) === JSON.stringify(['studio-menu-marketplace', 'studio-menu-reports', 'open-settings']), 'You: Marketplace · Reports · Settings', you.join(' · '))
+        ok(JSON.stringify(you.filter((t) => t !== 'open-profile' && t !== 'sign-out')) === JSON.stringify(['open-settings', 'studio-menu-reports', 'studio-menu-marketplace']), 'You: Settings · Reports · Marketplace (r19 2026-12-03, a deliberate change — REG-8208)', you.join(' · '))
         await shot(page, `sm2-d-${studio}-390-you`)
         ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'no sideways scroll at 390')
         await P.c.close()
       })
 
       await step(`E · ${studio}, Settings › Menu: "In the studio menu" holds Marketplace · Reports · Settings; Settings' line fits`, async () => {
-        for (const [w, most] of [[1440, 1], [1280, 1], [1024, 2], [768, 2]]) {
+        /* (r19 2026-12-03, a deliberate change — REG-8334) under a finger at ≤1024 a Settings help is a 14 sentence (never under 14), so the
+           narrow name cell takes "Ticks: who opens its pages" on three lines there */
+        for (const [w, most] of [[1440, 1], [1280, 1], [1024, 3], [768, 3]]) {
           const touch = w <= 1024
           const { c, p } = await ctx({ uh: S.uh, viewport: { width: w, height: 1024 }, ...(touch ? { isMobile: true, hasTouch: true } : {}) })
           await go(p, '/settings?section=menu', 1800)
@@ -154,7 +156,7 @@ const STUDIOS = { demo: { uh: false, designer: 'sarah' }, uh: { uh: true, design
           if (w === 1440) {
             ok(!!top && !top.rows.some((r) => /^(Settings|Marketplace|Reports)/.test(r)), 'the top list leaves them out', top?.rows.map((r) => r.slice(0, 20)).join(' | '))
             const names = (inMenu?.rows ?? []).map((r) => /^(Marketplace|Reports|Settings)/.exec(r)?.[1]).filter(Boolean)
-            ok(JSON.stringify(names) === JSON.stringify(['Marketplace', 'Reports', 'Settings']), 'In the studio menu: Marketplace · Reports · Settings, Settings once', (inMenu?.rows ?? []).map((r) => r.slice(0, 50)).join(' | '))
+            ok(JSON.stringify(names) === JSON.stringify(['Settings', 'Reports', 'Marketplace']), 'In the studio menu: Settings · Reports · Marketplace — the menu\'s own order, Settings once (r19 2026-12-03, a deliberate change — REG-8197)', (inMenu?.rows ?? []).map((r) => r.slice(0, 50)).join(' | '))
             ok((inMenu?.rows ?? []).some((r) => /^Settings.*Ticks: who opens its pages/.test(r)) && !(inMenu?.rows ?? []).some((r) => /ticks: its pages/.test(r)), 'Settings: "Ticks: who opens its pages" (no more "ticks: its pages")')
             ok(await p.locator('[data-testid="menu-settings-ticks-tip"]').count() === 1, '…with its ⓘ')
           }

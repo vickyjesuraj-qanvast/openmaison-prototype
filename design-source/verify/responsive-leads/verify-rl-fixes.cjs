@@ -45,8 +45,8 @@ const go = async (p, url) => { await p.goto(BASE + url, { waitUntil: 'networkidl
       /* (the calm UI build 2026-10-27, a deliberate change — audit 2-05) the filled button never offers a move the page refuses: an unowned lead's
          primary is "Assign a member" — the Assign window opens, and the move follows once a member is saved; B-01's guarantee (no log typed and
          lost) still holds */
-      const primary = p.getByRole('button', { name: 'Assign a member' }).locator('visible=true').first()
-      ok(await primary.count() === 1, `the header offers "Assign a member" (${label})`)
+      const primary = p.getByTestId('header-primary').locator('visible=true').first()   // (r19 2026-12-03, a deliberate change) LD-24: the header's primary reads "Assign and move to {stage}" — it still assigns first
+      ok(await primary.count() === 1, `the header offers "Assign and move to Contacted" (${label}) (r19 2026-12-03, a deliberate change)`)
       if (label === '390') await primary.tap(); else await primary.click()
       await settle(p, 900)
       ok(await p.getByText('Assign members', { exact: true }).locator('visible=true').count() >= 1, 'the press opens Assign members — the way on')

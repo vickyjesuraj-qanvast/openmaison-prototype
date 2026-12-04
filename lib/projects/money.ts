@@ -15,6 +15,7 @@
  *   client's proof waiting for the confirmer (`pending` — it counts for nothing; the invoice reads Payment to confirm meanwhile).
  */
 import { money2 } from '@/lib/quotes/math'
+import { displayDateNear, dueDistance } from '@/lib/format'
 
 /** (F-09, 1.0 G-198) An amount within S$1 of the schedule is the schedule. */
 export const VARIANCE_TOLERANCE_MINOR = 100
@@ -204,9 +205,30 @@ export const INVOICE_STATE_LABEL: Record<InvoiceState, string> = {
   credited: 'Credited',
 }
 export const INVOICE_STATE_TONE: Record<InvoiceState, 'default' | 'green' | 'yellow' | 'red' | 'blue'> = {
-  draft: 'default', ready: 'green', awaiting: 'yellow', sent: 'blue', overdue: 'red', part_paid: 'yellow', paid: 'green', void: 'default',
+  draft: 'default', ready: 'yellow', awaiting: 'yellow', sent: 'blue', overdue: 'red', part_paid: 'yellow', paid: 'green', void: 'default',
   to_confirm: 'yellow',
   credited: 'default',
+}
+
+export type PaymentTone = 'default' | 'green' | 'yellow' | 'red' | 'blue'
+/** (Round 19, the whole-app audit 2026-12-03 — PRJ-M1 · PRJ-01 · 04 · 16 · 17) ONE story for an invoice's money, the words and the tone every surface
+    says it in — the Schedule, Payments, the Overview, a Needs row and the client's page: a Draft or Ready one "ready to send" (yellow — it waits on the
+    studio), a sent one "due 8 Dec, in 5 days" (plain until its day passes), a past-due one "overdue since 7 Nov" (red, the studio's to chase). Never
+    amber; the tone map is the house's (green done · blue with the client · yellow waiting · red overdue). `dueAt` is the invoice's due moment. */
+export function paymentWords(i: { state: InvoiceState | string; dueAt: number | null | undefined }, now: number): { text: string; tone: PaymentTone } {
+  const due = i.dueAt ? new Date(i.dueAt) : null
+  switch (i.state) {
+    case 'ready': return { text: 'ready to send', tone: 'yellow' }
+    case 'draft': return { text: 'draft', tone: 'default' }   // a Draft whose milestone hasn't reached its payment point isn't ready — never "ready to send"
+    case 'awaiting': return { text: 'waiting for approval', tone: 'yellow' }
+    case 'to_confirm': return { text: 'payment to confirm', tone: 'yellow' }
+    case 'overdue': return { text: due ? `overdue since ${displayDateNear(due, now)}` : 'overdue', tone: 'red' }
+    case 'paid': return { text: 'paid', tone: 'green' }
+    case 'void': return { text: 'void', tone: 'default' }
+    case 'credited': return { text: 'credited', tone: 'default' }
+    case 'part_paid': return { text: due ? `part paid, due ${displayDateNear(due, now)}` : 'part paid', tone: 'yellow' }
+    default: return { text: due ? `due ${displayDateNear(due, now)}, ${dueDistance(due, now)}` : 'sent', tone: 'default' }
+  }
 }
 
 const DAY = 86_400_000

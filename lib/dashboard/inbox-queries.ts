@@ -449,7 +449,7 @@ async function quoteApprovals(ctx: DashCtx): Promise<InboxRow[]> {
     const run = { kind: 'approve-quote' as const, ref: q.id, done }
     const open = dash(`/quotes/${q.id}`)
     return row({
-      key: INBOX_KEY.quoteApprove(q.id), kind: 'quote-approve', group: 'ok', ok: true, icon: 'request_quote', title: `${q.number} is waiting for your approval`,
+      key: INBOX_KEY.quoteApprove(q.id), kind: 'quote-approve', group: 'ok', ok: true, ...(at ? { since: at } : {}), icon: 'request_quote', title: `${q.number} is waiting for your approval`,
       caption: fitCaption([leadName, fromWho(by), at ? agoWords(at, ctx.now) : null]), amountMinor: q.amountMinor, ...gradeWords(q), tone: 'approve', open,   // (the calm pass) its title and maker's line: the pane's
       /* (UAT round 2026-11-01, item 7) a quote with checks to look at opens its review first — the checks are in the pane, Approve under them */
       verbs: checks.toLook ? [{ label: 'Review', do: { kind: 'review' }, testId: 'need-review' }, { label: 'Approve', do: { kind: 'run', run }, testId: 'need-approve' }] : [{ label: 'Approve', do: { kind: 'run', run }, testId: 'need-approve' }, { label: 'Review', do: { kind: 'review' }, testId: 'need-review' }],
@@ -476,7 +476,7 @@ async function priceBookProposals(ctx: DashCtx): Promise<InboxRow[]> {
     const run = { kind: 'approve-price-book' as const, ref: i.id, done }
     const open = dash(`/company/price-book?open=${encodeURIComponent(i.id)}`)
     return row({
-      key: INBOX_KEY.priceBook(i.id), kind: 'price-book', group: 'ok', ok: true, icon: 'list_alt', title: by ? `${first(by)} wants “${i.name}” in the Price book` : `“${i.name}” is proposed for the Price book`,   // (1-08, W-054)
+      key: INBOX_KEY.priceBook(i.id), kind: 'price-book', group: 'ok', ok: true, since: i.createdAt.getTime(), icon: 'list_alt', title: by ? `${first(by)} wants “${i.name}” in the Price book` : `“${i.name}” is proposed for the Price book`,   // (1-08, W-054)
       caption: fitCaption([i.category ?? 'Price book', agoWords(i.createdAt.getTime(), ctx.now), `${moneyCard(rate)} / ${i.unit.toLowerCase()}`]), tone: 'approve', open,
       verbs: [{ label: 'Approve', do: { kind: 'run', run }, testId: 'need-approve' }, { label: 'Review', do: { kind: 'review' }, testId: 'need-review' }],
       menu: [{ label: 'Send back', do: { kind: 'review' }, testId: 'need-send-back' }],
@@ -506,7 +506,7 @@ async function paymentAsks(ctx: DashCtx): Promise<InboxRow[]> {
     const split = askSplitWord(parseChangeRows(a.rowsJson))
     const open = dash(`/quotes/${q.id}?section=payment`)
     return [row({
-      key: `payment-ask:${a.id}`, kind: 'payment-ask', group: 'ok', ok: true, icon: 'payments', title: by ? `${first(by)} asks to change ${q.number}’s payment schedule` : `A change to ${q.number}’s payment schedule waits`,   // (invented copy)
+      key: `payment-ask:${a.id}`, kind: 'payment-ask', group: 'ok', ok: true, since: a.at.getTime(), icon: 'payments', title: by ? `${first(by)} asks to change ${q.number}’s payment schedule` : `A change to ${q.number}’s payment schedule waits`,   // (invented copy)
       caption: fitCaption([q.leadName, split, agoWords(a.at.getTime(), ctx.now)]), amountMinor: q.amountMinor, ...gradeWords(q), tone: 'approve', open,
       verbs: [door('Review', `/quotes/${q.id}?section=payment`, 'need-review')],
       snoozeKey: snoozeKeyOf(`payment-ask:${a.id}`, a.at.getTime(), split), rank: RANK.ok, about: { leadId: q.leadId }, phrase: `${q.number}’s payment schedule waits for your answer`,
@@ -542,7 +542,7 @@ async function namedUpdateReviews(ctx: DashCtx, said: Set<string>): Promise<Inbo
     const who = first(client)
     const run = { kind: 'approve-update' as const, ref: u.id, done: held ? 'Change approved' : 'Approved' }   // the Overview's own sentences; whether the client's portal is on isn't read for a project this member can't open
     return row({
-      key: `named-update:${u.id}`, kind: 'named-update', group: 'ok', ok: true, icon: 'article', title: `“${title}”`, caption: fitCaption([client, fromWho(f?.author), f?.at ? agoWords(f.at, ctx.now) : null]), tone: 'approve', open: paneDoor(u.id),
+      key: `named-update:${u.id}`, kind: 'named-update', group: 'ok', ok: true, ...(f?.at ? { since: f.at } : {}), icon: 'article', title: `“${title}”`, caption: fitCaption([client, fromWho(f?.author), f?.at ? agoWords(f.at, ctx.now) : null]), tone: 'approve', open: paneDoor(u.id),
       verbs: [{ label: 'Approve', do: { kind: 'run', run }, testId: 'need-approve' }, { label: 'Review', do: { kind: 'review' }, testId: 'need-review' }],
       menu: [{ label: 'Send back', do: { kind: 'review' }, testId: 'need-send-back' }],
       review: { title: `Site update · ${client}`, icon: 'article', heading: title, byline: [f?.author ?? 'The team', f?.at ? agoWords(f.at, ctx.now) : null, f?.photos.length ? plural(f.photos.length, 'photo') : null].filter(Boolean).join(' · '),
@@ -953,7 +953,9 @@ export async function fetchInbox(ctx: DashCtx, opts: { okOnly?: boolean } = {}):
   const unique = FOLD_STANDING ? foldStanding(once, isStandingToDo, (pid) => projectOf.get(pid) ?? null) : once
   const set = unique.filter((r) => r.snoozeKey && snoozes.set.has(r.snoozeKey))
   const rows = unique.filter((r) => !(r.snoozeKey && snoozes.set.has(r.snoozeKey)))
-  const ordered = orderInbox(rows)
+  /* (Round 19 — ASK-C, REG-8191) an approval says how long it has waited, on the studio's day — "waiting 3 days" *(invented copy)* */
+  const aged = rows.map((r) => (r.ok && r.since ? { ...r, age: ((d) => (d <= 0 ? 'waiting today' : `waiting ${dayWords(d)}`))(daysSince(r.since, now)) } : r))
+  const ordered = orderInbox(aged)
   const cleared = okOnly ? 0 : await soft(clearedToday(ctx.viewer.id, now), 0, 'what was cleared today')
   return { ...EMPTY_INBOX, rows: ordered, set: orderInbox(set), cleared, groups: chipsOf(ordered), snoozed: set.length }
 }

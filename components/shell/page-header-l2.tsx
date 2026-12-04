@@ -1,12 +1,11 @@
 'use client'
 
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import Link from 'next/link'
 import { Crumbs, type CrumbItem } from '@/components/om/crumbs'
 import { Icon } from '@/components/om/icon'
 import { Tooltip } from '@/components/om/tooltip'
 import styles from './page-header-l2.module.css'
-import { useWindowScrolled } from './use-window-scrolled'
 import { HeaderPhoneMenu, type PhoneMenuItem } from './header-phone-menu'
 import { usePhoneActions } from './header-phone-fit'
 
@@ -70,17 +69,33 @@ export function PageHeaderL2({
    *  article: the header names its place, "Market Insights", and the article's heading names the article — said once). The desk reads `title`. */
   phoneTitle?: string
 }) {
-  const scrolled = useWindowScrolled()
   const { header: headerRef, title: titleRef, chips: chipsRef, actions: actionsRef, kebab: kebabRef } = useTitleFit(`${title ?? ''}|${!!chips}|${!!actions}|${!!titleActions}`)
   const crumbText = crumb ?? (crumbs ?? []).map((c) => c.label).join(' / ')
   const door = !!titleDoor && !!title && title.endsWith(titleDoor.words)   // a door is the title's own last words, or none
   const backText = backLabel ?? `Back to ${crumbText}`
   /* (REG-7205) a phone's header: what folded leaves the action row; icon-bearing actions show as their icons on the title's line (header-phone-fit.ts) */
+  /* (round 19, F-4 — CODE-29) the header writes its stuck height — its stick line + its own height — as `--om-sticky-top`, as PageHeader does, so `html`'s
+     scroll-padding keeps a focused field or a scrolled-to anchor clear of it. ≤767 the header leaves the sticky stack (it is static there): nothing to write.
+     (round 19, F-1) The plate's level-1 follows the page's own scroll mark on <html> (scroll-edges.ts) — no per-header scroll state. */
+  useEffect(() => {
+    const el = headerRef.current
+    if (!el) return
+    const root = document.documentElement
+    const write = () => {
+      const cs = getComputedStyle(el)
+      root.style.setProperty('--om-sticky-top', cs.position === 'sticky' ? `${Math.round((parseFloat(cs.top) || 0) + el.offsetHeight)}px` : '0px')
+    }
+    write()
+    const ro = new ResizeObserver(write)
+    ro.observe(el)
+    window.addEventListener('resize', write)
+    return () => { ro.disconnect(); window.removeEventListener('resize', write); root.style.removeProperty('--om-sticky-top') }
+  }, [headerRef])
   usePhoneActions(headerRef, actionsRef, titleRef, 'l2', `${title ?? ''}|${!!actions}|${phoneMenu?.length ?? 0}`)
   const phoneSwap = phoneTitle !== undefined && title !== undefined && !door
   return (
-    <header ref={headerRef} className={styles.header} data-scrolled={(scrollShadow && scrolled) || undefined}
-            data-owns-shadow={scrollShadow || undefined}>
+    <header ref={headerRef} className={styles.header} data-owns-shadow={scrollShadow || undefined}
+            data-om-sticky-head="">   {/* (round 19, CODE-29) the sticky head's mark: the page's scroll-padding reads it, so focus never hides under it */}
       <Tooltip label={backText} shortcut="back">
         {/* (REG-713) Esc goes back here once nothing is open — the key layer presses this link */}
         <Link href={backHref} className={styles.back} aria-label={backText} data-kb="back">

@@ -1,8 +1,8 @@
 'use client'
 import { inStudioWords } from '@/lib/menu/words'   // (Call it…, REG-5469)
-import { inRowWords } from '@/lib/notifications/row-words'   // (the sales demo 2026-11-30, D-23)
+import { inRowWords, withoutOverdueLead } from '@/lib/notifications/row-words'   // (the sales demo 2026-11-30, D-23)
 
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { anchoredSurface } from '@/lib/motion'
@@ -11,7 +11,14 @@ import { usePathname, useRouter } from 'next/navigation'
 import { withFrom } from '@/lib/nav'
 import { Button } from '@/components/ds'
 import { Drawer } from '@/components/om/drawer'
-import { SurfaceFoot, SurfaceHead } from '@/components/om/dialog'
+import { EmptyState } from '@/components/om/empty-state'
+import { Chips } from '@/components/om/chips'
+import { ChipRail } from '@/components/om/chip-rail'
+import { ApprovalMark, approvalTone } from '@/components/om/approval-mark'
+import { RailPanelHead, railPanel } from '@/components/shell/rail-panel'
+import { placeRailPanel } from '@/components/shell/rail-popover'
+import { approvalsChanged, useApprovalsWaiting } from '@/components/shell/approvals-count'
+import { BELL_CHIPS, EMPTY_CHIP, chipOf, inApprovalOrder, waitsOnYou, type BellChip } from '@/lib/notifications/buckets'
 import { useSheetLayout } from '@/components/om/sheet'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
@@ -37,6 +44,13 @@ const ago = (at: number, now: number): string => { const d = new Date(at); const
 import { DASHBOARD } from '@/lib/dashboard/model'
 import { reviewKeyOf } from '@/lib/dashboard/inbox'
 import styles from './notifications-panel.module.css'
+import { approveQuote, requestQuoteChanges, undoApproveQuote } from '@/app/quotes/actions'   // (Round 19, ASK-A — SH-04) the records' own answers, imported — never copied
+import { approvePaymentAsk, sendBackPaymentAsk, undoPaymentAskApproval } from '@/app/quotes/payment-change-actions'
+import { approvePriceBookItem, sendBackPriceBookItem, undoPriceBookApproval } from '@/app/company/price-book-actions'
+import { answerCommissionAsk } from '@/app/finance/books-actions'
+import { approveBill, undoBillApproval } from '@/app/finance/cost-actions'
+import { answerBillCheck, undoBillCheck } from '@/app/finance/bill-check-actions'
+import { confirmPayment, markNotReceived, undoConfirmPayment, undoNotReceived } from '@/app/projects/payment-actions'
 import { answerUpgradeOffer, undoPutAway } from '@/app/credits/nudge-actions'   // (pending modules S41b-4) the Free plan's upgrade offer, answered in its row
 import { openPlans, openTopUp } from '@/components/credits/credits-client'
 import { leaveThen } from '@/components/company/leave-guard'   // (UX audit S2) unsaved Company / Settings edits ask before the move
@@ -46,6 +60,9 @@ export const OPEN_NOTIFICATIONS = 'om:notifications:open'
 export const openNotifications = () => window.dispatchEvent(new CustomEvent(OPEN_NOTIFICATIONS))
 
 const CHANNEL_WORD: Record<string, string> = { email: 'email', whatsapp: 'WhatsApp' }
+const BELL = '[data-notifications-tile]'
+/** (Round 19 — ASK-A, REG-8190) Due turns red while anything in it is overdue: the chip at its place in the rail (the chips' labels are words, so the colour is set by position, one static class each) */
+const lateAt = (i: number): string => (i < 0 ? '' : (styles as Record<string, string>)[`late${i + 1}`] ?? '')
 
 /* (simplify round 2) A Done's send-back and a more-time decline open the Schedule panel's own ask dialog — loaded only once the bell holds one */
 const AskDialog = lazy(() => import('@/components/projects/schedule/milestone-panel').then((m) => ({ default: m.AskDialog })))
@@ -59,7 +76,27 @@ function noteWords(a: FeedAct): { title: string; label: string; help: string; ac
     case 'invoice': return { title: 'Send back', label: 'What should change?', help: `${a.by ?? 'Whoever submitted it'} reads this on the Money tab; ${client} never sees it.`, action: 'Send back', required: true }
     case 'handover': return { title: 'Send back', label: 'What does the handover still need?', help: 'Whoever asked reads this on the project; the client never sees it.', action: 'Send back', required: true }
     case 'share': return { title: 'Send back', label: 'Why it isn’t shared yet', help: `${first(a.by, 'Whoever asked')} reads this; ${client} sees nothing.`, action: 'Send back', required: true }
+    /* (Round 19, ASK-A — SH-04) the Dashboard's own words for these (components/dashboard/inbox/inbox-back.tsx) */
+    case 'quote': return { title: 'Request changes', label: 'What should change?', help: `Goes back to ${a.by ?? 'whoever sent it'} at the top of the quote; the quote returns to Draft.`, action: 'Send back', required: true }
+    case 'price_book': return { title: 'Send back', label: 'What should change?', help: `Goes to ${a.by ?? 'whoever proposed it'} in the bell. The item leaves the Price book; lines already on their quotes keep their figures.`, action: 'Send back', required: true }
+    case 'payment': return { title: 'Not received', label: 'Why not?', help: 'The client reads your reason on their page.', action: 'Mark not received', required: true }
+    case 'bill_check': return { title: 'Not right', label: 'What isn’t right?', help: `${a.by ?? 'Whoever asked'} reads this on the bill.`, action: 'Send back', required: true }   // invented copy
+    case 'commission': return { title: 'Decline', label: 'Why not?', help: `${a.by ?? 'They'} read your note.`, action: 'Decline', required: true }
     default: return { title: 'Send back', label: 'What should change?', help: 'Whoever made it reads it.', action: 'Send back', required: true }   // a PO, an expense (money out's own words)
+  }
+}
+
+/** (Round 19, ASK-A) A row's two verbs, in the record's own words: Approve · Send back, or Confirm · Not received (a client's payment), Checked · Not right
+    (a bill someone asked for a check), Approve · Decline (more time, a commission ask). A bill has no send-back of its own yet: its second verb opens it.
+    An approval whose answer is a screen of its own has one verb, its door. */
+function actWords(a: FeedAct): { approve: string; back: string | null } {
+  switch (a.kind) {
+    case 'more_time': case 'commission': return { approve: 'Approve', back: 'Decline' }
+    case 'payment': return { approve: 'Confirm', back: 'Not received' }
+    case 'bill_check': return { approve: 'Checked', back: 'Not right' }
+    case 'bill': return { approve: 'Approve', back: 'Open' }
+    case 'review': return { approve: a.doorLabel ?? 'Review', back: null }
+    default: return { approve: a.door ? 'Approve and send' : 'Approve', back: 'Send back' }
   }
 }
 
@@ -83,14 +120,23 @@ export function NotificationsPanel() {
   const [failed, setFailed] = useState(false)
   const [now, setNow] = useState(0)
   const [noting, setNoting] = useState<FeedRow | null>(null)   // (simplify round 2) the approval row whose Send back dialog is open
+  const [chip, setChip] = useState<BellChip>('all')   // (Round 19, ASK-A) the open bucket — All, with what waits on you pinned on top
+  const approvals = useApprovalsWaiting()   // (ASK-C) the Dashboard's own count of what waits on this member
   /* (sweep S4 #10) a failed first load says so with a retry — never "Loading…" for ever; a failed refresh keeps what was shown and says so */
   const load = useCallback(async () => {
     setFailed(false)
-    try { const r = await fetchFeedAction(); setRows(r.rows); setNow(Date.now()) }
+    try {
+      const r = await fetchFeedAction()
+      /* (Round 19 — SH-11, REG-8198) a device with no mouse has no keyboard to press ? on: the shortcuts notice folds away and is read, so it is never an unread dot or a count there */
+      const noKeys = !window.matchMedia('(hover: hover) and (pointer: fine)').matches
+      const keys = noKeys ? r.rows.filter((x) => (x.kind as string) === 'shortcuts_ready') : []
+      for (const k of keys) if (k.readAt === null) void markNotificationRead(k.id).catch(() => undefined)
+      setRows(keys.length ? r.rows.filter((x) => !keys.includes(x)) : r.rows); setNow(Date.now())
+    }
     catch { setFailed(true); snackbar({ message: 'Couldn’t load the notifications — please try again' }) }
   }, [snackbar])
   useEffect(() => {
-    const onOpen = () => { if (open) setOpen(false); else { setOpen(true); void load() } }   // (REG-731) the bell toggles, as the Search tile does
+    const onOpen = () => { if (open) setOpen(false); else { setOpen(true); setChip('all'); void load() } }   // (REG-731) the bell toggles, as the Search tile does
     window.addEventListener(OPEN_NOTIFICATIONS, onOpen)
     return () => window.removeEventListener(OPEN_NOTIFICATIONS, onOpen)
   }, [load, open])
@@ -99,22 +145,15 @@ export function NotificationsPanel() {
   const close = useCallback(() => setOpen(false), [])
   const [shownFor, setShownFor] = useState(pathname)
   if (shownFor !== pathname) { setShownFor(pathname); if (open) setOpen(false) }
+  /* (Round 19, SH-M2 — REG-8195) the rail panel: full height beside the rail, 8 from the window's top and foot (components/shell/rail-popover.ts) */
   const place = useCallback((el: HTMLDivElement | null) => {
     panel.current = el
-    if (!el) return
-    const bell = document.querySelector<HTMLElement>('[data-notifications-tile]')
-    const rail = bell?.closest('nav')
-    const h = Math.min(640, window.innerHeight - 16)
-    const left = rail ? rail.getBoundingClientRect().right + 8 : Math.max(16, (window.innerWidth - el.offsetWidth) / 2)
-    const top = Math.min(Math.max(8, bell ? bell.getBoundingClientRect().top : 72), window.innerHeight - h - 8)
-    el.style.left = `${left}px`
-    el.style.top = `${top}px`
-    el.style.height = `${h}px`
+    if (el) placeRailPanel(el, document.querySelector<HTMLElement>(BELL))
   }, [])
   useEffect(() => {
     if (!open || sheet) return
     const onDown = (e: MouseEvent) => { const t = e.target as Node; if (panel.current?.contains(t) || (t instanceof Element && t.closest('[data-notifications-tile], [data-om-snackbar], [role="dialog"]'))) return; close() }
-    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape' && !noting) { e.stopPropagation(); close() } }   // (simplify round 2) a send-back dialog's Esc is its own
+    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape' && !noting) { e.stopPropagation(); close(); document.querySelector<HTMLElement>(BELL)?.focus() } }   // (Round 19, SH-09) Esc returns to the bell   // (simplify round 2) a send-back dialog's Esc is its own
     let lastW = window.innerWidth
     const onResize = () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; close() } }
     const t = setTimeout(() => document.addEventListener('pointerdown', onDown), 0)
@@ -122,6 +161,13 @@ export function NotificationsPanel() {
     window.addEventListener('resize', onResize)
     return () => { clearTimeout(t); document.removeEventListener('pointerdown', onDown); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize) }
   }, [open, sheet, close, noting])
+  /* (Round 19, SH-09) focus goes to the chips on open (the picked one) — once the feed is in — so ←→ walk them with no Tab */
+  const loaded = rows !== null
+  useEffect(() => {
+    if (!open || sheet || !loaded) return
+    const id = requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus())
+    return () => cancelAnimationFrame(id)
+  }, [open, sheet, loaded])
   /* (UX audit V8) what counts as unread is a notice nobody has opened — a follow-up that is due is work, listed apart ("Due") and never in the count */
   const unread = rows?.filter((r) => r.readAt === null && !r.derived && r.closed !== 'menu').length ?? 0   // (REG-6386) a folded notice is never "unread"
   const due = rows?.filter((r) => r.derived) ?? []
@@ -143,8 +189,19 @@ export function NotificationsPanel() {
   /* (the restore 2026-10-31 — R-09 · R-11) the two groups as they were: each under its head with its count ("Notifications 12" · "Due 14"),
      Due leading while any of it is late — the calm UI build had folded Due under one line at the list's end (1-20); the notices' word is the
      build's ("Notifications", 1-41) */
-  const groups = [{ key: 'notices', label: 'Notifications', list: notices }, { key: 'due', label: 'Due', list: due }]
-  if (due.some(late)) groups.reverse()
+  /* (Round 19 — the whole-app audit, ASK-A; REG-8190) The chips replace the reversal: Due leads nowhere — it turns RED while anything in it is overdue, and
+     what waits on you is pinned in a band on top of All. Each row sits in one bucket (lib/notifications/buckets.ts `chipOf`), so a chip's count is
+     what its list shows. Waiting counts what waits (the Dashboard's own count where it knows more — those rows are one press away there); Due what is
+     open; the others what is unread. A chip at 0 hides, except All and Waiting on you. */
+  const waitRows = inApprovalOrder((rows ?? []).filter(waitsOnYou))
+  const waitIds = new Set(waitRows.map((r) => r.id))
+  const bucketRows = (k: Exclude<BellChip, 'all'>) => (rows ?? []).filter((r) => !folded.includes(r) && chipOf(r) === k)
+  const waitCount = Math.max(approvals, waitRows.length)
+  const countOf = (k: BellChip): number => k === 'all' ? unread : k === 'waiting' ? waitCount : k === 'due' ? due.length : bucketRows(k).filter((r) => r.readAt === null).length
+  const chips = BELL_CHIPS.filter((c) => c.key === 'all' || c.key === 'waiting' || countOf(c.key) > 0)
+  const chipNow: BellChip = chips.some((c) => c.key === chip) ? chip : 'all'
+  const anyLate = due.some(late)
+  const otherNotices = notices.filter((r) => !waitIds.has(r.id))
   /* ── (simplify round 2 · P2 §6.7) An approval waiting on this member answers in its row: Approve runs the record's own action — the same
      sentence and Undo the record gives, its refusal said — and Send back opens the record's own note dialog. An approval that sends something
      through a dialog the approver must see (a PO to its vendor, an invoice to the client) is "Approve and send", opening that send on Money
@@ -155,7 +212,7 @@ export function NotificationsPanel() {
   const [acting, setActing] = useState<string | null>(null)
   const reread = (r: FeedRow) => {
     const marked = r.readAt === null ? markNotificationRead(r.id).catch(() => undefined) : Promise.resolve()
-    void marked.then(() => { void load(); router.refresh() })
+    void marked.then(() => { void load(); router.refresh(); approvalsChanged() })   // (Round 19, ASK-C) the badges read the count again
   }
   const undoThen = (what: string, fn: () => Promise<unknown>, done: string) => () => { void run(what, fn, done, { refresh: true }).then(() => { void load() }) }
   const refused = (what: string, e: unknown, r: FeedRow) => snackbar({ message: couldnt(what, refusalOf(e)), ...(r.href ? { actionLabel: 'Open it', onAction: () => { setOpen(false); const href = r.href!; leaveThen(() => router.push(withFrom(href, pathname))) } } : {}) })
@@ -199,6 +256,35 @@ export function NotificationsPanel() {
         if ('error' in x) { refused('approve the handover', x.error, r); return }   // items still open with no reason: "Open it" goes to the review
         const undo = x.undo
         snackbar({ key: 'project-completed', message: `${a.title} is completed`, ...(undo ? { actionLabel: 'Undo', onAction: undoThen('undo the handover', () => undoCompleteHandover(undo), `${a.title} is in progress again`) } : {}) })
+      } else if (a.kind === 'quote') {
+        /* (Round 19, ASK-A — SH-04) the quote editor's own one press, with its Undo: back to Waiting for approval as it was */
+        const x = await approveQuote(a.id)
+        if ('error' in x) { refused('approve the quote', x.error, r); return }
+        snackbar({ message: 'Quote approved', actionLabel: 'Undo', onAction: undoThen('undo the approval', () => undoApproveQuote(a.id, x.undo), 'It waits for approval again') })
+      } else if (a.kind === 'bill') {
+        const x = await approveBill(a.id)
+        if ('error' in x) { refused('approve the bill', x.error, r); return }
+        snackbar({ message: `${a.title} approved — it can be paid`, actionLabel: 'Undo', onAction: undoThen('undo the approval', () => undoBillApproval(x.undo), `Bill ${x.reference} waits for approval again`) })
+      } else if (a.kind === 'price_book') {
+        const x = await approvePriceBookItem(a.id)
+        if (x && 'error' in x) { refused('approve the item', x.error, r); return }
+        snackbar({ message: `${a.title} approved — it’s in the Price book for the studio`, actionLabel: 'Undo', onAction: undoThen('undo the approval', () => undoPriceBookApproval(a.id), 'It waits for approval again') })   // (Round 19, SH-14)
+      } else if (a.kind === 'payment_ask') {
+        const x = await approvePaymentAsk(a.id)
+        if ('error' in x) { refused('approve the change', x.error, r); return }
+        snackbar({ message: `${a.title}’s payment schedule is changed`, actionLabel: 'Undo', onAction: undoThen('undo the approval', () => undoPaymentAskApproval(a.id), 'The ask waits again') })
+      } else if (a.kind === 'commission') {
+        const x = await answerCommissionAsk(a.id, { approve: true, note: null })
+        if ('error' in x) { refused('approve the ask', x.error, r); return }
+        snackbar({ message: x.sentence })
+      } else if (a.kind === 'payment') {
+        const x = await confirmPayment(a.id)
+        if ('error' in x) { refused('confirm the payment', x.error, r); return }
+        snackbar({ message: `Payment confirmed${x.receipt ? `, receipt ${x.receipt}` : ''}`, actionLabel: 'Undo', onAction: undoThen('take the confirmation back', () => undoConfirmPayment(a.id), 'Back to To confirm') })
+      } else if (a.kind === 'bill_check') {
+        const x = await answerBillCheck(a.id, { answer: 'checked' })
+        if ('error' in x) { refused('mark it checked', x.error, r); return }
+        snackbar({ message: x.sentence, actionLabel: 'Undo', onAction: undoThen('undo the check', () => undoBillCheck(x.undo), 'It waits for your check again') })
       } else return
       reread(r)
     } catch (e) { refused('approve it', e, r) } finally { setActing(null) }
@@ -226,10 +312,34 @@ export function NotificationsPanel() {
         const x = await answerMoreTime(a.id, { approve: false, note, draftUpdate: false }); if ('error' in x) { refused('decline more time', x.error, r); return false }
         done = { key: 'schedule-move', message: x.sentence, actionLabel: 'Undo', onAction: undoThen('undo the answer', () => undoMoreTimeAnswer(x.undo), 'The ask waits again') }
       }
+      else if (a.kind === 'quote') { const x = await requestQuoteChanges(a.id, note); if ('error' in x) { refused('send the quote back', x.error, r); return false } done = { message: `Sent back to ${a.by ?? 'the sender'} with your note` } }
+      else if (a.kind === 'price_book') { const x = await sendBackPriceBookItem(a.id, note); if (x && 'error' in x) { refused('send the item back', x.error, r); return false } done = { message: `${a.title} sent back to ${a.by ?? 'its proposer'}` } }
+      else if (a.kind === 'payment_ask') { const x = await sendBackPaymentAsk(a.id, { note }); if ('error' in x) { refused('send the ask back', x.error, r); return false } done = { message: `Sent back to ${a.by ?? 'whoever asked'} with your note` } }
+      else if (a.kind === 'commission') { const x = await answerCommissionAsk(a.id, { approve: false, note }); if ('error' in x) { refused('decline the ask', x.error, r); return false } done = { message: x.sentence } }
+      else if (a.kind === 'payment') {
+        const x = await markNotReceived(a.id, { reason: note }); if ('error' in x) { refused('mark it not received', x.error, r); return false }
+        done = { message: 'Marked not received', actionLabel: 'Undo', onAction: undoThen('undo it', () => undoNotReceived(a.id), 'It waits for your answer again') }
+      } else if (a.kind === 'bill_check') {
+        const x = await answerBillCheck(a.id, { answer: 'not_right', remark: note }); if ('error' in x) { refused('send the check back', x.error, r); return false }
+        done = { message: x.sentence, actionLabel: 'Undo', onAction: undoThen('undo the answer', () => undoBillCheck(x.undo), 'It waits for your check again') }
+      }
       if (done) snackbar(done)
       reread(r)
       return true
     } catch (e) { refused('send it back', e, r); return false }
+  }
+  /** Send back opens the record's own note dialog; a bill (which has none yet) opens the bill. */
+  const sendBackPress = (r: FeedRow) => {
+    const a = r.act
+    if (!a) return
+    if (a.kind === 'bill') {
+      setOpen(false)
+      if (r.readAt === null) void markNotificationRead(r.id).catch(() => undefined)
+      const href = r.href
+      if (href) leaveThen(() => router.push(withFrom(href, pathname)))
+      return
+    }
+    setNoting(r)
   }
   const [noteBusy, setNoteBusy] = useState(false)
   const submitNote = (note: string) => {
@@ -295,35 +405,45 @@ export function NotificationsPanel() {
   }
   /* (pending modules S18) Notification settings opens what the member can change for themselves — Your profile › Your notifications (mute a
      notice, a daily summary); its line links on to the studio's rules in Settings › Notifications */
-  const footer = <div className={styles.foot}><Button appearance="text" onPress={() => { setOpen(false); leaveThen(() => router.push(`${withFrom('/profile', pathname)}#notifications`)) }} data-testid="notifications-settings-link">Your notification settings</Button></div>
-  const actions = unread > 0 ? (
-    <Tooltip label="Mark all as read"><IconButton icon="check_circle" label="Mark all as read" size={36} variant="bare" iconSize={24} iconWeight={300} onClick={readAll} /></Tooltip>
-  ) : undefined
+  /* (Round 19, ASK-A — SH-12) Notification settings is a gear in the head beside Mark all as read — frequency decides place — and the panel has no foot */
+  const openSettings = () => { setOpen(false); leaveThen(() => router.push(`${withFrom('/profile', pathname)}#notifications`)) }
+  const actions = (
+    <>
+      {unread > 0 ? <Tooltip label="Mark all as read"><IconButton icon="check_circle" label="Mark all as read" size={36} variant="bare" iconSize={24} iconWeight={300} onClick={readAll} /></Tooltip> : null}
+      <Tooltip label="Notification settings"><IconButton icon="settings" label="Notification settings" size={36} variant="bare" iconSize={24} iconWeight={300} onClick={openSettings} data-testid="notifications-settings-link" /></Tooltip>
+    </>
+  )
+  const alsoBy = [...new Set((rows ?? []).flatMap((r) => r.channels.filter((c) => c !== 'in_app').map((c) => CHANNEL_WORD[c] ?? c)))]
   /** One row of the feed — (REG-6386) shared by the lists and the folded line's rows */
   const rowOf = (r: FeedRow) => {
                     const def = eventDef(r.kind)
-                    const sent = r.channels.filter((c) => c !== 'in_app').map((c) => CHANNEL_WORD[c] ?? c)
+                    const waits = waitsOnYou(r)   // (Round 19, ASK-C) it waits on the reader: the tone's disc, the mark, the verbs
                     const when = r.derived ? <span className={styles.due} data-late={late(r) || undefined}>{dueLine(r, now || r.at)}</span> : ago(r.at, now || r.at)
+                    const shown = (t: string) => inRowWords(inStudioWords(r.derived ? withoutOverdueLead(t) : t))   // (SH-05) money as the Dashboard prints it, "overdue" once
+                    const icon = def?.icon ?? ((r.kind as string) === 'shortcuts_ready' ? 'keyboard' : 'notifications')
                     return (
-                      <li key={r.id} className={styles.row} data-unread={(r.readAt === null && !r.derived) || undefined} data-derived={r.derived || undefined} data-closed={r.closed} data-testid="notification-row">
-                        <button type="button" className={styles.rowBtn} onClick={() => openRow(r)}>
-                          <span className={styles.glyph} data-kind={r.kind}><Icon name={def?.icon ?? ((r.kind as string) === 'shortcuts_ready' ? 'keyboard' : 'notifications')} size={20} weight={300} /></span>
+                      <li key={r.id} className={styles.row} data-unread={(r.readAt === null && !r.derived) || undefined} data-derived={r.derived || undefined} data-closed={r.closed} data-waiting={waits || undefined} data-testid="notification-row">
+                        <button type="button" className={styles.rowBtn} onClick={() => openRow(r)} data-bell-row>
+                          {waits
+                            ? <span className={`${approvalTone.disc} ${styles.glyphWait}`} data-kind={r.kind}><Icon name={icon} size={20} weight={300} /></span>
+                            : <span className={styles.glyph} data-kind={r.kind}><Icon name={icon} size={20} weight={300} /></span>}
                           <span className={styles.text}>
                             {/* (Call it…, REG-5469) the row in the studio's words — a derived reminder's title is its record's own name */}
-                            <span className={styles.title}>{r.derived ? r.title : inRowWords(inStudioWords(r.title))}</span>
-                            {r.body ? <span className={styles.sub}>{inRowWords(inStudioWords(r.body))}</span> : null}
-                            {/* (the restore 2026-10-31 — R-10) what else it went by is the row's own words again (the calm UI build had put it in the time's
-                                tooltip, which a finger never opens) — (pending modules S18) its email waits for the member's summary */}
-                            <span className={styles.meta}>{when}{sent.length ? ` · also by ${sent.join(' and ')}` : ''}{r.summary ? ' · in your daily summary' : ''}{r.closed === 'gone' ? ' · it was deleted' : r.closed === 'menu' ? ` · ${r.menuNote?.studio ?? 'the studio'} keeps it off your menu` : r.closed ? ' · it’s not yours to open now' : ''}</span>
+                            <span className={styles.title}>{shown(r.title)}</span>
+                            {r.body ? <span className={styles.sub}>{shown(r.body)}</span> : null}
+                            {/* (the restore 2026-10-31 — R-10) the row's own words — (Round 19, SH-06) "also by email and WhatsApp" is said once, at the list's end; a row says
+                                only where it differs from the member's usual reach: its email waits for their daily summary (pending modules S18) */}
+                            <span className={styles.meta}>{when}{r.summary ? ' · in your daily summary' : ''}{r.closed === 'gone' ? ' · it was deleted' : r.closed === 'menu' ? ` · ${r.menuNote?.studio ?? 'the studio'} keeps it off your menu` : r.closed ? ' · it’s not yours to open now' : ''}</span>
                           </span>
                           {r.readAt === null && !r.derived ? <span className={styles.dot} aria-label="Unread" /> : null}
                         </button>
                         {/* (simplify round 2 · P2 §6.7) an approval waiting on you: answered here, phone and desk alike; the words above open the Dashboard's
-                            Review pane (the calm UI build) — (Vicky 2026-10-29: brought back) */}
+                            Review pane (the calm UI build) — (Vicky 2026-10-29: brought back). (Round 19, ASK-A · ASK-C) every approval kind answers here, under the mark */}
                         {r.act ? (
                           <div className={styles.acts} data-testid="notification-acts" data-act={r.act.kind}>
-                            <Button appearance="text" onPress={() => { void approve(r) }} isDisabled={acting === r.id} data-testid="notification-approve">{r.act.door ? 'Approve and send' : 'Approve'}</Button>
-                            <Button appearance="text" variant="secondary" onPress={() => setNoting(r)} isDisabled={acting === r.id} data-testid="notification-send-back">{r.act.kind === 'more_time' ? 'Decline' : 'Send back'}</Button>
+                            <ApprovalMark who="you" />
+                            <Button appearance="text" onPress={() => { void approve(r) }} isDisabled={acting === r.id} data-testid="notification-approve">{actWords(r.act).approve}</Button>
+                            {actWords(r.act).back ? <Button appearance="text" variant="secondary" onPress={() => sendBackPress(r)} isDisabled={acting === r.id} data-testid="notification-send-back">{actWords(r.act).back}</Button> : null}
                           </div>
                         ) : null}
                         {/* (pending modules S41b-4) the Free plan's upgrade offer: its one way on, and Not now */}
@@ -336,8 +456,56 @@ export function NotificationsPanel() {
                       </li>
                     )
                   }
+  const list = (rs: FeedRow[]) => <ul className={styles.list}>{rs.map(rowOf)}</ul>
+  const head = (label: string, n: number, extra?: { tone?: 'approval' | 'late' }) => (
+    <h3 className={`${styles.groupHead} ${extra?.tone === 'approval' ? approvalTone.ink : ''}`} data-menu-label="" data-tone={extra?.tone}>{`${label} · ${n}`}</h3>
+  )
+  const foldLine = folded.length ? (
+    <>
+      <button type="button" className={styles.foldLine} aria-expanded={foldOpen} onClick={() => setFoldOpen((o) => !o)} data-testid="notifications-menu-fold">
+        <span>{`${folded.length} ${folded.length === 1 ? 'notice' : 'notices'} about places ${folded[0]!.menuNote?.studio ?? 'the studio'} keeps from ${folded[0]!.menuNote?.who ?? 'your role'}`}</span>
+        <Icon name={foldOpen ? 'expand_less' : 'expand_more'} size={20} weight={300} />
+      </button>
+      {foldOpen ? <ul className={styles.list} data-testid="notifications-menu-folded">{folded.map(rowOf)}</ul> : null}
+    </>
+  ) : null
+  const moreOnDashboard = approvals > waitRows.length ? (
+    <p className={styles.endLine} data-testid="notifications-waiting-more">{`${approvals - waitRows.length} more ${approvals - waitRows.length === 1 ? 'waits' : 'wait'} on the Dashboard`}</p>   /* invented copy */
+  ) : null
+  const empty = (k: Exclude<BellChip, 'all'>) => <div className={styles.emptyChip} data-testid="notifications-chip-empty"><EmptyState tone="plain" icon={k === 'waiting' ? 'approval' : k === 'due' ? 'event_available' : 'notifications'} title={EMPTY_CHIP[k]} testId="notifications-empty" /></div>
+  const alsoLine = alsoBy.length ? <p className={styles.endLine} data-testid="notifications-also">{`Also by ${alsoBy.join(' and ')}, as your settings say`}</p> : null   /* invented copy — SH-06 */
+  const body = () => {
+    if (chipNow === 'all') return (
+      <>
+        {waitRows.length ? <section className={styles.group} aria-label="Waiting on you" data-testid="notifications-waiting">{head('Waiting on you', waitRows.length, { tone: 'approval' })}{list(waitRows)}{moreOnDashboard}</section> : null}
+        {otherNotices.length || folded.length ? (
+          <section className={styles.group} aria-label="Notifications" data-testid="notifications-notices">
+            {(waitRows.length || due.length) && otherNotices.length ? head('Notifications', otherNotices.length) : null}
+            {list(otherNotices)}{foldLine}
+          </section>
+        ) : null}
+        {due.length ? <section className={styles.group} aria-label="Due" data-testid="notifications-due">{otherNotices.length || waitRows.length ? head('Due', due.length, anyLate ? { tone: 'late' } : undefined) : null}{list(due)}</section> : null}
+      </>
+    )
+    const rs = chipNow === 'waiting' ? waitRows : bucketRows(chipNow)
+    if (!rs.length) return (
+      <>
+        {empty(chipNow)}
+        {chipNow === 'waiting' ? moreOnDashboard : null}
+      </>
+    )
+    return <section className={styles.group} aria-label={BELL_CHIPS.find((c) => c.key === chipNow)?.label} data-testid={`notifications-${chipNow}`}>{list(rs)}{chipNow === 'waiting' ? moreOnDashboard : null}</section>
+  }
+  /* (Round 19, ASK-A) the chips: the Search popover's own — one rail under the head, "Name · n"; Due turns red while anything in it is overdue (what the
+     group reversal used to say) */
+  const chipsEl = rows !== null && rows.length > 0 ? (
+    <ChipRail label="Show" className={`${styles.chips} ${anyLate ? lateAt(chips.findIndex((c) => c.key === 'due')) : ''}`}>
+      <Chips label="Show" testId="notifications-chips" value={chipNow} onChange={(v) => setChip(v as BellChip)}
+             options={chips.map((c) => ({ value: c.key, label: c.key === 'all' ? c.label : `${c.label} · ${countOf(c.key)}` }))} />
+    </ChipRail>
+  ) : null
   const content = (
-    <div className={styles.body} data-testid="notifications-panel">
+    <div className={styles.body} data-testid="notifications-panel" data-chip={chipNow} data-late={anyLate || undefined}>
         {rows === null ? (
           failed ? <p className={styles.empty} role="status">Couldn’t load the notifications — <button type="button" className={styles.retry} onClick={() => { void load() }}>try again</button></p>
             : <p className={styles.empty}>Loading…</p>
@@ -348,26 +516,9 @@ export function NotificationsPanel() {
             <span className={styles.emptyHelp}>{inStudioWords('New leads, assignments, stage changes, tasks, approvals, confirmations, signatures and the follow-ups due land here.')}</span>
           </div>
         ) : (
-          /* (UX audit V8) two groups: the notices (what the badge counts) and what is due (work that stays until it's done, out of the count), each newest first */
           <>
-            {groups.filter((g) => g.list.length || (g.key === 'notices' && folded.length)).map((g) => (
-              <section key={g.key} className={styles.group} aria-label={g.label} data-testid={`notifications-${g.key}`}>
-                {due.length && notices.length ? <h3 className={styles.groupHead} data-menu-label="">{g.label}<span className={styles.groupCount}>{g.list.length}</span></h3> : null}
-                <ul className={styles.list}>
-                  {g.list.map(rowOf)}
-                </ul>
-                {/* (REG-6386) the notices the studio's menu keeps from this member, folded under one quiet line — a tap opens them */}
-                {g.key === 'notices' && folded.length ? (
-                  <>
-                    <button type="button" className={styles.foldLine} aria-expanded={foldOpen} onClick={() => setFoldOpen((o) => !o)} data-testid="notifications-menu-fold">
-                      <span>{`${folded.length} ${folded.length === 1 ? 'notice' : 'notices'} about places ${folded[0]!.menuNote?.studio ?? 'the studio'} keeps from ${folded[0]!.menuNote?.who ?? 'your role'}`}</span>
-                      <Icon name={foldOpen ? 'expand_less' : 'expand_more'} size={20} weight={300} />
-                    </button>
-                    {foldOpen ? <ul className={styles.list} data-testid="notifications-menu-folded">{folded.map(rowOf)}</ul> : null}
-                  </>
-                ) : null}
-              </section>
-            ))}
+            {body()}
+            {alsoLine}
           </>
         )}
       </div>
@@ -393,11 +544,12 @@ export function NotificationsPanel() {
       ) : null}
     </>
   )
-  /* (F109) Notification settings sits in the surface's own footer, below the scrolling list — it was drawn over the rows of a long feed */
+  /* (Round 19, ASK-A) a phone: the house sheet, the chips as one row under its head; a sideways phone takes it too (`useSheetLayout`) */
   if (sheet) {
     return (
       <>
-        <Drawer open={open} onClose={close} title="Notifications" label="Notifications" footer={footer} actions={actions}>
+        <Drawer open={open} onClose={close} title="Notifications" label="Notifications" actions={actions}>
+          {chipsEl ? <div className={styles.sheetChips}>{chipsEl}</div> : null}
           {content}
         </Drawer>
         {dialogs}
@@ -405,16 +557,31 @@ export function NotificationsPanel() {
     )
   }
   if (typeof document === 'undefined') return null
+  /* focus lands on the chips (←→ walk them), ↓ enters the rows and ↑↓ walk those, ↑ from the first returns to the chips; Esc returns to the bell */
+  const onKeys = (e: ReactKeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    const t = e.target as HTMLElement
+    const rowsBtn = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[data-bell-row]'))
+    if (t.closest('[role="radiogroup"]')) {
+      if (e.key === 'ArrowDown' && rowsBtn[0]) { e.preventDefault(); e.stopPropagation(); rowsBtn[0].focus() }
+      return
+    }
+    const at = rowsBtn.indexOf(t)
+    if (at < 0) return
+    e.preventDefault(); e.stopPropagation()
+    if (e.key === 'ArrowDown') rowsBtn[at + 1]?.focus()
+    else (at > 0 ? rowsBtn[at - 1] : e.currentTarget.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]'))?.focus()
+  }
   return (
     <>
       {createPortal(
         <AnimatePresence>
           {open ? (
-            <motion.div ref={place} className={styles.panel} role="dialog" aria-label="Notifications" data-om-menu
-                        variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: noting ? 105 : 130, transformOrigin: 'top left' }}>
-              <SurfaceHead title="Notifications" actions={actions} onClose={close} />
-              <div className={styles.scroll}>{content}</div>
-              <SurfaceFoot>{footer}</SurfaceFoot>
+            <motion.div ref={place} className={railPanel.panel} role="dialog" aria-label="Notifications" data-om-menu data-rail-panel="notifications" onKeyDownCapture={onKeys}
+                        variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: noting ? 105 : 130, transformOrigin: 'left center', ['--rail-panel-w' as string]: '400px' }}>
+              <RailPanelHead title="Notifications" actions={actions} onClose={close} />
+              {chipsEl}
+              <div className={railPanel.body}>{content}</div>
             </motion.div>
           ) : null}
         </AnimatePresence>,

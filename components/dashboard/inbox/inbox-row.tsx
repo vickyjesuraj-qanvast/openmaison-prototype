@@ -9,8 +9,12 @@ import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { Row, type RowButton } from '@/components/projects/overview/row'
 import { askAbout } from '@/components/maison-ai/dock/maison-dock'
 import { moneyCard } from '@/lib/format'
-import type { InboxRow, InboxVerb } from '@/lib/dashboard/inbox'
+import { ApprovalMark, approvalTone } from '@/components/om/approval-mark'
+import { approvalBand, type InboxRow, type InboxVerb } from '@/lib/dashboard/inbox'
 import styles from './inbox.module.css'
+
+/** A caption's own "when" (`pastWhen`'s words) — dropped where an approval's age already says it. */
+const SAID_WHEN = /^(just now|today|yesterday|\d+ (minutes?|hours?|days?|weeks?|months?) ago)$/i
 
 /** The WhatsApp glyph the house draws beside a number (the identity block's, 858:24788) — a channel's icon on its verb (his note). */
 const WhatsAppGlyph = () => (
@@ -100,22 +104,26 @@ export function InboxRowView({ r, busy, fresh, current, onPress, onNotToday }: {
     <button type="button" tabIndex={-1} aria-hidden className={styles.keyOnly} data-kb="list.review" onClick={() => onPress(r, other!)}>Review</button>
   ) : null
   const money = r.amountWords ?? (r.amountMinor ? rowMoney(r.amountMinor) : null)   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
-  const words = r.caption ?? ''
+  /* (Round 19 — ASK-C, REG-8191) an approval wears the mark and says how long it has waited: "waiting 3 days · Benjamin Han …" */
+  /* (r19 regression 2026-12-03 — a bug fix: "waiting 21 days · Flooring · 21 days ago") the age said once — where it leads, the caption's own "n days ago" goes */
+  const age = r.ok ? r.age : null
+  const words = [age, ...(r.caption ?? '').split(' · ').filter((x) => !(age && SAID_WHEN.test(x.trim())))].filter(Boolean).join(' · ')
   /* the money stands in its column beside the words; in a narrow card (a phone, a tablet held sideways — the list's container query) it
      leads the caption instead, so the words keep their width (the first pass's phone rule, now by the card's width) */
   return (
     <Row two icon={r.icon} className={styles.row}
-         glyph={<span className={styles.glyph} data-tone={toneOf(r)} aria-hidden><Icon name={r.icon} size={18} weight={300} /></span>}
+         glyph={<span className={r.ok && r.tone !== 'late' ? approvalTone.disc : styles.glyph} data-tone={toneOf(r)} aria-hidden><Icon name={r.icon} size={18} weight={300} /></span>}
          name={<Clip text={r.title} className={styles.title} />}
          caption={words || money ? (
            <Clip text={words} className={styles.caption}>
+             {r.ok ? <span className={styles.markLead} data-testid="need-approval-mark"><ApprovalMark who="you" compact /></span> : null}
              {money ? <span className={styles.capAmount}>{words ? `${money} · ` : money}</span> : null}{words}
            </Clip>
          ) : undefined}
          meta={money ? <span className={styles.amount}>{money}</span> : undefined}
          href={r.open} actions={main ? [button(main)] : []}
          after={<span className={styles.end}>{reviewKey}<RowMore title={r.title} items={menu} /></span>}
-         attrs={{ 'data-inbox-row': r.key, 'data-kb-row': '', 'data-kb-id': r.key, 'data-fresh': fresh ? '' : undefined, 'data-current': current ? '' : undefined, 'data-ok': r.ok ? '' : undefined, 'data-tone-row': toneOf(r), 'data-folded': r.folded ? String(r.folded) : undefined, 'data-folded-keys': r.foldedKeys?.join(' ') || undefined }}
+         attrs={{ 'data-inbox-row': r.key, 'data-kb-row': '', 'data-kb-id': r.key, 'data-fresh': fresh ? '' : undefined, 'data-current': current ? '' : undefined, 'data-ok': r.ok ? '' : undefined, 'data-band': r.ok ? String(approvalBand(r.kind)) : undefined, 'data-tone-row': toneOf(r), 'data-folded': r.folded ? String(r.folded) : undefined, 'data-folded-keys': r.foldedKeys?.join(' ') || undefined }}
          testId={`need-${r.kind.replace(/[^a-z0-9-]/gi, '-')}`} />
   )
 }

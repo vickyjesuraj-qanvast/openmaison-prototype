@@ -508,8 +508,7 @@ export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDow
                                   onApprove={approveAsk} onSendBack={() => setBackOpen(true)} onWithdraw={withdrawAsk} onChange={() => setAskOpen(true)} /> : null}
           {ruleLine}
           <div ref={payFrame} className={styles.table} role="table" aria-label="Payment schedule" data-cols={PAY_TABLE} data-overflow={payOverflowing || undefined}
-               style={{ ...(tracks ? { '--pay-tracks': tracks } : {}), '--pay-min': `${payFloor}px` } as React.CSSProperties}
-               onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0)}>
+               style={{ ...(tracks ? { '--pay-tracks': tracks } : {}), '--pay-min': `${payFloor}px` } as React.CSSProperties}>
             <div className={styles.head} role="row">
               <div role="columnheader" className={`${styles.cell} ${styles.cSel}`} />
               {PAY_HEADS.map((h) => (

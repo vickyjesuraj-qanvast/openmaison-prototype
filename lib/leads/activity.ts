@@ -20,8 +20,8 @@ import { SHARE_DAYS } from '@/lib/visualizer/policy'
 import { SESSION_MEMBER_ID, withYou } from '@/lib/db/session'
 import { isWizardPayload } from '@/lib/leads/stage-data'
 import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) a stage in a sentence reads "On hold"
-import { dayOfStamp, displayDateNear, displayDateTimeDotNear, maskNric, nearText, parseInputDateTime, phoneLocal, possessive } from '@/lib/format'   // (the calm lead Overview 2026-11-21) a sentence's day without this year's year
-import { titleCaseName } from '@/lib/format'   // (fix-B, B-40)
+import { cardMoneyText, dayOfStamp, displayDateNear, displayDateTimeDotNear, maskNric, nearText, parseInputDateTime, phoneLocal, possessive } from '@/lib/format'   // (the calm lead Overview 2026-11-21) a sentence's day without this year's year
+   // (fix-B, B-40)
 import { fieldWords, listWords } from '@/lib/projects/schedule-model'   // (fix-B, B-40) a milestone save's fields in the house voice
 import { contractLine } from '@/lib/projects/choices-model'   // (REG-1068) a pick's change to the contract, GST included
 import type { LeadEventDetail } from '@/lib/leads/events'
@@ -35,6 +35,7 @@ import { fetchViewer as viewerForBooks } from '@/lib/leads/visibility'   // (gap
 import { runsStudio as runsBooks } from '@/lib/leads/assign-policy'   // (gaps build F2 — F2-Q8)
 import { choseWords, gradeLabel, gradesOf, isGradeNo } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
 import { wordsFor } from '@/lib/menu/model'   // (the To-do sweep 2026-11-19) a line names a task in the studio's word, read when the feed is
+import { leadNameOf } from '@/lib/leads/lead-name'   // (round 19 · LD-23) a name typed by hand is kept as typed
 
 /** (REG-903, PDPA) An edit line shows the NRIC / FIN masked (•••••567A) — older lines in the log kept the full number. */
 const shownField = (key: string, v: string) => ((key === 'icNumber' || key === 'client2Nric') && v !== '—' ? maskNric(v) : (key === 'phone' || key === 'client2Phone') && /^\d{8}$/.test(v) ? phoneLocal(v) : v)   // (pending modules S05) the second client's too · (S42 B-07) a phone grouped, older lines too
@@ -486,10 +487,10 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
         : e.kind === 'project_milestone_moved' ? `${actor} moved ${m} — ${sd.from ?? ''} → ${sd.to ?? ''}${sd.n ? `; ${sd.n} milestone${sd.n === 1 ? '' : 's'} followed` : ''}.`
         : e.kind === 'project_milestone_status' ? `${actor} marked ${m} ${(sd.to ?? '').toLowerCase()}.`
         /* (fix-B, B-40) the fields in the house voice, naming the stage and the client: "— showed it to Aisha, tied Deposit to it and asked Aisha to confirm it" */
-        : e.kind === 'project_milestone_edited' ? `${actor} updated the milestone ${m} — ${listWords((sd.fields ?? []).map((f) => fieldWords(f, titleCaseName(lead.name).split(/\s+/)[0] ?? lead.name)))}.`
+        : e.kind === 'project_milestone_edited' ? `${actor} updated the milestone ${m} — ${listWords((sd.fields ?? []).map((f) => fieldWords(f, leadNameOf(lead.name).split(/\s+/)[0] ?? lead.name)))}.`
         : e.kind === 'project_milestone_deleted' ? `${actor} deleted the milestone ${m}.`
         : e.kind === 'project_milestone_restored' ? `${actor} brought back the milestone ${m}.`
-        : e.kind === 'project_schedule_shared' ? `${actor} shared ${sd.n ? `${sd.n} change${sd.n === 1 ? '' : 's'} to the schedule` : 'the schedule'} with ${titleCaseName(lead.name).split(/\s+/)[0] ?? 'the client'}${sd.note ? `: ${q(sd.note)}` : '.'}`   /* (fix-B, B-40) the client by name */
+        : e.kind === 'project_schedule_shared' ? `${actor} shared ${sd.n ? `${sd.n} change${sd.n === 1 ? '' : 's'} to the schedule` : 'the schedule'} with ${leadNameOf(lead.name).split(/\s+/)[0] ?? 'the client'}${sd.note ? `: ${q(sd.note)}` : '.'}`   /* (fix-B, B-40) the client by name */
         /* (Projects round 7) a task put into a milestone from the Tasks tab, or taken out of it */
         : e.kind === 'project_milestone_task' ? `${actor} ${(sd as { out?: boolean }).out ? `took the ${T.one} ${q((sd as { task?: string }).task ?? '')} out of` : `put the ${T.one} ${q((sd as { task?: string }).task ?? '')} in`} ${m}.`
         /* (gaps build, package C) the schedule rebuilt; more time asked and answered; a Done waiting and answered; a share waiting and answered */
@@ -502,7 +503,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
         : e.kind === 'project_milestone_done_approved' ? `${actor} approved ${m} as done${(sd as { requester?: string }).requester ? ` for ${(sd as { requester?: string }).requester}` : ''}.`
         : e.kind === 'project_milestone_done_sent_back' ? `${actor} sent ${m} back — not done yet${sd.note ? `: ${q(sd.note.replace(/[.!?]+$/, ''))}` : ''}.`
         : e.kind === 'project_milestone_done_withdrawn' ? `${actor} took back the ask to approve ${m} as done.`
-        : e.kind === 'project_schedule_share_asked' ? `${actor} asked to share ${sd.n ?? 0} schedule change${sd.n === 1 ? '' : 's'} with ${titleCaseName(lead.name).split(/\s+/)[0] ?? 'the client'}${sd.note ? `: ${q(sd.note)}` : '.'}`
+        : e.kind === 'project_schedule_share_asked' ? `${actor} asked to share ${sd.n ?? 0} schedule change${sd.n === 1 ? '' : 's'} with ${leadNameOf(lead.name).split(/\s+/)[0] ?? 'the client'}${sd.note ? `: ${q(sd.note)}` : '.'}`
         : e.kind === 'project_schedule_share_sent_back' ? `${actor} sent the schedule changes back — not shared yet${sd.note ? `: ${q(sd.note.replace(/[.!?]+$/, ''))}` : ''}.`
         : e.kind === 'project_schedule_share_withdrawn' ? `${actor} took back the ask to share schedule changes.`
         : null
@@ -682,6 +683,8 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       const fromPick = e.kind === 'project_vo_created' && actor === 'System' && !!(md as { choice?: string }).choice
       const text = fromPick ? `The variation order ${md.number ? q(md.number) : ''} was drafted from ${possessive(lead.name)} pick${named ? ` (${named})` : ''} — a draft until the studio sends it.`
         : e.kind === 'project_vo_created' ? `${actor} started the variation order ${md.number ? q(md.number) : ''}${named ? ` (${named})` : ''}.`
+        /* (Round 19, ASK-E — REG-8075) a variation order made on the signed quote before this project existed joins it */
+        : e.kind === 'project_vo_joined' ? `The variation order ${q(md.number ?? '')} joined ${md.name ? q(md.name) : 'the project'}.`
         : e.kind === 'project_vo_approved' ? `${md.name ?? lead.name} approved the variation order ${q(md.number ?? '')} ${how} — the contract went from ${md.from ?? ''} to ${md.to ?? ''}.`
         /* (fix-D, D-01) an approved order revised: its approval stops counting and the contract moves back */
         : e.kind === 'project_vo_reopened' ? `${actor} started a new version of the variation order ${q(md.number ?? '')} — its approval no longer counts until ${lead.name} approves it; the contract went from ${md.from ?? ''} back to ${md.to ?? ''}.`
@@ -1137,6 +1140,8 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       /* (fix-D, D-42) who sent it isn't recorded — the line says what went, never "You" to every reader */
       if (x.clientSentAt) push({ id: `vo-s-${x.id}`, at: x.clientSentAt, icon: 'request_quote', text: `The variation order ${q(x.number)} went to ${lead.name} for approval.`, link: x.projectId ? { label: 'See Payments', href: `/projects/${x.projectId}/money` } : { label: 'Open', href: `/quotes/${x.id}` }, actor: 'The studio' })
       if (x.clientLastViewedAt) push({ id: `vo-v-${x.id}`, at: x.clientLastViewedAt, icon: 'visibility', text: `${lead.name} opened the variation order ${q(x.number)}${x.clientViewCount > 1 ? ` (${x.clientViewCount} times)` : ''}.`, link: x.projectId ? { label: 'See Payments', href: `/projects/${x.projectId}/money` } : { label: 'Open', href: `/quotes/${x.id}` }, actor: lead.name })   // (pending modules S04)
+      /* (Round 19, ASK-E) an order on the signed quote before any project: its approval has no project event to carry it */
+      if (!x.projectId && x.confirmedAt) push({ id: `vo-c-${x.id}`, at: x.confirmedAt, icon: 'task_alt', text: `${x.confirmedBy ?? lead.name} approved the variation order ${q(x.number)}${x.confirmedVia === 'link' ? ' on its confirmation link' : ''}.`, link: { label: 'Open', href: `/quotes/${x.id}` }, actor: x.confirmedBy ?? lead.name })
       continue
     }
     const link = { label: 'See Quote', href: `${base}/quotes` }
@@ -1303,8 +1308,8 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
   /* (the consistency round 2026-11-25, R1 — A4-12) a line whose words were stored when it happened ("…, due 4 Dec ’26", "set the start date to
      3 Dec ’26") says its day as every other line does: this year's year goes, a weekday takes no comma; words in quotation marks stay */
   for (const e of ev) {
-    e.text = nearText(e.text, clock)
-    if (e.card) e.card = { ...e.card, lines: e.card.lines.map((l) => nearText(l, clock)) }
+    e.text = cardMoneyText(nearText(e.text, clock))   // (round 19, lane M — PRJ-04) a stored sum reads as every row's: "S$ 7,630"
+    if (e.card) e.card = { ...e.card, lines: e.card.lines.map((l) => cardMoneyText(nearText(l, clock))) }
   }
   /* (round 18 lane F, REG-7980) A studio that isn't a Qanvast partner: a Hangout's lines and a return's are Qanvast's own (their doors are the
      gated Qanvast Ops) — not drawn, as lane S hid Return Lead; every other line says no "Qanvast" (`partnerText`). A partner's feed is as it was. */

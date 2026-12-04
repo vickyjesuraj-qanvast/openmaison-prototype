@@ -29,7 +29,8 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
   const go = async (url) => { await p.goto(BASE + url, { waitUntil: 'networkidle' }); await p.waitForTimeout(700) }
   const shot = (n) => p.screenshot({ path: path.join(dir, `${n}.png`) })
   const snack = async (re, t = 6000) => { try { await p.getByText(re).first().waitFor({ timeout: t }); return true } catch { return false } }
-  const pill = () => p.locator('button[class*="scope-pill"]').first()
+  /* (r19 2026-12-03, a deliberate change — REG-8142: one "needs you" strip) the strip's pills (house ScopePills, no menu) sit above the scope row: the scope pill is the one with a menu */
+  const pill = () => p.locator('button[class*="scope-pill"][aria-haspopup="menu"]').first()
   const pillText = async () => (await pill().locator('span[class*="label"]').first().innerText()).trim()
   const menu = () => p.locator('[role="menu"]').last()
   const rowsShown = () => p.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]')
@@ -71,17 +72,15 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
   await pill().click(); await p.waitForTimeout(250)
   await menu().getByRole('menuitemradio').filter({ hasText: /^Open leads/ }).click(); await p.waitForTimeout(400)
   ok((await pillText()) === `Open leads · ${openCount}` && await pill().locator('.visually-hidden').count() === 0, 'Open leads puts the pill back, no dot')   // (the standard page 2026-11-25, a deliberate change)
-  /* the Filters modal's quick filter is the same rule (REG-608's pane, now on isOverdueLead) */
+  /* the Filters modal's quick filter is the same rule (REG-608's pane, now on isOverdueLead)
+     (r19 2026-12-03, a deliberate change — REG-8142: one "needs you" strip) the quick filters are the strip's pills and the scope pill's rows:
+     Filters keeps its Quick pane only while a quick filter is on — at rest it has none; the strip's Overdue follow-ups is the pill's rule */
   await p.locator('[data-kb="filters"]').click(); await p.waitForTimeout(400)
-  await p.locator('[role="dialog"][aria-label="Filters"] [role="tab"]').filter({ hasText: 'Quick filters' }).click(); await p.waitForTimeout(200)
-  ok((await p.locator('[data-testid="quick-overdue"]').innerText()).includes('(not On hold or Lost, and not yet a project)'), 'the Filters modal says Overdue leaves On Hold, Lost and a lead now a project out')   // (Dashboard redesign 2026-10-26, a deliberate change) REG-D5.7: a lead handed over to its project is out too   // (Vicky's pending calls 2026-11-25, a deliberate change) R10-6: "On hold"
-  await p.locator('[data-testid="quick-overdue"]').click(); await p.waitForTimeout(300)
-  await p.locator('[role="dialog"][aria-label="Filters"]').getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(400)
-  ok(await rowsShown().count() === counts.overdue, `the modal's Overdue follow-ups lists the same ${counts.overdue} leads as the pill`)   // (Overdue again 2026-11-25, a deliberate change)
-  await p.locator('[data-kb="filters"]').click(); await p.waitForTimeout(300)
-  await p.locator('[role="dialog"][aria-label="Filters"] [role="tab"]').filter({ hasText: 'Quick filters' }).click(); await p.waitForTimeout(200)
-  await p.locator('[data-testid="quick-overdue"]').click(); await p.waitForTimeout(200)
+  ok(await p.locator('[role="dialog"][aria-label="Filters"] [role="tab"]').filter({ hasText: 'Quick filters' }).count() === 0, 'Filters at rest has no Quick filters pane — the strip and the pill hold them (r19 2026-12-03, a deliberate change)')
   await p.locator('[role="dialog"][aria-label="Filters"]').getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(300)
+  await p.getByTestId('needs-overdue').click(); await p.waitForTimeout(500)
+  ok(await rowsShown().count() === counts.overdue, `the strip's Overdue follow-ups lists the same ${counts.overdue} leads as the pill (r19 2026-12-03, a deliberate change)`)   // (Overdue again 2026-11-25, a deliberate change)
+  await p.getByTestId('needs-overdue').click(); await p.waitForTimeout(400)
 
   /* In stage — the column (off by default) and its sort */
   ok(await p.locator('[role="columnheader"][data-col="inStage"]').count() === 0, 'In stage is off by default')
@@ -270,15 +269,16 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
   const card = mp.locator('article').filter({ hasText: 'Cheryl Lim' })
   await card.scrollIntoViewIfNeeded()
   const info = await card.locator('p').innerText()
-  ok(new RegExp(`${CH_SPACED}\\s*·\\s*—\\s*·`).test(info), `the card's budget reads "—" (${info.replace(/\n/g, ' ')})`)   // (the calm UI build 2026-10-27, a deliberate change) — T-08's one stand-in
+  /* (r19 2026-12-03, a deliberate change — REG-8141: a phone card with no budget prints no "· — ·") the info line skips the empty budget */
+  ok(new RegExp(`${CH_SPACED}\\s*·\\s*\\S`).test(info) && !/·\s*—\s*·/.test(info), `the card skips the empty budget — no "· — ·" (${info.replace(/\n/g, ' ')}) (r19 2026-12-03, a deliberate change)`)
   ok(/·\s*Others$/.test(info.trim()) && !/days? in /.test(info), 'the card\'s info line is the canvas\'s three items — phone · budget · source; the days in the stage left the card (A-04)')   // (parity P-28, a deliberate change of this rule) · (leads on the move, a deliberate change of this rule)
   const tel = card.locator('a[href^="tel:"]')
   ok(await tel.count() === 1 && (await tel.getAttribute('href')) === `tel:+65${CH_PHONE}`, `the number is tap-to-call (tel:+65${CH_PHONE})`)
   const box = await tel.boundingBox()
   ok(!!box && box.height >= 44, `its tap box stands 44 (${box && Math.round(box.height)})`)
   await mp.screenshot({ path: path.join(dir, 'phone-cards-390.png') })
-  await mp.locator('button[class*="scope-pill"]').first().click(); await mp.waitForTimeout(500)
-  ok(await mp.getByText('Needs your attention', { exact: true }).count() >= 1 && await mp.getByText('Lead status', { exact: true }).count() >= 1, 'the phone sheet "Lead status" carries the Needs your attention group')   // (the calm UI build 2026-10-27, a deliberate change)   // (parity P-20, Q-07 — a deliberate change of this rule) was "Needs attention" under "Lead Status"
+  await mp.locator('button[class*="scope-pill"][aria-haspopup="menu"]').first().click() /* (r19 2026-12-03, a deliberate change — REG-8142) the scope pill, not the strip's */; await mp.waitForTimeout(500)
+  ok(await mp.getByText('Needs your attention', { exact: true }).count() >= 1 && await mp.getByText('Show', { exact: true }).count() >= 1, 'the phone sheet "Show" carries the Needs your attention group (r19 2026-12-03, a deliberate change — REG-8156: the scope pill\'s sheet title is "Show")')   // (the calm UI build 2026-10-27, a deliberate change)   // (parity P-20, Q-07 — a deliberate change of this rule) was "Needs attention" under "Lead Status"
   await mp.screenshot({ path: path.join(dir, 'phone-pill-sheet-390.png') })
   await mp.keyboard.press('Escape'); await mp.waitForTimeout(400)
   /* the import as a phone sheet: the marks, then the three ways on at the foot, wrapped inside the screen */

@@ -3,7 +3,7 @@
 .titleBlock { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--om-spacing-3); }
 .name { flex: 0 1 260px; min-width: 120px; max-width: 40%; font: var(--om-type-heading-h4); color: var(--om-color-on-surface-default); border: 0; background: transparent; padding: 4px 6px; margin-left: -6px; border-radius: var(--om-radius-1); text-overflow: ellipsis; }   /* (S43E, F3-02 W2-02) a name that gives way says it is cut — never "Default Quote PD" */
 .name { transition: background-color var(--motion-hover); }
-.name:hover { background: var(--om-color-hover-04p); }
+@media (hover: hover) { .name:hover { background: var(--om-color-hover-04p); } }
 .name:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); background: var(--om-color-surface-default); }
 .chips { display: flex; align-items: center; gap: var(--om-spacing-2); flex: 0 0 auto; min-width: 0; }   /* the chips never shrink: the name gives way first (its 120 floor), then the bar wraps below 1320 */   /* (REG-569) the saved stamp sits after the chips and keeps its width; below 1320 the chips wrap under the name instead of clipping mid-word */
 .chips > * { flex-shrink: 0; }

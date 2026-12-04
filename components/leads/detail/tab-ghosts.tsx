@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import { Bone, EmptyCardGhost } from '@/components/shell/skeleton'
+import { Bone, EmptyCardGhost, NeedsStripGhost } from '@/components/shell/skeleton'
 import { GhostTable, Line, Slot, Words, cycle, phoneOnly } from '@/components/shell/ghost-kit'
 import { GhostFolderGroup } from '@/components/company/templates/library-gallery.skeleton'
 import { useFirstRunShape, useSeedFlag, useViewerShape } from '@/lib/ghost-shape'   // (pending modules S06) Accounting's Files ghost
@@ -53,6 +53,8 @@ function Bar({ bar, title, words, head, children }: { bar: string | undefined; t
 const TASK_W = [180, 140, 210, 160, 190, 120]
 /** (T5 · T4) The /tasks to-do chips as the demo studio's All Tasks draws them: "Overdue · n" · "Due today · n" · "Unassigned · n" — (To-dos
     round 2, D6) shown only where the list isn't grouped by due date (the heads carry their counts there). */
+/** (r19 triage — a bug fix) the To-dos page's needs strip (round 19 · LD-M1): "Approvals · n", then "Overdue · n" · "Today · n" · "Unassigned · nn", as the demo's /tasks draws them at 1440 — the to-do pills left the bar for the strip, so the bar's chip bones stay only where no strip is drawn */
+const STRIP_W = { approvals: 149, todos: [112, 96, 140] }
 const TODO_W = [138, 122, 167]   // (the calm UI build 2026-10-27) "Overdue · n" · "Today · nn" · "Unassigned · nn", as the demo's /tasks draws them 
 /** (To-dos round 2, D3) The "Grouped by …" pill's widths, as the house scope pill draws each (measured at 1440, 2026-11-20). */
 const GROUP_W: Record<TaskGroupBy, number> = { due: 199, client: 178, milestone: 206, none: 142 }
@@ -72,7 +74,7 @@ function useTodoPlace(studio: boolean): TodoPlace {
     (To-dos round 2, D14 — his word 2026-11-20) It draws the view and the grouping this browser remembers for the place: the "Grouped by …"
     pill, the group heads between the rows (and the phone's cards), the For column away while grouped by client, Creator and Status resting in
     Column settings (D7) — or the Kanban's columns where the Kanban is offered. */
-export function TasksTabGhost({ studio = false, rows = 5, title, sources = true }: { studio?: boolean; rows?: number; title?: ReactNode
+export function TasksTabGhost({ studio = false, strip = false, rows = 5, title, sources = true }: { studio?: boolean; /** (round 19, LD-M1) the "needs me" strip's pill row above the scope row — the studio's To-dos page */ strip?: boolean; rows?: number; title?: ReactNode
   /** (S43E W6-02) the To-dos place's Leads · Projects — only for a role that opens projects. (To-dos round 2, D6) whose to-dos became a filter;
       (the studio knobs 2026-11-27 — call 10) the bar draws the switch again where the studio keeps it there (`todos.source_control` = bar) */ sources?: boolean }) {
   /* (the studio knobs 2026-11-27 — calls 8 · 10 · 11) the ghost reads the studio's knobs as the page does: the grouping a list opens on where this
@@ -100,7 +102,10 @@ export function TasksTabGhost({ studio = false, rows = 5, title, sources = true 
       {studio ? (
         /* (To-dos round 2, D6) the Leads listing's shape: the scope pill · "Grouped by …" (a line of its own on a phone) · the chips only when not
            grouped by due date | search · Filters · Column settings · List · Kanban (a desk's and a sideways tablet's) */
-        <div className={tasksBar.bar} data-grouped=""><span className={tasksBar.scopeWrap}><Slot kind="btn" w={153} />{sourceInBar ? <Slot kind="btn" w={SOURCE_W} desk className={tasksBar.sourceGhost} /> : null}<span className={tasksBar.groupLine}>{pill}{shown === 'due' ? null : <span className={tasksBar.todos} data-spelled>{TODO_W.map((w, i) => <Slot key={i} kind="btn" w={w} className={sourceInBar ? `${tasksBar.todoGhost} ${tasksBar.todoGhostWide}` : tasksBar.todoGhost} />)}{sourceInBar ? TODO_W.map((_, i) => <Slot key={`f${i}`} kind="btn" w={66} className={tasksBar.todoGhostFold} />) : null}</span>}</span></span>{tools}</div>
+        <div className={strip ? tasksBar.stack : undefined} style={strip ? undefined : { display: 'contents' }}>
+          {strip ? <NeedsStripGhost widths={shown === 'due' ? [STRIP_W.approvals] : [STRIP_W.approvals, ...STRIP_W.todos]} /> : null}   {/* (r19 triage — a bug fix) the page's strip: Approvals, then the to-do pills while not grouped by due date */}
+          <div className={tasksBar.bar} data-grouped=""><span className={tasksBar.scopeWrap}><Slot kind="btn" w={153} />{sourceInBar ? <Slot kind="btn" w={SOURCE_W} desk className={tasksBar.sourceGhost} /> : null}<span className={tasksBar.groupLine}>{pill}{shown === 'due' || strip ? null : <span className={tasksBar.todos} data-spelled>{TODO_W.map((w, i) => <Slot key={i} kind="btn" w={w} className={sourceInBar ? `${tasksBar.todoGhost} ${tasksBar.todoGhostWide}` : tasksBar.todoGhost} />)}{sourceInBar ? TODO_W.map((_, i) => <Slot key={`f${i}`} kind="btn" w={66} className={tasksBar.todoGhostFold} />) : null}</span>}</span></span>{tools}</div>
+        </div>
       ) : (
         /* a tab: the pill first in the left (the heading's place — its words kept on a phone, the pill a line under it) */
         <div className={tasksBar.bar} data-grouped=""><span className={tasksBar.tabLeft}>{title ?? <Words as="h2" className={tasksBar.title}>{`All ${wordsFor('todo').many}`}</Words>}<span className={tasksBar.groupLine}>{pill}</span></span>{tools}</div>

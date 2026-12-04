@@ -11,14 +11,19 @@
 /* (Dane UAT 8.11) Full width under the editor's bar — the template editor's review bar (review-bar.module.css): no inset, no corners, a
    1px rule under it, 8 above and below; its side padding is the page's own gutter (24 here, 16 on a phone) so the words start where the
    page's do. One rule for the quote's approval / sent / template banners and the contract's (sent · signed · quote gone · template). */
-.banner {
+.bannerBase {
   display: flex; align-items: center; gap: var(--om-spacing-3);
   margin: 0;
   padding: var(--om-spacing-2) var(--om-spacing-6);
-  background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant);
-  box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant);
   font: var(--om-type-body-m);
 }
+.banner {
+  composes: bannerBase;
+  background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant);
+  box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant);
+}
+/* (Round 19, ASK-C — REG-8077) a bar while an approval waits: the same layout, none of the purple — the tone comes from `approvalTone.bar` (components/om/approval-mark) on the same element */
+.bannerAwait { composes: bannerBase; color: var(--om-color-on-surface-default); }
 .bannerIcon { display: inline-flex; flex-shrink: 0; }
 .bannerText { flex: 1; min-width: 0; }
 .bannerActions { display: flex; align-items: center; gap: var(--om-spacing-2); flex-shrink: 0; }
@@ -27,8 +32,10 @@
 .banner[data-tone='changes'] { background: var(--om-color-surface-bg); color: var(--om-color-on-surface-default); box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
 .bannerWait { font: var(--om-type-body-s); opacity: .8; flex-shrink: 0; }
 .bannerHint { color: var(--om-color-on-surface-secondary); }
+/* (Round 19, ASK-C — REG-8077) the sender's note, quoted on its own line under the waiting sentence */
+.bannerNote.bannerNote { display: block; margin-top: var(--om-spacing-1); font-style: italic; }
 @media (max-width: 767px) {
-  .banner { flex-wrap: wrap; padding: var(--om-spacing-2) var(--om-spacing-4); }
+  .bannerBase { flex-wrap: wrap; padding: var(--om-spacing-2) var(--om-spacing-4); }
   .bannerActions { width: 100%; justify-content: flex-end; }
   /* (Quotes on the move, B-24 — 2026-10-22) on a phone the card is its words: the name with its chips, one meta line and Change — no 72×100
      page, no second row of actions (Edit template and Save as template live in the Quote screen's ⋮ › Change, one tap further) */

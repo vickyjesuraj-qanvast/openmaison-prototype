@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useScrollEdges } from '@/components/om/scroll-edges'
 
 /**
  * (REG-4877, his call 16 on card c16 — the pending calls build 2026-11-03; PK3's held R-1) **The page fits above the keyboard on an Android phone.**
@@ -41,7 +42,45 @@ const footOf = (el: Element | null, room: number): HTMLElement | null => {
   return null
 }
 
+/**
+ * (round 19, F-4 — CODE-16, Vicky: "go ahead with all your recommendations") **One keyboard inset.** On an iPhone the window keeps its height when the
+ * keys rise, so every pinned foot, sheet and composer sat under them. This writes `--om-keyboard` on `<html>` from `visualViewport`:
+ * `innerHeight − visualViewport.height − offsetTop` (0 while zoomed — a pinch changes the visual viewport too — and 0 on Android, where the page
+ * itself resizes: `resizes-content`, REG-4877 below keeps its own step-away rule there). SaveBar, a sheet's and a dialog's foot, and the house
+ * composers rest at `bottom: var(--om-keyboard)`; `--om-inset-bottom` (app/globals.css) takes it in its max.
+ */
+export function useKeyboardInset() {
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv || !window.matchMedia('(hover: none)').matches) return
+    const root = document.documentElement
+    let frame = 0, last = 0
+    const write = () => {
+      frame = 0
+      /* (r19 regression 2026-12-03, bug fix) a window taller than the screen hasn't laid out yet (the first layout, before the viewport meta: a
+         980-wide page, 2197 tall on a 390 × 844 phone) — its height is no keyboard. Read there, it once left a 1353 px inset, with no event to
+         take it back, that pushed every sheet off the screen. */
+      const unsettled = window.innerHeight > window.screen.height + 1
+      const kb = vv.scale > 1.01 || unsettled ? 0 : Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
+      const next = kb < 80 ? 0 : kb   // a URL bar's slide is ~56: not a keyboard
+      if (next === last) return
+      last = next
+      if (next) root.style.setProperty('--om-keyboard', `${next}px`); else root.style.removeProperty('--om-keyboard')
+    }
+    const later = () => { if (!frame) frame = requestAnimationFrame(write) }
+    vv.addEventListener('resize', later); vv.addEventListener('scroll', later)
+    window.addEventListener('resize', later)   // (r19 regression 2026-12-03) the window settling is read too
+    write()
+    return () => {
+      vv.removeEventListener('resize', later); vv.removeEventListener('scroll', later); window.removeEventListener('resize', later)
+      if (frame) cancelAnimationFrame(frame); root.style.removeProperty('--om-keyboard')
+    }
+  }, [])
+}
+
 export function KeyboardRoom() {
+  useScrollEdges(null)   // (round 19, F-1) the page writes where it stands on <html>: page feet and the dock's soft shadow read `:root:not([data-at-end])`, the shell's page end reads `data-overflows`
+  useKeyboardInset()
   useEffect(() => {
     if (!window.matchMedia('(hover: none)').matches) return   // a mouse never brings an on-screen keyboard
     const root = document.documentElement

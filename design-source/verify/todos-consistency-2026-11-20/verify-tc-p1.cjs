@@ -295,7 +295,7 @@ const titles = () => sql(`select title from template_tasks where template_id='${
 
     await step('G · the gallery (D1 — one Undo)', async () => {
       await go(d, '/company/templates/tasks')
-      await d.getByPlaceholder(/^Search/).first().fill('Probe checklist'); await settle(d, 800)
+      await d.locator('input[placeholder^="Search"]:visible').first().fill('Probe checklist'); await settle(d, 800)   // (r19 2026-12-03, a deliberate change — REG-8310: the Settings list's own search waits folded in its head, first in the page; the gallery's is the one in sight)
       const card = d.locator('[data-testid="library-card"]').filter({ hasText: 'Probe checklist' }).first()
       ok(/4 to-dos · keeps members · descriptions · due dates/.test(await words(card)), 'the card: “4 to-dos · keeps …”', await words(card))
       const glyphs = await card.locator('[class*="__checkRow"] > :first-child').allInnerTexts()
@@ -330,7 +330,7 @@ const titles = () => sql(`select title from template_tasks where template_id='${
       const nameOf = (id) => sql(`select name from members where id = '${id}'`)
       sql(`insert into settings (key, value, updated_at) values ('usual_todos', '{"germaine":"${PROBE}","huimin":"${PROBE}"}', 0) on conflict(key) do update set value=excluded.value`)
       await go(d, '/company/templates/tasks')
-      await d.getByPlaceholder(/^Search/).first().fill('Probe checklist'); await settle(d, 800)
+      await d.locator('input[placeholder^="Search"]:visible').first().fill('Probe checklist'); await settle(d, 800)   // (r19 2026-12-03, a deliberate change — REG-8310: the Settings list's own search waits folded in its head, first in the page; the gallery's is the one in sight)
       await d.getByRole('button', { name: 'More options for Probe checklist' }).first().click(); await settle(d, 300)
       await d.getByRole('menuitem', { name: 'Delete' }).click(); await settle(d, 500)
       const dlg = d.getByRole('dialog').last()

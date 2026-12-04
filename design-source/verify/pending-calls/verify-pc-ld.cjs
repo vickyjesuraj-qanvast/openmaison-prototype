@@ -2,6 +2,7 @@
 // (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's
 // (the menu 2026-11-19, a deliberate change) REG-5473: New to-do
 // (the menu 2026-11-19, a deliberate change) REG-5473: Blank to-do · To-do title
+//  (r19 2026-12-03, a deliberate change: the button reads "From a template", LD-11)
 //  c02-r41        a lead's Overview with no quote: the empty Quotes card's From template is the outlined primary (purple outline, purple words);
 //                 the header's next step is the page's one filled button; From scratch as it was; From template still opens the Create Quote window
 //  c02-r76        a held meeting not saved yet: the On the lead card's button reads "Save to the lead", the header's words; both open the one dialog
@@ -100,7 +101,7 @@ const DAY_S = 86400, NOW_S = Math.floor(Date.now() / 1000)
           const btn = (t) => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === t)
           const head = [...document.querySelectorAll('header button, [class*="header"] button')].find((b) => /Move to Quote Sent/.test(b.textContent))
           const cs = (b) => (b ? getComputedStyle(b) : null)
-          const t = cs(btn('From template')), s = cs(btn('From scratch')), h = cs(head)
+          const t = cs(btn('From a template')), s = cs(btn('From scratch')), h = cs(head)
           return { tBg: t?.backgroundColor, tFg: t?.color, tBorder: t?.borderTopColor, sFg: s?.color, hBg: h?.backgroundColor }
         })
         const clear = (c) => /rgba\(0, 0, 0, 0\)|transparent/.test(c ?? '')
@@ -109,7 +110,7 @@ const DAY_S = 86400, NOW_S = Math.floor(Date.now() / 1000)
         ok(look.sFg !== look.hBg, `${w}: From scratch keeps its outlined secondary look`)
         await shot(pg, `c02-r41-${w}`)
       }
-      await p.locator('[data-card="quotes"] button', { hasText: 'From template' }).click()
+      await p.locator('[data-card="quotes"] button', { hasText: 'From a template' }).click()
       await settle(p, 600)
       ok(await p.locator('[role="dialog"]').count() > 0, 'From template still opens the Create Quote window')
       await p.keyboard.press('Escape'); await settle(p, 300)

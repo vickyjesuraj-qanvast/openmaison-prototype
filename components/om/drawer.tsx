@@ -2,12 +2,14 @@
 
 import { useRef, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { bottomSheet, duration, ease, overlayFade } from '@/lib/motion'
+import { bottomSheet, drawerSlide, scrimFor } from '@/lib/motion'
 import { IconButton } from './icon-button'
 import { Tooltip } from './tooltip'
-import { useDialogFocus, useEscapeLayer } from './surface'
+import { useCloseOnBack, useDialogFocus, useEscapeLayer } from './surface'
+import { useScrollLock } from './use-scroll-lock'
+import { useSheetDrag } from './gestures'
 import { useSheetFootLift, useSheetLayout } from './sheet'
-import { useOverflow } from './use-overflow'
+import { useScrollEdgesRef } from './scroll-edges'
 import { SurfaceFoot, SurfaceHead } from './surface-parts'
 import styles from './drawer.module.css'
 
@@ -31,7 +33,7 @@ export type PanelWidth = keyof typeof PANEL_WIDTH
  * (non-modal). Spec: design-source/context/lead-tasks/03-panel-tags.txt · 04-comments-attach.txt.
  */
 export function Drawer({
-  open, title, crumb, onBack, actions, footer, onClose, children, width = 'standard', label, kbPanel = false, footShadowUntilEnd = false,
+  open, title, crumb, onBack, actions, footer, onClose, children, width = 'standard', label, kbPanel = false,
 }: {
   open: boolean
   title: string
@@ -48,43 +50,46 @@ export function Drawer({
   label?: string
   /** (REG-711) The ? panel: keys pressed inside it still reach the page, so they can be tried with the list open. */
   kbPanel?: boolean
-  /** (Dane's Tickets review, 2026-10-26 — opt-in, the ticket's thread) the foot's shadow leaves once the body is scrolled to its end. */
+  /** (Dane's Tickets review, 2026-10-26; round 19 F-1 — now every drawer's rule) Accepted and ignored: the foot's shadow always leaves at the body's end. */
   footShadowUntilEnd?: boolean
 }) {
   const panel = useRef<HTMLElement>(null)
-  const [scrollRef, bodyScrolls] = useOverflow({ untilEnd: footShadowUntilEnd })   // (REG-725) the foot's shadow only while the body scrolls under it, as every dialog's
+  const scrim = useRef<HTMLDivElement>(null)
+  const scrollRef = useScrollEdgesRef()   // (REG-725 · round 19, F-1) the foot's shadow only while more is below, the head's only once scrolled (dialog.module.css)
+  const sheet = useSheetLayout({ sideways: false })   // (round 19, F-7) a side panel is right at 844 × 390: only an upright phone gets the sheet
   useEscapeLayer(open, panel, onClose)
-  useDialogFocus(open, panel, { trap: false })
+  /* (round 19, F-2 — CODE-06) A drawer shown as a sheet is modal: the page behind stays put under a finger, focus stays inside, Back closes it, and the
+     finger drags it down. A side panel at a desk stays non-modal. */
+  useScrollLock(open && sheet)
+  useDialogFocus(open, panel, { trap: sheet })
+  useCloseOnBack(open && sheet, onClose)
+  useSheetDrag({ panel, scrim, onClose, open: open && sheet })
   /* (REG-353) ≤767 the canvas draws this panel as a bottom sheet (2c Task · 2d Task comments): it comes up off the
      bottom edge under a scrim instead of sliding in from a right edge the phone does not have, and wears the grabber. */
-  const sheet = useSheetLayout()
   useSheetFootLift(sheet && open && !!footer, panel)   // (quotes on the move, B-19) as a sheet, its foot lifts the snackbar
   const px = PANEL_WIDTH[width]
-  const slide = {
-    initial: { x: px, opacity: 0.6 },
-    animate: { x: 0, opacity: 1, transition: { duration: duration.modal, ease: ease.decelerate } },
-    exit: { x: px, opacity: 0.6, transition: { duration: duration.modalExit, ease: ease.standard } },
-  }
+  const slide = drawerSlide(px)   // (round 19, F-5) opaque throughout — the 0.6 jump is gone
 
   return (
     <AnimatePresence>
       {open ? (
         <>
         {sheet ? (
-          <motion.div className={styles.scrim} variants={overlayFade} initial="initial" animate="animate" exit="exit" onMouseDown={onClose} />
+          <motion.div ref={scrim} className={styles.scrim} variants={scrimFor('sheet')} initial="initial" animate="animate" exit="exit" onMouseDown={onClose} />
         ) : null}
         <motion.aside
           ref={panel}
           className={styles.drawer}
           style={sheet ? undefined : { width: px }}
           role="dialog"
+          aria-modal={sheet || undefined}
           aria-label={label ?? title}
           data-kb-panel={kbPanel || undefined}
           tabIndex={-1}
           variants={sheet ? bottomSheet : slide}
           initial="initial" animate="animate" exit="exit"
         >
-          {sheet ? <span className={styles.grabber} aria-hidden /> : null}
+          {sheet ? <span className={styles.grabber} data-sheet-grab="" aria-hidden /> : null}
           {/* (REG-725) The one head and foot every overlay wears (components/om/dialog.tsx) — the drawer's own 65 head with a border and
               a level-1 shadow, its rounded close and its always-on footer shadow are gone. */}
           <SurfaceHead title={title} eyebrow={crumb} className={styles.head} actions={actions} onClose={onClose}
@@ -94,7 +99,7 @@ export function Drawer({
                          </Tooltip>
                        ) : undefined} />
           <div ref={scrollRef} className={styles.body}>{children}</div>
-          {footer ? <SurfaceFoot shadow={bodyScrolls} className={styles.footer}>{footer}</SurfaceFoot> : null}
+          {footer ? <SurfaceFoot className={styles.footer}>{footer}</SurfaceFoot> : null}
         </motion.aside>
         </>
       ) : null}

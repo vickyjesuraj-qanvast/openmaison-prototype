@@ -140,20 +140,24 @@ const HOUSE = /^(Due (today|tomorrow|in \d+ min|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d
           const due = r.querySelector('[class*="__due"]')
           return { title: r.querySelector('[class*="__title"]')?.textContent.trim() ?? '', meta: r.querySelector('[class*="__meta"]')?.textContent.replace(/\s+/g, ' ').trim() ?? '', when: due?.textContent.trim() ?? '', late: due?.hasAttribute('data-late') ?? false, color: due ? getComputedStyle(due).color : '' }
         }))
-        const first = await p.evaluate(() => document.querySelector('[data-testid="notifications-panel"] section')?.getAttribute('data-testid'))
-        return { rows, first }
+        /* (r19 2026-12-03, a deliberate change — REG-8190: the bell's All pins Waiting on you on top) the order is read after the pinned approvals */
+        const first = await p.evaluate(() => [...document.querySelectorAll('[data-testid="notifications-panel"] section')].map((x) => x.getAttribute('data-testid')).find((t) => t !== 'notifications-waiting'))
+        const red = await p.evaluate(() => document.querySelector('[data-testid="notifications-panel"]')?.hasAttribute('data-late') ?? false)
+        return { rows, first, red }
       }
       const RED = /^rgb\((2[0-9]{2}|1[5-9][0-9]), (\d{1,2}|1[01]\d), (\d{1,2}|1[01]\d)\)$/
       for (const who of ['dane', 'michelle']) {
         as(who)
         const { c, p } = await ctx()
         await go(p, '/leads', 900)
-        const { rows, first } = await readBell(p)
+        const { rows, first, red } = await readBell(p)
         ok(rows.length > 0, `${who}: the bell has Due rows (${rows.length})`)
         ok(rows.every((r) => HOUSE.test(r.when)), `${who}: every Due row in the house words — no “’26”, no “n days late”`, rows.filter((r) => !HOUSE.test(r.when)).map((r) => `${r.title} — ${r.when}`).slice(0, 4))
         ok(rows.every((r) => r.late === / · overdue$/.test(r.when)), `${who}: red exactly where the words say overdue`, rows.filter((r) => r.late !== / · overdue$/.test(r.when)).map((r) => r.when))   // (Overdue again 2026-11-25, a deliberate change)
         ok(rows.filter((r) => r.late).every((r) => RED.test(r.color)), `${who}: the late ones in red words`, rows.filter((r) => r.late).map((r) => r.color).slice(0, 2))
-        ok(first === (rows.some((r) => r.late) ? 'notifications-due' : 'notifications-notices') || !rows.length, `${who}: Due leads the panel while a row is late (${first})`)
+        /* (r19 2026-12-03, a deliberate change — REG-8190: the chips replace the reversal) Due leads nowhere: the panel marks itself late (the Due chip red) while a row is overdue */
+        void first
+        ok(red === rows.some((r) => r.late) || !rows.length, `${who}: the bell says it is late — the Due chip red — while a row is overdue (${red}) (r19 2026-12-03, a deliberate change)`)
         if (who === 'dane') {
           /* a bill's rows from its record: due on a day, said as that day */
           const bills = sql(`select b.reference || '|' || b.due_on from supplier_bills b where b.deleted_at is null and b.due_on is not null and b.reference in ('WC-2391', 'KC-1009', 'AF-7781')`).split('\n').filter(Boolean).map((l) => l.split('|'))
@@ -163,7 +167,7 @@ const HOUSE = /^(Due (today|tomorrow|in \d+ min|(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d
             ok(row.when === dueDay(Number(due) * 1000), `the bill ${ref}: "${dueDay(Number(due) * 1000)}" (was "Due Tue, 17 Nov ’26 · 5 days late")`, row.when)
           }
           ok(bills.some(([ref]) => rows.some((r) => r.title.includes(`bill ${ref}`))), 'a bill’s row is in the bell')
-          const inv = rows.find((r) => /^Overdue: INV-/.test(r.title))   // (the consistency round 2026-11-25, a deliberate change — R2, REG-6441: the bell's derived row says "Late:")   // (Overdue again 2026-11-25, a deliberate change)
+          const inv = rows.find((r) => /^(Overdue: )?INV-/.test(r.title) && r.late)   // (r19 2026-12-03, a deliberate change — REG-8192: "overdue" said once a row, in its due words)   // (the consistency round 2026-11-25, a deliberate change — R2, REG-6441: the bell's derived row says "Late:")   // (Overdue again 2026-11-25, a deliberate change)
           if (inv) {
             const num = inv.title.match(/INV-[\d-]+/)[0]
             const due = Number(one(`select due_at from project_invoices where number = '${num}'`)) * 1000

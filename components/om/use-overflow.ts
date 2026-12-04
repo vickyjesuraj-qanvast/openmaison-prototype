@@ -14,8 +14,9 @@ import { useCallback, useRef, useState } from 'react'
  * unmount as ref(null) instead and ignores that cleanup, so the null path stops the watch once the DOM has
  * settled — unless a newer element already took it over (popLayout mounts the next step before the last leaves).
  */
-export function useOverflow({ untilEnd = false }: {
-  /** (Dane's Tickets review, 2026-10-26 — opt-in) only while something is still below: scrolled to the end, the flag drops. */
+export function useOverflow({ untilEnd = true }: {
+  /** (Dane's Tickets review, 2026-10-26 — opt-in; round 19 F-1, CODE-01 — now the default, on every surface) only while something is still below: scrolled to the end, the flag drops.
+   *  Dialog, Drawer and Sheet no longer use this — they read `useScrollEdges` (scroll-edges.ts); it stays for the hand-rolled overlays until they move onto Dialog. */
   untilEnd?: boolean
 } = {}): readonly [(el: HTMLElement | null) => void | (() => void), boolean] {
   const [overflows, setOverflows] = useState(false)

@@ -174,3 +174,72 @@ export function useMenuKeyboard(
     }
   }, [open, ref, autoFocus])
 }
+
+/* ---------------------------------------------------------------------------------------------------------
+ * (round 19, F-2 — CODE-10, Vicky: "go ahead with all your recommendations") **Back closes the top layer.** The system Back gesture used to
+ * leave the page under an open sheet. A sheet (the house Sheet, a Dialog shown as a sheet, a Drawer shown as a sheet, a step screen) calls
+ * `useCloseOnBack(open, onClose)`: where the browser has `CloseWatcher` (Chrome / Android: the Back gesture and Esc are its close requests)
+ * the layer is a watcher; elsewhere a `pushState` marker, taken off again by a `popstate` — the way contracts/sign/quote-layer.tsx does it.
+ * The topmost layer takes it (watchers stack; the marker stack answers its newest). A close by any other route (the ✕, the scrim, a save)
+ * destroys the watcher, or pops the marker it pushed — never a marker some navigation has already replaced.
+ * ------------------------------------------------------------------------------------------------------- */
+type BackLayer = { id: number; close: () => void; popped: boolean; len: number; href: string }
+const layers: BackLayer[] = []
+let layerSeq = 0
+let swallow = 0
+let popBound = false
+/** A marker whose layer just closed, taken off a beat later — a layer that opens in that beat (a remount, a swap) takes it over instead of pushing another. */
+let pendingPop: { len: number; href: string; timer: number } | null = null
+const onPop = () => {
+  if (swallow > 0) { swallow -= 1; return }
+  const top = layers[layers.length - 1]
+  if (!top) return
+  top.popped = true
+  top.close()
+}
+export function useCloseOnBack(open: boolean, onClose: () => void) {
+  const close = useRef(onClose)
+  useEffect(() => { close.current = onClose })
+  useEffect(() => {
+    if (!open) return
+    const CW = (window as unknown as { CloseWatcher?: new () => { onclose: (() => void) | null; destroy: () => void } }).CloseWatcher
+    if (CW) {
+      try {
+        const w = new CW()
+        w.onclose = () => close.current()
+        return () => w.destroy()
+      } catch { /* a browser that refuses a second watcher without a gesture: fall through to the marker */ }
+    }
+    const layer: BackLayer = { id: ++layerSeq, close: () => close.current(), popped: false, len: 0, href: location.href }
+    if (pendingPop && pendingPop.href === location.href && pendingPop.len === window.history.length) {
+      window.clearTimeout(pendingPop.timer); layer.len = pendingPop.len; pendingPop = null   // the marker is still ours: no second entry
+    } else {
+      try { window.history.pushState({ ...(window.history.state ?? {}), omLayer: layer.id }, '') } catch { return }
+      layer.len = window.history.length   // Next rewrites `history.state` after a render, so the entry is known by its place, not by a key in it
+    }
+    layers.push(layer)
+    if (!popBound) { window.addEventListener('popstate', onPop); popBound = true }
+    return () => {
+      const at = layers.indexOf(layer)
+      if (at >= 0) layers.splice(at, 1)
+      /* a close by any other route takes the marker off again — only while it is still the entry we are on (no navigation has pushed or replaced since) */
+      if (!layer.popped && window.history.length === layer.len && location.href === layer.href) {
+        const mark = { len: layer.len, href: layer.href, timer: 0 }
+        mark.timer = window.setTimeout(() => {
+          if (pendingPop === mark) pendingPop = null
+          if (window.history.length === mark.len && location.href === mark.href) { swallow += 1; try { window.history.back() } catch { swallow -= 1 } }
+        }, 40)
+        pendingPop = mark
+      }
+    }
+  }, [open])
+}
+
+/**
+ * (round 19, F-5 — CODE-24) A Dialog opened from inside a surface (a sheet, a drawer, another dialog) takes the nested layer by itself: read once
+ * at open time from where focus stood. The `nested` prop stays an override.
+ */
+export function openedFromSurface(): boolean {
+  const a = document.activeElement
+  return !!(a && a !== document.body && a.closest('[role="dialog"], [role="alertdialog"], [aria-modal="true"], [data-om-surface]'))
+}

@@ -19,7 +19,7 @@ import { IntegrationsGhost } from './company-ghosts'
 import { ReadOnlyNote } from './read-only-note'
 import { intakeAddress, type LeadCapture } from '@/lib/settings/types'
 import { setLeadCapture, simulateArrival } from '@/app/leads/capture-actions'
-import { displayDateTimeDot } from '@/lib/format'
+import { displayDateTimeDotNear } from '@/lib/format'
 import type { XeroStatus } from '@/lib/finance/xero'
 import { connectXero, disconnectXero } from '@/app/finance/xero-actions'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
@@ -100,8 +100,9 @@ const setupSteps = (platform: WebhookPlatform): string[] => platform === 'google
     ? ['In Zapier / Make, start from “Facebook Lead Ads → New Lead”.', 'Add a “Webhooks → POST” step with the Webhook URL.', 'Map fields: full_name → name, phone_number → phone, email → email, plus any extras into notes.', 'Turn it on. New submissions land in Leads.']
     : ['Paste the Webhook URL into your form or tool.', 'POST a JSON body with the accepted fields.', 'New submissions land in Leads.']
 
-export function IntegrationsView({ capture: initial, studioName, arrivals, from, canManage = true, xero, simulated = ALL_SIMULATED, qanvastListed = true }: { capture: LeadCapture; studioName: string; arrivals: Arrival[]; from?: string; /** (REG-612) Owners and Admins change the connections; everyone reads */ canManage?: boolean
+export function IntegrationsView({ capture: initial, studioName, arrivals, from, canManage = true, xero, simulated = ALL_SIMULATED, qanvastListed = true, now }: { capture: LeadCapture; studioName: string; arrivals: Arrival[]; from?: string; /** (REG-612) Owners and Admins change the connections; everyone reads */ canManage?: boolean
   /** (pending modules S37) whether Qanvast lists the studio (Company › Profile › Listed on Qanvast) */ qanvastListed?: boolean
+  /** (round 19, ST-15 — REG-8353) the moment the page was drawn: the stamps below drop this year's year */ now: number
   /** (one-home N-09) Xero's connection — the server's, read again after each Connect / Disconnect (the action revalidates this page). (S44O — call C6)
       null: the books are not this member's (Marketing) — no Xero card */ xero: XeroStatus | null
   /** (pending modules S34) which connections are still the prototype's stand-ins (lib/services/registry.ts) — each says so plainly */ simulated?: Simulated }) {
@@ -191,7 +192,7 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
     } catch (e) { snackbar({ message: couldnt(what, refusalOf(e)) }) } finally { setBusy(null) }
   }
   const addDomain = () => { const d = domain.trim().toLowerCase().replace(/^@?/, '@'); if (d.length < 2 || email.custom.includes(d)) return; setDomain(''); void save({ email: { ...email, custom: [...email.custom, d] } }, `${d} monitored`) }
-  const last = (list: Arrival[]) => (list.length ? `${list.length} ${list.length === 1 ? 'lead' : 'leads'} so far · last ${displayDateTimeDot(new Date(Math.max(...list.map((a) => a.at))))}` : 'Nothing has arrived yet')
+  const last = (list: Arrival[]) => (list.length ? `${list.length} ${list.length === 1 ? 'lead' : 'leads'} so far · last ${displayDateTimeDotNear(new Date(Math.max(...list.map((a) => a.at))), now)}` : 'Nothing has arrived yet')
   return (
     <CompanyShell title="Integrations" from={from} skeleton={<IntegrationsGhost />}>
       <div className={styles.layout} data-testid="integrations">
@@ -322,7 +323,7 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
                 <li key={w.id} className={styles.hook} data-testid="webhook-row">
                   {/* (5-24) the platform is the label's quiet second word, not a capital tag */}
                   <div className={styles.hookHead}><span className={styles.hookLabel}>{w.label}</span><span className={styles.hint}>{WEBHOOK_PLATFORMS.find((p) => p.key === w.platform)?.label ?? w.platform}</span>{w.notes ? <span className={styles.hint}>· {w.notes}</span> : null}</div>
-                  <div className={styles.meta} data-testid="webhook-counters"><span>{w.received} received</span><span>{w.created} created</span><span>{w.duplicates} {w.duplicates === 1 ? 'duplicate' : 'duplicates'}</span><span>{w.lastAt ? `Last: ${displayDateTimeDot(new Date(w.lastAt))}` : 'No requests received yet.'}</span></div>
+                  <div className={styles.meta} data-testid="webhook-counters"><span>{w.received} received</span><span>{w.created} created</span><span>{w.duplicates} {w.duplicates === 1 ? 'duplicate' : 'duplicates'}</span><span>{w.lastAt ? `Last: ${displayDateTimeDotNear(new Date(w.lastAt), now)}` : 'No requests received yet.'}</span></div>
                   <div className={styles.row}>
                     {/* (sweep S4 #17) the URL carries the endpoint's secret token — only Owners and Admins are sent it, and only they copy it */}
                     {canManage && w.token ? <CopyButton text={webhookUrl(w.token)} label="Copy link" done="Link copied" what="link" /> : null}
@@ -345,7 +346,7 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
               <span className={styles.eyebrow}>Recent activity</span>
               <ul className={styles.logList}>
                 {capture.webhookLog.slice(0, 10).map((e) => (
-                  <li key={`${e.at}-${e.name}`} className={styles.logRow}><MetaChip color={e.outcome === 'created' ? 'green' : 'yellow'}>{e.outcome === 'created' ? 'Created' : 'Duplicate'}</MetaChip><span>{e.name}</span><span className={styles.hint}>{capture.webhooks.find((w) => w.id === e.webhookId)?.label ?? 'Webhook'} · {displayDateTimeDot(new Date(e.at))}</span></li>
+                  <li key={`${e.at}-${e.name}`} className={styles.logRow}><MetaChip color={e.outcome === 'created' ? 'green' : 'yellow'}>{e.outcome === 'created' ? 'Created' : 'Duplicate'}</MetaChip><span>{e.name}</span><span className={styles.hint}>{capture.webhooks.find((w) => w.id === e.webhookId)?.label ?? 'Webhook'} · {displayDateTimeDotNear(new Date(e.at), now)}</span></li>
                 ))}
               </ul>
             </div>
@@ -370,7 +371,7 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
           ]} />
           {email.connected ? (
             <>
-              <div className={styles.row}><code className={styles.address} data-testid="gmail-address">{email.address}</code><span className={styles.hint}>{email.lastSyncAt ? `Last sync: ${displayDateTimeDot(new Date(email.lastSyncAt))}` : 'Not yet synced'}</span></div>
+              <div className={styles.row}><code className={styles.address} data-testid="gmail-address">{email.address}</code><span className={styles.hint}>{email.lastSyncAt ? `Last sync: ${displayDateTimeDotNear(new Date(email.lastSyncAt), now)}` : 'Not yet synced'}</span></div>
               <div className={styles.forms}>
                 <span className={styles.eyebrow}>Platforms to monitor</span>
                 {/* (REG-614) The house chips; the custom domains below are the DS Tag with its remove, as the lead form's picked members. */}
@@ -420,7 +421,7 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
           </div>
           {xero.connected ? (
             <div className={styles.row}>
-              <span className={styles.hint} data-testid="int-xero-line">Connected {xero.connectedAt ? displayDateTimeDot(new Date(xero.connectedAt)) : ''}{xero.by ? ` by ${xero.by}` : ''} · {xero.lastSyncAt ? `Last sync: ${displayDateTimeDot(new Date(xero.lastSyncAt))}` : 'Not yet synced'}</span>
+              <span className={styles.hint} data-testid="int-xero-line">Connected {xero.connectedAt ? displayDateTimeDotNear(new Date(xero.connectedAt), now) : ''}{xero.by ? ` by ${xero.by}` : ''} · {xero.lastSyncAt ? `Last sync: ${displayDateTimeDotNear(new Date(xero.lastSyncAt), now)}` : 'Not yet synced'}</span>
               {canManage ? <Button variant="secondary" appearance="outlined" isDisabled={busy !== null} onPress={() => { void xeroStep('xero', 'disconnect Xero', () => disconnectXero(), { message: 'Xero disconnected — the sync log stays' }) }} data-testid="int-xero-disconnect">Disconnect</Button> : null}
             </div>
           ) : (

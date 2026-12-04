@@ -7,7 +7,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { ChannelChips, LogNotes, LogPhotos, NextStep, OutcomeChips, WhenRow, WhereChips, type LogFile } from '@/components/leads/log/log-fields'
 import { chipOfChannel, contactChannelOf, nextLabel } from '@/components/leads/log/log-plan'
 import { channelLabel } from '@/lib/leads/enums'
-import { displayDue, parseInputDateTime } from '@/lib/format'
+import { displayWhenNear, parseInputDateTime } from '@/lib/format'
 import type { LeadFile } from '@/lib/db/schema'
 import { AutoFillNote, LinkButton } from './fields'
 import type { ContactLog, MeetingLog, StageErrors } from './types'
@@ -74,17 +74,58 @@ export function LogSummary({ index, count, head, line, notes, onEdit }: { index:
   )
 }
 
-const whenWords = (when: string) => { const d = parseInputDateTime(when); return d ? displayDue(d) : when || 'No time recorded' }
+/* (round 19, LD-15) a log's moment in the house near words — "Today · 4:07 PM", "Thu 3 Dec · 4:07 PM", no weekday comma, no this year's year */
+const whenWords = (when: string, now: number) => { const d = parseInputDateTime(when); return d ? displayWhenNear(d, now) : when || 'No time recorded' }
 const countWords = (n: number, one: string, many: string) => (n === 0 ? null : n === 1 ? `1 ${one}` : `${n} ${many}`)
 
-export function contactSummary(l: ContactLog): { head: string; line: string } {
+export function contactSummary(l: ContactLog, now: number): { head: string; line: string } {
   const how = channelLabel(l.channel) || 'Contact'   // (the calm UI build 2026-10-27 — 2-08) one vocabulary: Visit · Other
-  const next = l.nextStepWhen && nextLabel(l.outcome) ? `${nextLabel(l.outcome)} ${whenWords(l.nextStepWhen)}` : null
-  return { head: `${how} · ${whenWords(l.when)}`, line: [l.outcome || 'No outcome', next, countWords(l.files.length, l.channel === 'In person' ? 'photo' : 'screenshot', l.channel === 'In person' ? 'photos' : 'screenshots')].filter(Boolean).join(' · ') }
+  const next = l.nextStepWhen && nextLabel(l.outcome) ? `${nextLabel(l.outcome)} ${whenWords(l.nextStepWhen, now)}` : null
+  return { head: `${how} · ${whenWords(l.when, now)}`, line: [l.outcome || 'No outcome', next, countWords(l.files.length, l.channel === 'In person' ? 'photo' : 'screenshot', l.channel === 'In person' ? 'photos' : 'screenshots')].filter(Boolean).join(' · ') }
 }
-export function meetingSummary(m: MeetingLog): { head: string; line: string } {
-  return { head: `${m.where || 'Meeting'} · ${whenWords(m.when)}`, line: countWords(m.files.length, 'file', 'files') ?? 'No files' }
+export function meetingSummary(m: MeetingLog, now: number): { head: string; line: string } {
+  return { head: `${m.where || 'Meeting'} · ${whenWords(m.when, now)}`, line: countWords(m.files.length, 'file', 'files') ?? 'No files' }
 }
+
+/** (round 19, LD-08) The attachments row's words — one set for the phone's photo block and the desk's Attach row. */
+export const contactPhotosLabel = (channel: string | null): string => (channel === 'In person' ? 'Photos from the visit (optional)' : 'Photos and screenshots (optional)')
+export const MEETING_PHOTOS_LABEL = 'Photos and documents from the meeting (optional)'
+
+/**
+ * (round 19, LD-15 — the whole-app audit 2026-12-03) A completed log read at a desk: its values as label · value rows — the log's own words,
+ * "—" for what was never filled, the moment in the house near words ("Thu 3 Dec · 4:07 PM") — in place of the form drawn greyed out (a
+ * weekday comma and this year's year, live placeholders where nothing was entered). The phone's `LogSummary` card says the same facts.
+ * *(invented copy: none — the labels are the form's own)*
+ */
+export function LogReadout({ rows, testId }: { rows: { label: string; value: string | null | undefined }[]; testId?: string }) {
+  return (
+    <dl className={styles.readout} data-testid={testId ?? 'log-readout'}>
+      {rows.map((r) => (
+        <div key={r.label} className={styles.readoutRow}>
+          <dt className={styles.readoutLabel}>{r.label}</dt>
+          <dd className={styles.readoutValue}>{r.value && r.value.trim() ? r.value : '—'}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+export const contactReadout = (l: ContactLog, now: number, fileNames: string[]): { label: string; value: string | null }[] => [
+  { label: 'How', value: channelLabel(l.channel) },
+  { label: 'When', value: l.when ? whenWords(l.when, now) : null },
+  { label: 'How it went', value: l.outcome },
+  ...(l.nextStepWhen || l.nextStepMode ? [
+    { label: 'Call back', value: l.nextStepWhen ? whenWords(l.nextStepWhen, now) : null },
+    { label: 'Call back by', value: channelLabel(l.nextStepMode) },
+  ] : []),
+  { label: 'Notes', value: l.notes },
+  { label: 'Files', value: fileNames.join(', ') },
+]
+export const meetingReadout = (m: MeetingLog, now: number, fileNames: string[]): { label: string; value: string | null }[] => [
+  { label: 'Where', value: m.where },
+  { label: 'When', value: m.when ? whenWords(m.when, now) : null },
+  { label: 'Notes', value: m.notes },
+  { label: 'Files', value: fileNames.join(', ') },
+]
 
 export type MoveLogProps<L> = {
   index: number; count: number; log: L
@@ -118,7 +159,7 @@ export function MoveContactLog({ index, count, log, onChange, errors, onAutoFill
       ) : null}
       <LogNotes value={log.notes} onChange={(v) => onChange({ notes: v })} />
       <LogPhotos files={logFilesOf(log.files, log.fileIds, fileOf)} uploading={uploading} onPick={onPickFile} onLibrary={onLibrary} first={first}
-                 label={log.channel === 'In person' ? 'Photos from the visit (optional)' : 'Photos and screenshots (optional)'}
+                 label={contactPhotosLabel(log.channel)}
                  onRemove={(id) => onChange(dropFile(log, id) as Partial<ContactLog>)} />
     </MoveLogFrame>
   )
@@ -133,7 +174,7 @@ export function MoveMeetingLog({ index, count, log, onChange, errors, onAutoFill
       <WhenRow value={log.when} onChange={(v) => onChange({ when: v })} now={openedAt} openedAt={openedAt} error={err('when')} />
       <LogNotes value={log.notes} onChange={(v) => onChange({ notes: v })} />
       <LogPhotos files={logFilesOf(log.files, log.fileIds, fileOf)} uploading={uploading} onPick={onPickFile} onLibrary={onLibrary} first={first}
-                 label="Photos and documents from the meeting (optional)"
+                 label={MEETING_PHOTOS_LABEL}
                  onRemove={(id) => onChange(dropFile(log, id) as Partial<MeetingLog>)} />
     </MoveLogFrame>
   )

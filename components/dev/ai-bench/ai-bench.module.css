@@ -4,7 +4,7 @@
  * rail), Settings' cards for each block, the Visualizer's slider, the house stat tiles and compare slider. Nothing new in the system — only how
  * the bench lays its pieces out.
  */
-.content { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); padding-bottom: var(--fab-clearance); min-width: 0; }
+.content { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); min-width: 0; }
 .note { composes: note from '../../company/read-only-note.module.css'; }
 .bar { composes: bar from '../../om/tab-toolbar.module.css'; }
 .views { flex: 1; min-width: 0; display: flex; align-items: center; }
@@ -39,7 +39,7 @@
 .homes { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
 .home { display: flex; flex-direction: column; gap: var(--om-spacing-0-5); }
 .homeLink { font: var(--om-type-subtitle-m); color: var(--om-color-primary-default); text-decoration: none; align-self: flex-start; }
-.homeLink:hover { text-decoration: underline; }
+@media (hover: hover) { .homeLink:hover { text-decoration: underline; } }
 .homeLink:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; border-radius: var(--om-radius-1); }
 .said { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); margin: 0; font-style: italic; }
 
@@ -90,7 +90,7 @@
   .experiments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
-  .content { padding: var(--om-spacing-4); gap: var(--om-spacing-4); padding-bottom: var(--fab-clearance); }
+  .content { padding: var(--om-spacing-4); gap: var(--om-spacing-4); }
   .experiments { grid-template-columns: minmax(0, 1fr); }
   .facts { grid-template-columns: minmax(0, 1fr); }
   .moves { grid-template-columns: repeat(2, minmax(0, 1fr)); }

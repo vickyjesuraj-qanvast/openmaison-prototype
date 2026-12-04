@@ -1,5 +1,6 @@
 'use client'
 
+import { DialogLead } from './dialog-lead'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
@@ -127,11 +128,11 @@ export function BillDialog({ open, initial, fixedProject, forPo = null, projects
   }
   return (
     <Dialog open={open} onClose={onClose} title={initial ? `Edit bill ${initial.reference}` : 'Record a supplier bill'} size="form" width={800} closeOnScrim={false}
-            subtitle={f.stage === 'pick' ? 'Drop the bill your supplier sent — its PDF is read for you — or enter it by hand. It counts as a cost once recorded.' : undefined}   /* (S44R, C8 — a deliberate change: "No approval" was F1-Q10's, reversed) */
             footer={f.stage === 'form' ? <><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={save} isDisabled={busy} data-testid="bill-save">{busy ? 'Recording…' : initial ? 'Save' : 'Record the bill'}</Button></>
               : <><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button variant="secondary" appearance="outlined" onPress={() => set({ stage: 'form' })} isDisabled={f.stage === 'reading'} data-testid="bill-by-hand">Enter it by hand</Button></>}>
       {f.stage !== 'form' ? (
         <div className={money.fields} data-testid="bill-pick">
+          <DialogLead>{f.stage === 'pick' ? 'Drop the bill your supplier sent — its PDF is read for you — or enter it by hand. It counts as a cost once recorded.' : undefined}</DialogLead>   {/* (round 19, ST-23) was the head's subtitle */}
           <Dropzone title={f.stage === 'reading' ? 'Reading the bill…' : <>Drop the bill here or <b>browse</b></>} helper="A PDF is read for you; a photo is kept with the bill — up to 8 MB"
                     accept="application/pdf,image/jpeg,image/png,image/webp" label="Add the supplier’s bill" onPick={(file) => { void pick(file) }} uploading={f.stage === 'reading'} />
         </div>

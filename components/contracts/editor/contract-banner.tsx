@@ -3,7 +3,7 @@
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { ago } from '@/lib/templates/ago'
-import { displayDate } from '@/lib/format'
+import { displayDateNear } from '@/lib/format'
 import { linkLife } from '@/lib/contracts/link'
 import styles from '@/components/quotes/editor/template-bar.module.css'
 import { stageLabel } from '@/lib/leads/enums'   // (Vicky's pending calls 2026-11-25, R10-6) "On hold" on screen
@@ -49,7 +49,7 @@ export function ContractBanner({ status, recipient, sentAt, signedAt, signedBy, 
     )
   }
   if (status === 'Signed') {
-    const on = signedAt ? ` on ${displayDate(new Date(signedAt))}` : ''
+    const on = signedAt ? ` on ${displayDateNear(new Date(signedAt), now)}` : ''
     return (
       <div className={styles.banner} role="status" data-testid="contract-banner" data-tone="sent">
         <span className={styles.bannerIcon}><Icon name="lock" size={20} weight={300} /></span>

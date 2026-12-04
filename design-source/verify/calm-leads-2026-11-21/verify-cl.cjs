@@ -425,7 +425,9 @@ const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|
       const look = await late.first().evaluate((el) => { const s = getComputedStyle(el); const t = el.parentElement.querySelector('[class*="cardTaskText"]').getBoundingClientRect(); const b = el.getBoundingClientRect(); return { text: el.textContent.trim(), color: s.color, size: s.fontSize, transform: s.textTransform, border: s.borderTopWidth, gap: Math.round(b.left - t.right) } })
       ok(look.text === '· overdue' && look.color === RED && look.size === '14px' && look.transform === 'none' && look.border === '0px', '…in the table\'s red words, body type, no tag', look)   // (Overdue again 2026-11-25, a deliberate change)
       ok(look.gap >= 0 && look.gap <= 12, '…right after the title', look.gap)
-      ok(!/\bOverdue\b/.test(await d.locator('main').innerText()), 'no "Overdue" tag on the board')
+      /* (r19 2026-12-03, a deliberate change — REG-8142) the needs strip's "Overdue follow-ups" pill sits above the board: the board itself wears no Overdue tag */
+      const boardWords = (pg) => pg.locator('main').evaluate((m) => { const st = [...m.querySelectorAll('[data-testid="needs-strip"]')]; st.forEach((x) => { x.dataset.wasDisplay = x.style.display; x.style.display = 'none' }); const t = m.innerText; st.forEach((x) => { x.style.display = x.dataset.wasDisplay ?? '' }); return t })
+      ok(!/\bOverdue\b/.test(await boardWords(d)), 'no "Overdue" tag on the board (r19 2026-12-03, a deliberate change: the strip aside)')
       await late.first().evaluate((el) => el.closest('[data-kb-id], [class*="__card"]')?.scrollIntoView({ block: 'center' }))
       await d.waitForTimeout(300); await shot(d, 'f2-kanban-card')
       await go(d, '/leads?view=table'); await away(d)
@@ -597,7 +599,8 @@ const DUE_RX = /^(Today|Tomorrow|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} (Jan|Feb|
         const RED390 = await token(m, '--om-color-tertiary-red-default')
         ok(pLook.text === '· overdue' && pLook.color === RED390 && pLook.border === '0px' && pLook.gap >= 0 && pLook.gap <= 12, '390: …in red words right after the title, no tag', pLook)   // (Overdue again 2026-11-25, a deliberate change)
       }
-      ok(!/\bOverdue\b/.test(await m.locator('main').innerText()), '390: no "Overdue" tag on the cards')
+      const cardWords = await m.locator('main').evaluate((el) => { const st = [...el.querySelectorAll('[data-testid="needs-strip"]')]; st.forEach((x) => { x.dataset.wasDisplay = x.style.display; x.style.display = 'none' }); const t = el.innerText; st.forEach((x) => { x.style.display = x.dataset.wasDisplay ?? '' }); return t })
+      ok(!/\bOverdue\b/.test(cardWords), '390: no "Overdue" tag on the cards (r19 2026-12-03, a deliberate change: the strip aside)')
       if (await pl.count()) await pl.first().evaluate((el) => el.scrollIntoView({ block: 'center' })); await m.waitForTimeout(300)
       await shot(m, 'f2-390-phone-card')
       await m.evaluate(() => window.scrollTo(0, 0))

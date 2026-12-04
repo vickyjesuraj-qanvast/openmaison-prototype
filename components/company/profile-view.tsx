@@ -46,6 +46,7 @@ import { QanvastListingCard } from './qanvast-listing-card'   // (pending module
 import type { ListingView } from '@/lib/qanvast-listing/model'
 import { STAMP_HELP } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import styles from './profile-view.module.css'
+import { scrollBehavior } from '@/lib/motion'
 
 type TextKey = Exclude<keyof StudioDetails, 'entities' | 'tradeNotes' | 'socials' | 'preparedByMode' | 'gstRegistered' | 'reviewLink' | 'gstPct'>   // (S44Q) gstPct is read in, never typed here
 const DETAIL_FIELDS: { key: TextKey; label: string; wide?: boolean; helper?: string }[] = [
@@ -131,9 +132,9 @@ export function ProfileView({ brand, from, canRun = true, usage = {}, about, reg
   })
   const [moreOpen, setMoreOpen] = useState<Record<string, boolean>>(() => Object.fromEntries(brand.details.entities.map((e) => [e.id, !!(e.email || e.phone || e.website || e.tagline || e.accent || e.footer || e.branch)])))
   const save = async (): Promise<boolean> => {
-    if (Object.values(detailErrors).some(Boolean) || reviewErr) { setTried(true); document.getElementById(Object.values(detailErrors).some(Boolean) ? 'details' : 'reviews')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return false }
+    if (Object.values(detailErrors).some(Boolean) || reviewErr) { setTried(true); document.getElementById(Object.values(detailErrors).some(Boolean) ? 'details' : 'reviews')?.scrollIntoView({ block: 'start', behavior: scrollBehavior() }); return false }
     const wrong = entities.find((e) => Object.values(extraErrors(e)).some(Boolean))
-    if (wrong) { setTried(true); setMoreOpen((o) => ({ ...o, [wrong.id]: true })); document.getElementById('entities')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return false }
+    if (wrong) { setTried(true); setMoreOpen((o) => ({ ...o, [wrong.id]: true })); document.getElementById('entities')?.scrollIntoView({ block: 'start', behavior: scrollBehavior() }); return false }
     const names = entities.slice(1).map((e) => e.name.trim().toLowerCase())
     if (names.some((n) => !n)) { snackbar({ message: 'Give every entity a name' }); return false }
     if (new Set([details.name.trim().toLowerCase(), ...names]).size !== names.length + 1) { snackbar({ message: 'Two entities can’t share a name' }); return false }

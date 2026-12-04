@@ -1,4 +1,5 @@
 'use client'
+import { scrollBehavior } from '@/lib/motion'
 import { projectPageOf } from '@/lib/menu/model'   // (the standard page 2026-11-25) the contract line is Schedule first's top
 import { linesWord } from '@/lib/projects/money'
 
@@ -129,8 +130,7 @@ function MoneyTab({ data, books, costs, detail }: { data: MoneyData; books: Proj
     if (!id) return
     const t = window.setTimeout(() => {
       const L = latest.current
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      const scroll = (sel: string) => requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector(sel)?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })))   // after a phone's list switch lands
+      const scroll = (sel: string) => requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector(sel)?.scrollIntoView({ block: 'center', behavior: scrollBehavior() })))   // after a phone's list switch lands
       const pay = L.data.payments?.list.find((x) => x.id === id) ?? null
       const credit = L.cn.credits.find((x) => x.id === id) ?? null
       const invId = L.m.invoices.some((x) => x.id === id) ? id : pay?.invoiceId ?? credit?.invoiceId ?? null
@@ -270,8 +270,7 @@ function MoneyTab({ data, books, costs, detail }: { data: MoneyData; books: Proj
      the Billing · Costs switch shows that list first. The figure's own hover stays on the value; the tile is the one focus stop. */
   const goList = (list: 'billing' | 'costs') => {
     if (phone && costs) setCostsFirst(list === 'costs')
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(list)?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })))   // after a phone's switch lands
+    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(list)?.scrollIntoView({ block: 'start', behavior: scrollBehavior() })))   // after a phone's switch lands
   }
   const payHow = s ? `Committed ${money2(s.committedMinor)} — POs sent, bills and approved expenses · paid out ${money2(s.paidMinor)}${s.claimsOwedMinor ? ` · ${money2(s.claimsOwedMinor)} of it owed to the team (claims)` : ''}` : ''
   /* (the consistency round 2026-11-25, A1-26 · A3-24 · A4-04) a tile's phrase never repeats its figure or a Needs row above it: "All overdue" (was "All late" — Overdue again

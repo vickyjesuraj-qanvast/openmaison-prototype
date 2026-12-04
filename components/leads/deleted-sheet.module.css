@@ -1,34 +1,12 @@
 /* Deleted Leads modal — 1:1 from 779:26316 (1200×928).
-   (REG-725) The panel's look and the head are the house's (surfaceClasses.panel · SurfaceHead, components/om/dialog.tsx): r12 at
-   level 5, the 80 crumb head with its rule inside — the mock's heading shadow is gone. What stays here is the sheet's own — its
-   size, its body, its phone layout. Moves in step with its twins, components/leads/files/deleted-files-sheet.module.css and
+   (REG-725) The panel's look and the head are the house's (the Dialog, components/om/dialog.tsx): r12 at
+   level 5, the 80 crumb head with its rule inside — the mock's heading shadow is gone. What stays here is the sheet's own — what it puts inside. Moves in step with its twins, components/leads/files/deleted-files-sheet.module.css and
    components/company/templates/deleted-templates-sheet.module.css.
    (REG-727) The table sits on the table core (components/om/table-core.module.css) — the frame, the head cells and their caption,
    the sort button, the cells and their top rule, the frozen cells and their 1px edge — the leads listing's rules, written once. Its
    head and rows are FLEX rows with the widths set inline, so the row layout and the row fills stay here. */
-.overlay {
-  overscroll-behavior: contain;
-  position: fixed; inset: 0; z-index: 110;   /* (REG-725) the dialogs' layer; the nested confirms open above it (120) */
-  background: var(--om-color-overlay-60p);
-  display: flex; align-items: safe center; justify-content: center;
-  padding: 48px 0; overflow-y: auto;
-}
-.panel {
-  position: relative;   /* the inset bulk bar's anchor */
-  /* Height to content, viewport-capped (CLAUDE.md's modal rule) — 928 was the mock frame's height, which left an
-     empty or short trash three-quarters blank. */
-  width: var(--om-modal-xl); height: auto; min-height: min(480px, calc(100dvh - 96px)); max-height: calc(100dvh - 96px);   /* (REG-513) a floor of 480 — head + room for five rows — so a one-row trash is not a strip; the three Deleted sheets share it.
-     (responsive audit 2026-10-23, W2-17) …never past the screen: on a phone held sideways (390 tall) the floor beat the 294 cap, the sheet stood 480
-     tall and its head scrolled away with the overlay; the floor gives way where the screen is under 576, the body scrolls inside */
-}
-
-.body {
-  flex: 1; min-height: 0;
-  display: flex; flex-direction: column; gap: var(--om-spacing-6);
-  padding: var(--om-spacing-6);
-  overflow-y: auto; overscroll-behavior: contain; }
-/* Reserve the floating bar's band so the last row + note stay reachable while a selection exists. */
-.body[data-bulk] { padding-bottom: 96px; }
+/* (round 19, F-6) The overlay, the panel (1200 wide, a floor of 480, the viewport less 96, the full screen on a phone), the body and its 96 band are the house
+   Dialog's (components/om/dialog.tsx: `capped` · `band` · `tight` · `phoneFull`); this sheet keeps what it puts inside. */
 /* (the calm UI build 2026-10-27 — audit 2-31) The 30-day rule, once: one quiet line under the title (it was an orange band and a foot note). */
 .lead { margin: 0; width: 100%; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 
@@ -43,7 +21,7 @@
 .headRow, .row { display: flex; align-items: stretch; background: var(--om-color-surface-default); }
 /* Sticky header: casts the level-1 shadow once the table has scrolled down (same as the import wizard's tables). */
 .headRow { position: sticky; top: 0; z-index: 3; transition: box-shadow var(--motion-toggle); }
-.tableWrap[data-scrolled-y] .headRow { box-shadow: var(--om-elevation-level-1); }
+.tableWrap:not([data-at-start]) .headRow { box-shadow: var(--om-elevation-level-1); }   /* (round 19, F-1) useScrollEdgesRef — was data-scrolled-y */
 .row { height: 64px; }   /* (REG-734) the hover fill lands with the pointer, no fade */   /* the 1px rule between rows is each cell's top rule (the core's .cell) */
 .row:hover { background: var(--om-color-primary-variant); }   /* row hover as every other table (frame 195), audit 2026-08-30 */
 .row[data-selected] { background: var(--om-color-primary-variant); }
@@ -98,26 +76,10 @@
    permanent-delete confirmations are om/dialog and ride that shell's own clamps; the floating BulkBar
    stays inside the panel (it is `inset`), so it follows the panel's width. */
 @media (max-width: 1024px) {
-  .panel {
-    width: min(var(--om-modal-xl), calc(100vw - 2 * var(--om-modal-xxl-margin)));
-    max-height: calc(100dvh - 2 * var(--om-modal-xxl-margin));   /* dvh: the note stays clear of mobile browser chrome */
-  }
   .tableWrap { -webkit-overflow-scrolling: touch; }
 }
 
 @media (max-width: 767px) {
-  .overlay { padding: 0; }
-  .panel {
-    width: 100vw; max-width: 100vw;
-    height: 100dvh; max-height: 100dvh;
-  }
-  /* Qualified, so they hold over the house panel and head (components/om/dialog.module.css) whichever stylesheet loads first. */
-  .overlay .panel { border-radius: 0; }
-  .panel .heading { padding: var(--om-spacing-4); gap: var(--om-spacing-3); }
-  .body { padding: var(--om-spacing-4); gap: var(--om-spacing-4); }   /* [data-bulk] keeps its 96px band: higher specificity */
-  /* (REG-308) No footer here: the scroll end and the floating bar's band clear the home indicator (viewport-fit=cover); env() is 0 elsewhere. */
-  .body { padding-bottom: calc(var(--om-spacing-4) + env(safe-area-inset-bottom, 0px)); }
-  .body[data-bulk] { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   /* (REG-379) "Restore" could not be reached at 390. The sheet holds the 8-column desktop table (1316px) in a
      356px window and freezes the Lead Name column at `left: 40px`; at maximum horizontal scroll the frozen column
      still covered the row's actions, so there was no offset at which Restore was on screen. Unfreezing it lets the
@@ -170,12 +132,4 @@
 .dMenu { display: inline-flex; }
 @media (max-width: 767px) {
   .note, .lead { font: var(--om-type-body-m); }
-}
-
-/* (responsive audit 2026-10-23, W6 — a bug fix, W1's hand-off) A phone held sideways (844 × 390, PHONE_SIDEWAYS): the 48 above and below
-   left a 294 panel — a head, a foot and two lines of body. There it spends 8 above and below, as the house Dialog does (W1-10), off a notched
-   phone's home indicator (env() is 0 everywhere else); its sides keep their margins. */
-@media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
-  .overlay { padding: var(--om-spacing-2) env(safe-area-inset-right, 0px) calc(var(--om-spacing-2) + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px); }
-  .panel { min-height: min(480px, calc(100dvh - 16px - env(safe-area-inset-bottom, 0px))); max-height: calc(100dvh - 16px - env(safe-area-inset-bottom, 0px)); }
 }

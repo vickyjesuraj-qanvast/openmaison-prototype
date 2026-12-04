@@ -49,14 +49,16 @@ export const parseSettingsModule = (v: string | undefined): SettingsModule => (v
  * beside these modules (lib/company/sections.ts `SETTINGS_GROUPS`); the same doors, each with the way back here. Finance rules' Vendors and
  * Commission open Finance's own tabs (a place of its own).
  */
-export type ModuleLink = { label: string; icon: string; path: string; hash?: string }
+export type ModuleLink = { label: string; icon: string; path: string; hash?: string
+  /** (round 19, ST-17 — REG-8360) what the door holds, one hover away (the house Tooltip) — Finance rules' paragraph about Profile and Payment schedules, said where the doors are */
+  tip?: string }
 export const MODULE_LINKS: Record<SettingsModule, readonly ModuleLink[]> = {
   studio: [{ label: 'Members', icon: 'group', path: '/company/members' }, { label: 'Profile', icon: 'store', path: '/company/profile' }],   // (one-home N-06)
   leads: [{ label: 'Integrations', icon: 'link', path: '/company/integrations' }, { label: 'Questionnaire', icon: 'quiz', path: '/company/questionnaire' }, { label: 'Members', icon: 'group', path: '/company/members' }],
   projects: [{ label: 'Templates', icon: 'style', path: '/company/templates/schedules' }, { label: 'Client portal', icon: 'home', path: '/company/portal' }, { label: 'Members', icon: 'group', path: '/company/members' }],
   quotes: [{ label: 'Templates', icon: 'style', path: '/company/templates/quotes' }, { label: 'Price book', icon: 'list_alt', path: '/company/price-book' }],
   /* (REG-1360) Finance is a Company section — its records are kept in Company · (simplify S-15) Profile and Payment schedules join them */
-  finance: [{ label: 'Profile', icon: 'store', path: '/company/profile', hash: 'entities' }, { label: 'Payment schedules', icon: 'payments', path: '/company/templates/payments' },
+  finance: [{ label: 'Profile', icon: 'store', path: '/company/profile', hash: 'entities', tip: 'How a client pays — the bank and PayNow — the issuing entities and the GST switch' }, { label: 'Payment schedules', icon: 'payments', path: '/company/templates/payments', tip: 'The payment schedules a quote offers, in Templates' },
     { label: 'Vendors', icon: 'storefront', path: '/company/finance/vendors' }, { label: 'Commission', icon: 'workspace_premium', path: '/company/finance/commissions' }],
   menu: [{ label: 'Members', icon: 'group', path: '/company/members' }],   // (the menu, 2026-11-19) who holds which role
   meetings: [],   // (pending modules S23) its records are the module's own — no Company page holds them
@@ -68,5 +70,5 @@ export const moduleLinks = (key: SettingsModule, from: string) => MODULE_LINKS[k
      it, no Back: `from` only for a door that leaves Settings (Finance rules' Vendors and Commission open Finance) */
   const inSettings: boolean = isSettingsRow(l.path)
   const href = inSettings ? l.path : `${l.path}${l.path.includes('?') ? '&' : '?'}from=${encodeURIComponent(from)}`
-  return { label: l.label, icon: l.icon, href: l.hash ? `${href}#${l.hash}` : href }
+  return { label: l.label, icon: l.icon, href: l.hash ? `${href}#${l.hash}` : href, tip: l.tip }
 })

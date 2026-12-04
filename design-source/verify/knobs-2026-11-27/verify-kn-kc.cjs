@@ -292,13 +292,9 @@ const readList = (page, sel, L) => page.evaluate(({ sel, L }) => {
       await go(d, `/leads/${lead.id}`, 1600)
       await d.locator('[data-testid="header-primary"] button').first().click(); await d.waitForTimeout(900)
       const wiz = d.locator('[role="dialog"][aria-label="Move stage"]')
-      const when = wiz.getByRole('button', { name: /^When/ }).first()
-      const pickWhen = async () => {
-        if (/\d/.test(await when.innerText().catch(() => ''))) return
-        await when.click().catch(async () => { await wiz.getByText('When', { exact: true }).first().click() })
-        await d.getByRole('button', { name: 'Today' }).click(); await d.getByRole('button', { name: 'Done' }).click(); await d.waitForTimeout(300)
-      }
-      return { wiz, pickWhen, save: async () => { await wiz.getByRole('button', { name: 'Save', exact: true }).click(); await d.waitForTimeout(900) } }
+      /* (r19 2026-12-03, a deliberate change — REG-8137: a log opens at now at every width; the desk's primary is "Save & move") */
+      const pickWhen = async () => { ok(/^Now · /.test((await wiz.getByTestId('log-when').first().locator('[class*="whenValue"]').innerText().catch(() => '')).trim()), 'the log opens at now (r19 2026-12-03, a deliberate change)') }
+      return { wiz, pickWhen, save: async () => { await wiz.getByTestId('move-primary').click(); await d.waitForTimeout(900) } }
     }
     for (const value of [null, 'every_move']) {
       const says = value ?? 'unset'
@@ -322,7 +318,7 @@ const readList = (page, sel, L) => page.evaluate(({ sel, L }) => {
         if (!l) ok(false, 'a Contacted lead for the Met save')
         else {
           const { wiz, pickWhen, save } = await openWizard(d, l)
-          await wiz.getByRole('combobox', { name: /Where/ }).first().click(); await d.getByRole('option').first().click(); await d.waitForTimeout(200)
+          await wiz.getByTestId('log-where').getByRole('radio').first().click(); await d.waitForTimeout(200)   // (r19 2026-12-03, a deliberate change — REG-8137) Where is chips
           await pickWhen()
           await save()
           if (value) {

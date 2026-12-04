@@ -1,5 +1,6 @@
 'use client'
 
+import { scrollBehavior } from '@/lib/motion'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -11,7 +12,7 @@ import { sayPaid } from '@/app/portal/payment-actions'
 import { money2 } from '@/lib/quotes/math'
 import { clientDay, clientStageName, portalPath } from '@/lib/portal/model'
 import { dayLabel } from '@/lib/projects/schedule-model'
-import { studioDayNumber } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
+import { moneyCard, studioDayNumber } from '@/lib/format'   // (Vicky's pending calls 2026-11-25, R10-7) today is the studio's day
 import { stageWords as inSentence } from '@/lib/portal/schedule-model'
 import type { PortalData } from '@/lib/portal/home'
 import type { PortalMoneyHome, PortalPayStage } from '@/lib/projects/payments-portal'
@@ -33,7 +34,7 @@ const stageWords = (s: PortalPayStage) => (s.pct ? `${clientStageName(s.name)} �
 function pulse(id: string) {
   const el = document.getElementById(id)
   if (!el) return
-  el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  el.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
   el.removeAttribute('data-fresh'); void el.offsetWidth; el.setAttribute('data-fresh', '')
   window.setTimeout(() => el.removeAttribute('data-fresh'), 1500)
 }
@@ -122,11 +123,11 @@ export function PaidSoFar({ h }: { h: Pick<PortalMoneyHome, 'paidMinor' | 'contr
   return (
     <>
       <span className={styles.eyebrow}>Paid so far</span>
-      <p className={styles.figure}>{money2(h.paidMinor)} <span className={styles.of}>of {money2(h.contractMinor)}</span></p>
+      <p className={styles.figure}>{moneyCard(h.paidMinor)} <span className={styles.of}>of {moneyCard(h.contractMinor)}</span></p>
       <div className={styles.bar} role="progressbar" aria-label="Paid so far" aria-valuemin={0} aria-valuemax={100} aria-valuenow={h.contractMinor ? Math.round((h.paidMinor / h.contractMinor) * 100) : 0}>
         <div className={styles.barFill} style={{ width: `${h.contractMinor ? Math.min(100, (h.paidMinor / h.contractMinor) * 100) : 0}%` }} />
       </div>
-      {h.variationsMinor ? <p className={styles.fine} data-testid="portal-paid-parts">{`Your signed quote ${money2(h.baseMinor ?? 0)} ${h.variationsMinor < 0 ? '−' : '+'} ${h.variationsCount === 1 ? 'one change' : `${h.variationsCount} changes`} you approved ${money2(Math.abs(h.variationsMinor))}.`}</p> : null}
+      {h.variationsMinor ? <p className={styles.fine} data-testid="portal-paid-parts">{`Your signed quote ${moneyCard(h.baseMinor ?? 0)} ${h.variationsMinor < 0 ? '−' : '+'} ${h.variationsCount === 1 ? 'one change' : `${h.variationsCount} changes`} you approved ${moneyCard(Math.abs(h.variationsMinor))}.`}</p> : null}
     </>
   )
 }
@@ -178,7 +179,7 @@ function Stage({ s, home, studio, slug, preview, now, methods, onPay }: { s: Por
             {creditLinks(s, slug)}
           </span>
         </span>
-        <span className={styles.amount}>{money2(s.amountMinor)}</span>
+        <span className={styles.amount}>{moneyCard(s.amountMinor)}</span>
       </div>
     )
   }

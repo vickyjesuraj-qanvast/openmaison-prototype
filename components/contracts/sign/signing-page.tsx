@@ -12,7 +12,7 @@ import { SignaturePad } from '@/components/om/signature-pad'
 import { useSnackbar } from '@/components/om/snackbar'
 import { useSheetFootLift } from '@/components/om/sheet'
 import { useMediaQuery, TABLET_DOWN } from '@/lib/breakpoint'
-import { displayDate, displayDateLong, isNric, maskNric, phoneDisplay } from '@/lib/format'
+import { displayDate, displayDateLong, displayDayNear, isNric, maskNric, phoneDisplay } from '@/lib/format'
 import { acceptLabelOf } from '@/lib/contracts/policy'
 import type { SigningData } from '@/lib/contracts/queries'
 import { sendSigningCode, signContractOnline } from '@/app/contracts/actions'
@@ -38,6 +38,7 @@ import ph from './sign-phone.module.css'
 import { GradeChoice, type GradeChoiceData } from '@/components/quotes/grades/grade-choice'   // (UAT round 2026-11-01, wave C — item 1) two grades
 import { chooseWords, gradeLabel, gradeName, PICK_RULE, type GradeNo } from '@/lib/quotes/grades'
 import { StudioMarkTile } from '@/components/portal/studio-mark-tile'   // (the consistency round 2026-11-25 — REG-6388) the studio's mark, one piece
+import { scrollBehavior } from '@/lib/motion'
 
 type Step = 'review' | 'code' | 'sign' | 'done'
 /** "+65 •••• 4567" — the number the code goes to, as the page shows it. */
@@ -50,8 +51,8 @@ export const signedShort = (name: string, at: Date) => `Signed by ${firstName(na
  *  the paper — a few lines above the card — and the card's rows are both in view, none under the bar; with no card, the box itself. */
 export function landOnBox(stage: HTMLElement | null, card: HTMLElement | null) {
   const box = stage?.querySelector<HTMLElement>('[data-sign="client-signature"]') ?? null
-  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  else box?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  if (card) card.scrollIntoView({ behavior: scrollBehavior(), block: 'end' })
+  else box?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
 }
 
 /**
@@ -209,7 +210,7 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false, grades 
         <SignHero title={contract.title} quote={quote ? { number: quote.number, total, open: !quote.gone } : null} onQuote={() => setQuoteOpen(true)}
                   fine={!done && !letter && data.deposit && !data.deposit.paid ? depositAhead(data.deposit) : null}>
           {letter ? <>Hi {first}, {issuer} sent you this letter to keep — there is nothing to sign.</>
-            : done ? <>Signed by <strong>{signed!.name}</strong> on {displayDateLong(signed!.at)}. Both you and {issuer} keep a copy.</>
+            : done ? <>Signed by <strong>{signed!.name}</strong> on {displayDayNear(signed!.at, data.now)}. Both you and {issuer} keep a copy.</>
             : <>Hi {first}, read it, then sign with a one-time code.</>}
         </SignHero>
         <div ref={stageRef} className={`${styles.stage} ${styles.column} ${ph.stageCol}`}>
@@ -230,7 +231,7 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false, grades 
           ) : null}
           {/* (C3 — P-05 · A-26) the phone's Signed card, under the paper by the signature box */}
           {onPhone && done ? (
-            <SignedCard cardRef={setSignedCard} name={signed!.name} at={signed!.at} issuer={issuer} what="a copy" onSave={() => { void save() }} deposit={data.deposit} countersign={data.countersign}
+            <SignedCard now={data.now} cardRef={setSignedCard} name={signed!.name} at={signed!.at} issuer={issuer} what="a copy" onSave={() => { void save() }} deposit={data.deposit} countersign={data.countersign}
                         record={kept ? { signedBy: contract.signedBy, signedAt: contract.signedAt, nric: contract.signedNric, signatureKind: contract.signatureKind, phone: contract.signerPhone, method: contract.verificationMethod, device: contract.signerUserAgent, timezone: contract.signerTimezone, viewedAt: contract.viewedAt, acceptedAt: contract.acceptedAt, caseTrustAt: contract.caseTrustAt, hash: kept.hash, ...countersignRecord(data.countersign) } : null} />
           ) : null}
         </div>
@@ -247,7 +248,7 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false, grades 
             <>
               <span className={styles.done}><Icon name="check_circle" size={40} /></span>
               <h2 className={styles.cardTitle}>Signed</h2>
-              <p className={styles.cardText}>Signed by <strong>{signed.name}</strong> on {displayDateLong(signed.at)}. Both you and {issuer} keep a copy.</p>
+              <p className={styles.cardText}>Signed by <strong>{signed.name}</strong> on {displayDayNear(signed.at, data.now)}. Both you and {issuer} keep a copy.</p>
               <CountersignLine cs={data.countersign} />   {/* (UAT round 2026-11-01, rows 621 · 623) */}
               {quote && !quote.gone ? <a className={styles.quoteLink} href={`/sign/${data.token}/quote`} target="_blank" rel="noopener" data-testid="view-quote"><Icon name="request_quote" size={20} />Quote {quote.number}</a> : null}
               {/* (pending modules S03) a PDF signed online: the very file, kept — the signing record stays on this page */}
@@ -311,7 +312,7 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false, grades 
         {/* (C3 — P-05) the phone's sticky bar: how far they are, then the one thing to do; signed — the line and Save a copy */}
         {!letter ? (
           done ? <SignBar state={{ kind: 'signed', line: signedShort(signed!.name, signed!.at), onLine: () => landOnBox(stageRef.current, signedCardRef.current), onSave: () => { void save() } }} />
-            : readEnd && needsGrade && grades && !grade ? <SignBar state={{ kind: 'ready', label: chooseWords(grades), onPress: () => { gradeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); snackbar({ message: PICK_RULE }) } }} />   // (wave C — item 1) the grade before Accept and sign
+            : readEnd && needsGrade && grades && !grade ? <SignBar state={{ kind: 'ready', label: chooseWords(grades), onPress: () => { gradeRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }); snackbar({ message: PICK_RULE }) } }} />   // (wave C — item 1) the grade before Accept and sign
             : readEnd ? <SignBar state={{ kind: 'ready', label: needsGrade && grades && grade ? `Accept and sign · ${gradeName(grades, grade)}` : 'Accept and sign', onPress: openSheet, busy: codeBusy && !sheet }} />
               : <SignBar state={{ kind: 'reading', at: progress.at, total: progress.total }} />
         ) : null}

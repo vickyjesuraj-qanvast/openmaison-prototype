@@ -9,6 +9,7 @@ import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/comp
 import { leaveThen } from '@/components/company/leave-guard'
 import { chipCount, chipSentence, sinceLinkOf, type SinceChip, type SinceData } from '@/lib/dashboard/since'
 import styles from '../dashboard.module.css'
+import { scrollBehavior } from '@/lib/motion'
 
 /**
  * (the Dashboard redesigned, 2026-10-26 — his mark P-02 · lane D1; **the calm pass 2026-10-26** — his "too busy … simplify", the Claude Design
@@ -102,7 +103,7 @@ function pulseRow(key: string): boolean {
   const esc = key.replace(/["\\]/g, '\\$&')
   const row = q(`[data-inbox-row="${esc}"]`) ?? q(`[data-inbox-row*="${esc}"]`)
   if (!row) return false
-  row.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  row.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
   row.removeAttribute('data-fresh')
   void row.offsetWidth   // a second press replays the pulse
   row.setAttribute('data-fresh', '')

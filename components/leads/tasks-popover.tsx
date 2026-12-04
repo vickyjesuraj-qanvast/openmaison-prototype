@@ -177,8 +177,8 @@ export function TasksPopover({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
       e.preventDefault()
-      // Layer policy: an open add-area is the topmost layer — Esc mirrors Cancel.
-      if (adding) { setAdding(false); setDraft('') } else onClose()
+      // Layer policy: an add-area with words typed in it is the topmost layer — Esc mirrors Cancel and keeps the popover; (round 19 · LD-M5) an empty composer is no layer: Esc closes the popover.
+      if (adding && draft.trim() !== '') { setAdding(false); setDraft('') } else onClose()
     }
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node
@@ -194,7 +194,7 @@ export function TasksPopover({
       clearTimeout(t)
       document.removeEventListener('pointerdown', onDown, true)
     }
-  }, [open, adding, onClose, anchor, sheet])
+  }, [open, adding, draft, onClose, anchor, sheet])
 
   const save = async () => {
     if (!lead || savingRef.current) return
@@ -256,7 +256,8 @@ export function TasksPopover({
 
   const inner = lead ? (
     <div className={styles.body}>
-      <span className={styles.sectionLabel}>{`Open ${T.many} `}<span data-dot>·</span> <span>{openCount}</span></span>
+      {/* (round 19 · LD-28) an empty list says it once — the empty line below, no "· 0" head over it */}
+      {rows.length > 0 ? <span className={styles.sectionLabel}>{`Open ${T.many} `}<span data-dot>·</span> <span>{openCount}</span></span> : null}
       <div className={styles.list}>
         <AnimatePresence initial={false}>
           {rows.map((t) => (

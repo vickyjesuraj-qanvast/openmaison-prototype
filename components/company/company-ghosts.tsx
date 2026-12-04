@@ -6,7 +6,7 @@ import { STAMP_HELP } from '@/lib/contracts/countersign'   // (UAT round 2026-11
 /* (pending modules S17) a client module: a ghost reads who is signed in (useViewerShape — the app shell's seed) to draw the page they'll see */
 import type { ReactNode } from 'react'
 import { Bone } from '@/components/shell/skeleton'
-import { GhostChip, GhostDisclosure, GhostField, GhostTable, GhostTextButton, Line, Slot, Words, cycle, deskOnly, labelled, phoneOnly, type Col, type PhoneRows } from '@/components/shell/ghost-kit'
+import { GhostChip, GhostDisclosure, GhostField, GhostTable, GhostTextButton, HelpLines, Line, Slot, Words, cycle, deskOnly, labelled, phoneOnly, type Col, type PhoneRows } from '@/components/shell/ghost-kit'
 import { LibraryGhostFor } from '@/components/company/templates/library-ghost-for'
 import { PLAN_TABS, PRICE_BOOK_TABS, TEMPLATE_KINDS } from '@/lib/company/sections'
 import { LISTING_SIMULATED_READ, SIMULATED_WORDS } from '@/lib/services/registry'   // (pending modules S34) the Integrations cards' stand-in lines · (the restore 2026-10-31, R-262)
@@ -359,8 +359,9 @@ export function UsageGhost() {
             <div key={i} className={tile.tile} data-size="compact">
               <Line w={cycle([110, 120, 90], i)} lh={16} h={10} />
               <Line w={cycle([80, 24, 150], i)} lh={null} h={20} className={tile.ghostValue} />
-              <Line w={cycle(['62%', '30%', '54%'], i)} lh={null} h={10} className={tile.ghostHelp} />
-              {i === 0 ? <span className={plan.tileBar} /> : i === 1 ? <span className={plan.tileNote} style={{ display: 'block', height: 21 }}><Slot kind="chip" w={150} /></span> : null}
+              {/* (r19 regression 2026-12-03 — REG-8355) the month's use reads its comparison as a sentence ("▲ 100% vs the month before"): on a phone's tile it wraps */}
+              {i === 1 ? <HelpLines w="70%" w2="40%" /> : <Line w={cycle(['62%', '30%', '54%'], i)} lh={null} h={10} className={tile.ghostHelp} />}
+              {i === 0 ? <span className={plan.tileBar} /> : null}
             </div>
           ))}
         </div>
@@ -371,7 +372,6 @@ export function UsageGhost() {
           { basis: 240, grow: 240, head: 36, cell: { node: <span className={plan.used}><Bone w="100%" h={6} r={3} style={{ maxWidth: 200 }} /><Line w={64} lh={16} h={10} /></span> } },
           { basis: 120, grow: 120, head: 64, cell: 12 },
           { basis: 170, grow: 170, head: 100, cell: (r) => ({ node: <span className={plan.limitCell}><Line w={cycle([56, 76], r)} lh={20} h={12} /><Slot kind="icon" /></span> }) },
-          { basis: 170, grow: 170, head: 44, cell: 14 },
         ]} />
       </div>
     </CompanyGhostFrame>

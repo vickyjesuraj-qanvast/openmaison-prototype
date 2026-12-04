@@ -14,7 +14,7 @@ import own from './chat-inbox.module.css'   // (the phone pass 2026-11-29, REG-7
 /** (S42 audit C-25) The empty pane's words — the page and its ghost read the same ones. *(invented copy)* (the restore 2026-10-31, R-154) the
     help line back, as it was. */
 export const PICK_TITLE = 'Pick a conversation'
-export const PICK_HELP = 'Its messages open here. A client reads theirs on their page; Team, Direct, Group and Studio ones stay in the studio.'
+export const PICK_HELP = 'Its messages open here. A client reads theirs on their page; every other conversation stays in the studio.'   // (round 19 · LD-34) no jargon: Team, Direct, Group and Studio were one tag, Team
 
 /** (REG-708, gaps build H) The rail's Messages ghost: the header, the search over the list of conversations and the pane beside it (one
     column ≤1024, the list alone). The route's `loading.tsx` and the page's PageReveal draw this same one.

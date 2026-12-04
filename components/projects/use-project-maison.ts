@@ -35,6 +35,7 @@ export function briefFactsOf(d: ProjectDetail): ProjectBriefFacts {
     closing: d.closing ?? null, wonAt: d.wonAt.getTime(), completedAt: p.completedAt?.getTime() ?? null, now: d.now,
     reviewAskedAt: d.reviewAskedAt ?? null,   // (Vicky's pending calls 2026-11-25, R9-12)
     /* (simplify S-01) the brief acts on the top Needs you row and tells the week: what runs now, and the client's wait */
+    holdSaid: !!d.needs?.some((r) => r.kind === 'hold'),   // (Round 19, PRJ-14)
     top: d.needs?.[0] ? headerLabel(d.needs[0], firstOf(lead.name)) : null,
     running: (() => {
       const m = d.schedule?.running[0] ?? d.schedule?.next.find((x) => x.status === 'blocked')

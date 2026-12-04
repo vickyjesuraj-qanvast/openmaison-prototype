@@ -99,6 +99,7 @@
 .fileRow:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .fileName { flex: 1; min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
 .switchRow { display: flex; align-items: center; gap: var(--om-spacing-3); min-height: 36px; cursor: pointer; }
+@media (hover: none) and (max-width: 1024px) { .switchRow.switchRow { min-height: 44px; } }   /* (round 19, PRJ-25) the whole label row is the target for the small switch */
 .switchText { display: flex; flex-direction: column; gap: 2px; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
 
 @media (max-width: 1024px) {

@@ -3,14 +3,14 @@
 import { Fragment, type ReactNode } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Bone } from '@/components/shell/skeleton'
-import { GhostChips, GhostField, GhostTextButton, Line, Slot, Words, labelled } from '@/components/shell/ghost-kit'
+import { GhostChips, GhostField, GhostTextButton, Line, Slot, Words, labelled, phoneOnly } from '@/components/shell/ghost-kit'
 import { CompanyGhostFrame } from '@/components/company/company-ghost-frame'
 import { MODULE_LINKS, moduleLabel, parseSettingsModule, type ModuleLink, type SettingsModule } from '@/lib/settings/modules'   // (One Settings 2026-11-27) one name per module
 import { settingsRowOfModule } from '@/lib/company/sections'   // (One Settings 2026-11-27) the open module's row
 import { SettingsListPageGhost, useHasSettingsList } from '@/components/company/settings-list'
 import { DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_VISIBILITY, DEFAULT_QUOTE_APPROVAL, DEFAULT_QUOTE_RULES, DEFAULT_TEMPLATE_APPROVAL, LEAD_VISIBILITY_OPTIONS, QUOTE_APPROVAL_OPTIONS, QUOTE_APPROVER_OPTIONS, SEND_CHECKS_WORDS, HOLD_DOWNLOADS_WORDS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, visibilityHelp, VISIBILITY_POINTER } from '@/lib/settings/types'
 import {
-  APPROVAL_RULES, AREAS_CARD, NO_MOBILE, COST_APPROVALS_WORDS, DOCUMENT_NUMBERS_HELP, FEE_FIRST_WORDS, STOP_WHEN_CLOSED, FINANCE_GROUP_LABELS, VO_BILLING_WORDS, FINANCE_PROFILE_POINTER, HOW_LEADS_MOVE_NOTE, INVOICES_HELP,
+  APPROVAL_RULES, AREAS_CARD, NO_MOBILE, COST_APPROVALS_WORDS, DOCUMENT_NUMBERS_HELP, FEE_FIRST_WORDS, STOP_WHEN_CLOSED, FINANCE_GROUP_LABELS, VO_BILLING_WORDS, HOW_LEADS_MOVE_NOTE, INVOICES_HELP,
   INVOICE_APPROVAL_POINTER, LEAD_SOURCES_HELP, LEAD_STAGES_HELP, NOTIFICATIONS_HELP, OWNER_APPROVALS_HELP, OWNER_APPROVALS_TITLE, PROJECTS_MONEY_POINTER, PROJECTS_VISIBILITY_POINTER, ROLES_TITLE, WORDING_WORDS,
   PAYMENT_TERMS_HELPER, PROJECT_NUMBERS_HELP, PROJECT_NUMBER_HELPERS, STAGE_ASK_WORDS, STAGE_RECORDS, STUDIO_STAGE_RECORD, STUDIO_STAGES_LINE, UNTOUCHED_HELP, UPDATE_REVIEW_WORDS, WHO_MAY_HELP, WHO_SEES_LEADS_MORE,
   financeModuleHelp, leadsModuleHelp, linkedText, MENU_CARDS, MENU_DOOR, dashboardSwitchLine, menuModuleHelp, projectsModuleHelp, quotesModuleHelp, studioHelp, type Linked,
@@ -64,7 +64,7 @@ import { isPartner } from '@/lib/studios/partner-words'
  */
 /* (the restore 2026-10-31, R-292…R-295) a module's head is its title, its help, the *Kept in Company:* links, the Your profile line and, for a
    module that sets them, its pointers — as ModuleHead draws them again; (the calm UI build, 5-05) Notifications' head keeps its Sent messages door */
-type Head = { title: string; help: string; pointers?: readonly (string | Linked)[]; nested?: boolean; door?: string; /** (the menu, 2026-11-19) a help line right under the help — Roles & access' door to Settings › Menu */ under?: string }
+type Head = { title: string; help: string; pointers?: readonly (string | Linked)[]; nested?: boolean; door?: string; /** (the menu, 2026-11-19) a help line right under the help — Roles & access' door to Settings › Menu */ under?: string; /** (round 19, ST-17) the head keeps its door to the member's own notifications (ModuleHead `yoursHash`) */ yours?: boolean }
 /* (pending modules S31) the open studio's name, as the help lines print it (the app shell's seed — the demo's "Demo Studio" in its base) */
 const headsFor = (STUDIO: string): Record<SettingsModule, Head> => ({
   studio: { title: 'Roles & access', help: studioHelp(STUDIO), under: linkedText(MENU_DOOR) },   /* (one-home N-06) · (pending modules S14) the module's name and help */
@@ -76,8 +76,8 @@ const headsFor = (STUDIO: string): Record<SettingsModule, Head> => ({
   projects: { title: moduleLabel('projects'), help: projectsModuleHelp(STUDIO), nested: true, pointers: [PROJECTS_VISIBILITY_POINTER, PROJECTS_MONEY_POINTER] },
   quotes: { title: moduleLabel('quotes'), help: quotesModuleHelp(STUDIO) },
   /* (gaps build F1) · (simplify S-15) where how a client pays is kept */
-  finance: { title: moduleLabel('finance'), help: financeModuleHelp(STUDIO), nested: true, pointers: [FINANCE_PROFILE_POINTER] },
-  notifications: { title: 'Studio notifications', help: NOTIFICATIONS_HELP, door: WORDING_WORDS.sent },
+  finance: { title: moduleLabel('finance'), help: financeModuleHelp(STUDIO), nested: true },   /* (round 19, ST-17) its fourth line is each door's hover words now — (r19 regression 2026-12-03, a bug fix) still nested: the page wraps its ModuleHead in a sectionHead (finance-settings.tsx), so dropping `nested` with the pointer lifted every block 56 */
+  notifications: { title: 'Studio notifications', help: NOTIFICATIONS_HELP, door: WORDING_WORDS.sent, yours: true },
 })
 /** (the phone pass 2026-11-29 — REG-7380) the card helps the page folds on a phone (FoldText) — the ghost folds the same ones */
 const FOLDED_HELPS = new Set<string>([LEAD_STAGES_HELP, COST_VISIBILITY_HELP, ...[true, false].map((p) => `${visibilityHelp(p)}${linkedText(WHO_SEES_LEADS_MORE)}`)])   // (round 18 lane F, REG-7980) a partner's and a non-partner's
@@ -166,7 +166,7 @@ function ModuleHeadGhost({ head, links: all, readOnly }: { head: Head; links: re
       <div className={styles.foldAfter}>
         {head.under ? <Words className={styles.settingHelp}>{head.under}</Words> : null}
         {head.door ? <Words className={styles.headDoor}>{head.door}</Words> : null}
-        <Words className={styles.foldYours}>{`${YOURS_LINE.words} ${YOURS_LINE.label}.`}</Words>
+        {head.yours ? <Words className={styles.foldYours}>{`${YOURS_LINE.words} ${YOURS_LINE.label}.`}</Words> : null}
       </div>
       {/* (pending modules S14 — found on the way) the one read-only line every module draws under its title for whoever may only read it
           (ModuleHead `readOnly`) — the ghost drew none, so a Designer's page moved down on reveal */}
@@ -174,7 +174,7 @@ function ModuleHeadGhost({ head, links: all, readOnly }: { head: Head; links: re
       <div className={styles.headDoors}>
         {links.length ? <div className={styles.moduleLinks}><Words className={styles.settingHelp}>{RELATED_WORDS}</Words>{links.map((l) => <GhostTextButton key={l.label} icon label={l.label} className={styles.doorGhost} />)}</div> : null}
         {/* (pending modules S46C · M2) the line every module draws for every role: where a member's own settings are */}
-        <div className={styles.moduleLinks}><Words className={styles.settingHelp}>{YOURS_LINE.words}</Words><GhostTextButton icon label={YOURS_LINE.label} className={styles.doorGhost} /></div>
+        {head.yours ? <div className={styles.moduleLinks}><Words className={styles.settingHelp}>{YOURS_LINE.words}</Words><GhostTextButton icon label={YOURS_LINE.label} className={styles.doorGhost} /></div> : null}
       </div>
     </div>
   )
@@ -201,7 +201,7 @@ export function SettingsGhost() {
   const row = settingsRowOfModule(open)
   const listed = useHasSettingsList()
   return (
-    <CompanyGhostFrame title={ROW_TITLE_W[row.key] ?? 92} row={row.key} label="Loading settings"
+    <CompanyGhostFrame title={ROW_TITLE_W[row.key] ?? 92} row={row.key} label="Loading settings" actions={open === 'finance' && runs ? [{ desk: 92 }, { desk: 62 }] : []}   /* (round 19, ST-18) Document numbers' one Discard · Save stands in the header */
                        phonePage={!asked && listed ? <SettingsListPageGhost from={!!params.get('from')} /> : undefined}>
       <section className={styles.panel}>
         <ModuleHeadGhost head={headsFor(studioName)[open]} links={links} readOnly={!runs && !desk} />
@@ -529,7 +529,8 @@ function FinanceCards({ runs, keeper }: { runs: boolean; keeper: boolean }) {
             </div>
           ))}
         </div>
-        {runs ? <div className={styles.settingActions}><Slot kind="btn" w={84} /><Slot kind="btn" w={154} /></div> : null}
+        {/* (r19 regression 2026-12-03 — REG-8361) Document numbers' Discard · Save stand in the page header from 768 (the frame's `actions`); only a phone keeps them in the card */}
+        {runs ? <div className={`${styles.settingActions} ${phoneOnly}`}><Slot kind="btn" w={84} /><Slot kind="btn" w={154} /></div> : null}
       </div>
       <div className={styles.cardGroup}>
         <h3 className={styles.groupLabel}><span className={styles.foldTitle}><span className={styles.foldChevron} data-open="true"><Bone w={16} h={16} r={4} /></span><Words>{FINANCE_GROUP_LABELS.in}</Words></span></h3>

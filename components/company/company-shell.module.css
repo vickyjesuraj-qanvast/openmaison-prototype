@@ -24,3 +24,5 @@
 }
 /* the frame's ghost (company-ghost-frame.tsx): the list's ghost and the row's, side by side inside the ghost's sheet */
 .framedGhost { flex: 1; min-width: 0; min-height: 0; display: flex; }
+/* (round 19, lane M — ST-21) a phone held sideways: the page header scrolls away (page-header.module.css), the strip pins at the top */
+@media screen and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) { .stickyTabs.stickyTabs { top: 0; } }
