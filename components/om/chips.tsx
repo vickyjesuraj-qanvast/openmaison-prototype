@@ -7,8 +7,11 @@ import styles from './chips.module.css'
  * A chip: its value and words; `disabled` refuses it alone (the group stays live — say why in a line under the group, never in a
  * native title); `swatch` puts a 12px colour dot before the words (any CSS background — a colour, a photo, a motif).
  */
-export type ChipOption = string | { value: string; label: string; disabled?: boolean; swatch?: string | null }
-const norm = (o: ChipOption) => (typeof o === 'string' ? { value: o, label: o } : o)
+export type ChipOption = string | { value: string; label: string; disabled?: boolean; swatch?: string | null
+  /** (Dane's review 2026-12-04 — additive) a small primary dot after the words: something unread inside (the bell's chips); `mark` is what it says to
+      assistive tech ("unread"). Unset: the chip as ever. */
+  mark?: string | null }
+const norm = (o: ChipOption): { value: string; label: string; disabled?: boolean; swatch?: string | null; mark?: string | null } => (typeof o === 'string' ? { value: o, label: o } : o)
 
 type Single = {
   multiple?: false
@@ -65,6 +68,7 @@ export function Chips(props: Common & (Single | Multi)) {
   }
   /* the one Tab stop of a radio group: the picked chip, else the first that can be picked */
   const stop = list.find((o) => picked.has(o.value) && !o.disabled)?.value ?? list.find((o) => !o.disabled)?.value
+  const markOf = (o: { mark?: string | null }) => (o.mark ? <><span className={styles.mark} aria-hidden /><span className="visually-hidden">, {o.mark}</span></> : null)
   const dot = (o: { swatch?: string | null }) => (o.swatch ? <span className={styles.swatch} style={{ ['--chip-sw' as string]: o.swatch } as CSSProperties} aria-hidden /> : null)
   return (
     <div className={className ? `${styles.chips} ${className}` : styles.chips} role={props.multiple ? 'group' : 'radiogroup'} aria-label={label} aria-disabled={disabled || undefined} data-testid={testId}
@@ -72,15 +76,15 @@ export function Chips(props: Common & (Single | Multi)) {
       {list.map((o) => {
         const on = picked.has(o.value), off = disabled || !!o.disabled
         return props.multiple ? (
-          <button key={o.value} type="button" className={styles.chip} data-selected={on || undefined} aria-pressed={on} disabled={off} onClick={() => press(o.value)}>{dot(o)}{o.label}</button>
+          <button key={o.value} type="button" className={styles.chip} data-selected={on || undefined} aria-pressed={on} disabled={off} onClick={() => press(o.value)}>{dot(o)}{o.label}{markOf(o)}</button>
         ) : (
           props.trail ? (
             <span key={o.value} className={styles.chipBox} data-chip-box="" data-selected={on || undefined} data-disabled={off || undefined}>
-              <button type="button" role="radio" aria-checked={on} className={`${styles.chip} ${styles.chipIn}`} data-selected={on || undefined} disabled={off} tabIndex={o.value === stop ? 0 : -1} onClick={() => press(o.value)}>{dot(o)}{o.label}</button>
+              <button type="button" role="radio" aria-checked={on} className={`${styles.chip} ${styles.chipIn}`} data-selected={on || undefined} disabled={off} tabIndex={o.value === stop ? 0 : -1} onClick={() => press(o.value)}>{dot(o)}{o.label}{markOf(o)}</button>
               {props.trail(o.value, on)}
             </span>
           ) : (
-            <button key={o.value} type="button" role="radio" aria-checked={on} className={styles.chip} data-selected={on || undefined} disabled={off} tabIndex={o.value === stop ? 0 : -1} onClick={() => press(o.value)}>{dot(o)}{o.label}</button>
+            <button key={o.value} type="button" role="radio" aria-checked={on} className={styles.chip} data-selected={on || undefined} disabled={off} tabIndex={o.value === stop ? 0 : -1} onClick={() => press(o.value)}>{dot(o)}{o.label}{markOf(o)}</button>
           )
         )
       })}

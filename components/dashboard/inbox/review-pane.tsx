@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useHeld } from '@/components/om/use-held'   // (Dane's review 2026-12-04)
 import { Button } from '@/components/ds'
 import { Drawer, DrawerAction } from '@/components/om/drawer'
 import { Icon } from '@/components/om/icon'
@@ -27,10 +28,13 @@ export function ReviewPane({ row, busy, onClose, onApprove, onBack, onStep, canS
   canStep: { prev: boolean; next: boolean }
 }) {
   const router = useRouter()
-  const r = row?.review ?? null
+  /* (Dane's review 2026-12-04) the pane slides out on the record it showed — its words stay while it goes (useHeld); `live` is whether it is open */
+  const live = !!row?.review
+  const shown = useHeld(row)
+  const r = shown?.review ?? null
   const go = (href: string) => leaveThen(() => router.push(href))
   /* J / K inside the pane step it (the page's own J / K walk the list — the house key layer leaves a dialog's keys to it) */
-  const open = !!row && !!r
+  const open = live
   useEffect(() => {
     if (!open) return
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -55,7 +59,7 @@ export function ReviewPane({ row, busy, onClose, onApprove, onBack, onStep, canS
     </>
   ) : undefined
   return (
-    <Drawer open={!!row && !!r} title={r?.title ?? ''} width="wide" onClose={onClose} label={r ? `Review — ${r.title}` : undefined} footer={footer}
+    <Drawer open={live} title={r?.title ?? ''} width="wide" onClose={onClose} label={r ? `Review — ${r.title}` : undefined} footer={footer}
             actions={r ? (
               <>
                 {canStep.prev || canStep.next ? (

@@ -2,6 +2,7 @@
 
 import { usePlanLock } from '@/components/credits/credits-client'
 import { useEffect, useState, type ReactNode } from 'react'
+import { useHeld } from '@/components/om/use-held'   // (Dane's review 2026-12-04)
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
@@ -123,7 +124,10 @@ export function useCosts(h: CostsHost) {
   const linkOf = (p: { vendorToken: string | null }) => (p.vendorToken ? `${origin}/po/${p.vendorToken}` : '')
 
   /* the panel's PO history (its Activity lines), read when it opens and again whenever the PO moves */
-  const panelPo = panel?.kind === 'po' ? h.summary.pos.find((p) => p.id === panel.id) ?? null : null
+  /* (Dane's review 2026-12-04) the panel slides out on the record it showed: its records read from the held panel (useHeld), `open` from the live one */
+  const shownPanel = useHeld(panel)
+  const panelOpen = panel !== null
+  const panelPo = shownPanel?.kind === 'po' ? h.summary.pos.find((p) => p.id === shownPanel.id) ?? null : null
   const panelPoId = panelPo?.id ?? null
   const stamp = panelPo ? `${panelPo.status}|${panelPo.updatedAt}|${panelPo.vendorAnsweredAt}|${panelPo.sentAt}|${panelPo.submittedAt}|${panelPo.paidMinor}|${panelPo.deliveredAt}` : ''
   useEffect(() => {
@@ -533,14 +537,14 @@ export function useCosts(h: CostsHost) {
     }),
   })
   /* ── the panel ── */
-  const panelBill = panel?.kind === 'bill' ? h.summary.bills.find((b) => b.id === panel.id) ?? null : null
-  const panelExpense = panel?.kind === 'expense' ? h.summary.expenses.find((e) => e.id === panel.id) ?? null : null
+  const panelBill = shownPanel?.kind === 'bill' ? h.summary.bills.find((b) => b.id === shownPanel.id) ?? null : null
+  const panelExpense = shownPanel?.kind === 'expense' ? h.summary.expenses.find((e) => e.id === shownPanel.id) ?? null : null
   const payRows = (pick: (p: PayoutRecord) => boolean) => h.summary.payouts.filter(pick).map((p) => ({ id: p.id, text: <>{displayDate(new Date(p.paidOn))} · {methodLabel(p.method)}{p.advance ? ' · the advance' : ''}{p.reference ? ` · ${p.reference}` : ''}</>, amount: p.amountMinor, reversed: p.reversedAt ? p.reverseReason ?? '' : null }))
   const nextAsAction = (n: Next) => (n ? [{ label: n.label, run: n.run, primary: true, testId: `panel-${n.testId ?? 'next'}` }] : [])
   /* (simplify S-10 · F1 §6.9.2) the panel's ⋮ never repeats its primary (Approve twice, Pay and Pay the vendor) — nor Open, the panel itself */
   const panelMenu = (items: RowAction[], n: Next) => items.filter((a) => a.label !== 'Open' && !(n?.act && a.act === n.act))
   const panelNode: ReactNode = panelPo ? (
-    <CostPanel open title={`${panelPo.number} · ${vendorOf(panelPo.vendorId)?.name ?? ''}`} testId="po-panel" onClose={() => setPanel(null)} now={h.now}
+    <CostPanel open={panelOpen} title={`${panelPo.number} · ${vendorOf(panelPo.vendorId)?.name ?? ''}`} testId="po-panel" onClose={() => setPanel(null)} now={h.now}
                status={<>{tagOf(PO_STATE_LABEL[panelPo.state], PO_STATE_TONE[panelPo.state])}{panelPo.title ? <span className={money.sub}>{panelPo.title}</span> : null}</>}
                note={panelPo.deliveryLateDays > 0 ? { text: <>{lateDeliveryTitle(panelPo.number, panelPo.deliveryLateDays)} — it was expected on {displayDate(new Date(panelPo.expectedOn!))}.</> }   // (parity map, MO-094) the vendor's lateness: neutral (S-05)
                  : panelPo.state === 'changes' || panelPo.state === 'declined' ? { text: <>{vendorOf(panelPo.vendorId)?.name} {panelPo.state === 'changes' ? 'asked for changes' : 'declined it'}{panelPo.vendorAnswerNote ? `: “${panelPo.vendorAnswerNote}”` : ''}</>, tone: panelPo.state === 'declined' ? 'alert' : undefined }
@@ -573,7 +577,7 @@ export function useCosts(h: CostsHost) {
                actions={[...nextAsAction(poNext(panelPo)), ...(panelPo.deliveryLateDays > 0 && deliverable(panelPo) ? [{ label: 'Mark delivered', run: () => { void markDelivered(panelPo) }, primary: !poNext(panelPo), testId: 'panel-po-delivered' }] : [])]}
                menu={[...panelMenu(poMenu(panelPo), poNext(panelPo)).filter((a) => !(panelPo.deliveryLateDays > 0 && a.act === 'deliver')), ...(panelPo.deliveryLateDays > 0 ? [{ label: `Message ${vendorOf(panelPo.vendorId)?.name ?? 'the vendor'}`, run: () => messageVendor(panelPo), help: 'On WhatsApp — when to expect the delivery' }] : [])]} />
   ) : panelBill ? (
-    <CostPanel open title={`${vendorOf(panelBill.vendorId)?.name ?? 'Bill'} · ${panelBill.reference}`} testId="bill-panel" onClose={() => setPanel(null)} now={h.now}
+    <CostPanel open={panelOpen} title={`${vendorOf(panelBill.vendorId)?.name ?? 'Bill'} · ${panelBill.reference}`} testId="bill-panel" onClose={() => setPanel(null)} now={h.now}
                status={tagOf(BILL_STATE_LABEL[panelBill.state], BILL_STATE_TONE[panelBill.state])}
                /* (S44R, C8) why it waits, and who OKs it — said where the record's own words go */
                note={panelBill.waits ? { text: <>{billWaitWords(panelBill.approvalWhy ?? 'limit', { limitMinor: h.rules.poLimitMinor, po: (() => { const o = panelBill.poId ? h.summary.pos.find((p) => p.id === panelBill.poId) : null; return o ? { number: o.number, totalMinor: o.totalMinor, billedMinor: o.billedMinor } : null })() }, money2)}. {BILL_WAITS_RULE}.</> } : panelBill.note ? { text: panelBill.note } : null}
@@ -600,7 +604,7 @@ export function useCosts(h: CostsHost) {
                history={panelBill.check?.log.length ? panelBill.check.log.map((e, k) => ({ key: `${k}`, at: e.at, text: checkEntryWords(e, (id) => (id === h.viewer.id ? 'You' : personName(id)), money2) })) : undefined}   /* (UAT round 4, row 561) the check's history */
                actions={nextAsAction(billNext(panelBill))} menu={panelMenu(billMenu(panelBill), billNext(panelBill))} />
   ) : panelExpense ? (
-    <CostPanel open title={panelExpense.description} testId="expense-panel" onClose={() => setPanel(null)} now={h.now}
+    <CostPanel open={panelOpen} title={panelExpense.description} testId="expense-panel" onClose={() => setPanel(null)} now={h.now}
                status={tagOf(EXPENSE_STATE_LABEL[panelExpense.state], EXPENSE_STATE_TONE[panelExpense.state])}
                note={panelExpense.state === 'sent_back' && panelExpense.reviewNote ? { text: <>Sent back by {personName(panelExpense.reviewedBy)}: “{panelExpense.reviewNote}”</> } : panelExpense.note ? { text: panelExpense.note } : null}
                facts={[

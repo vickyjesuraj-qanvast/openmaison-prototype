@@ -19,6 +19,7 @@ export function Tabs({
   'aria-label': ariaLabel,
   className,
   onSoon,
+  onSelect,
 }: {
   /** (REG-645) A tab marked `soon` is a module still to come: it stays in the row and answers with `onSoon` (the house "Coming soon").
       (gaps build, package A — 12) `count`: what is still to do there, as the DS Badge's count after the label (the rail's and the Tools tiles'
@@ -34,6 +35,9 @@ export function Tabs({
   'aria-label'?: string
   className?: string
   onSoon?: () => void
+  /** (Dane's review 2026-12-04 — additive) tabs that switch in place, inside a panel: each tab is a button whose `href` is its key, a press (or ←→)
+      calls this with it, and the strip takes no page keys (no `data-kb-tabs`, no number hints: 1–9 stay the page's). Unset: routed links, as ever. */
+  onSelect?: (href: string) => void
 }) {
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
@@ -47,6 +51,7 @@ export function Tabs({
     else next = current >= tabs.length - 1 ? 0 : current + 1
     e.preventDefault()
     tabs[next]?.focus()
+    if (onSelect) tabs[next]?.click()   // in place, the focused tab is the shown one
   }
 
   const hasActive = items.some((t) => t.href === activeHref)
@@ -72,12 +77,26 @@ export function Tabs({
 
   return (
     /* (REG-713) `data-kb-tabs`: the numbers 1–9 switch these tabs (the key layer presses the tab), and each tab's tooltip names its number */
-    <div ref={listRef} role="tablist" aria-label={ariaLabel} className={className ? `${styles.tabs} ${className}` : styles.tabs} onKeyDown={onKeyDown} data-kb-tabs="">
+    <div ref={listRef} role="tablist" aria-label={ariaLabel} className={className ? `${styles.tabs} ${className}` : styles.tabs} onKeyDown={onKeyDown} data-kb-tabs={onSelect ? undefined : ''}>
       {/* (REG-7201) the edge that has more fades (≤1024; nothing at a desk — `display: none` there, so its row is the mock's) */}
       <span className={styles.fadeStart} aria-hidden />
       {items.map((t, i) => {
         const selected = t.href === activeHref
         if (t.soon) return <button key={t.href} type="button" role="tab" aria-selected={false} tabIndex={-1} className={styles.tab} onClick={onSoon}>{t.label}</button>
+        const inner = (
+          <>
+            {t.count ? <span className={styles.withCount}>{t.label}{t.countLabel
+              ? <CountTap label={t.countLabel}><Badge variant="count" count={t.count} aria-label={t.countLabel} className={t.countTone === 'late' ? undefined : styles.quietCount} /></CountTap>
+              : <Badge variant="count" count={t.count} aria-label={`${t.count} to do`} className={t.countTone === 'late' ? undefined : styles.quietCount} />}</span> : t.label}
+            {selected ? <span className={styles.ink} aria-hidden /> : null}
+          </>
+        )
+        /* no tooltip in place: the tab says its own name, its count's words are the count's label, and a panel that focuses its tab on open
+           would raise a bubble over its own list */
+        if (onSelect) return (
+          <button key={t.href} type="button" role="tab" aria-selected={selected} tabIndex={selected || (!hasActive && i === 0) ? 0 : -1} className={styles.tab}
+                  data-tab={t.href} onClick={() => onSelect(t.href)}>{inner}</button>
+        )
         return (
           /* (parity P-06) every tab names itself on hover — a tab past the ninth used to have no tooltip at all; its number shows where the key
              layer answers one (1–9, components/shell/shortcuts/shortcuts-layer.tsx) */
@@ -95,10 +114,7 @@ export function Tabs({
                prefetch only fetches the loading boundary — which is precisely the flash we are trying to remove. */
             prefetch
           >
-            {t.count ? <span className={styles.withCount}>{t.label}{t.countLabel
-              ? <CountTap label={t.countLabel}><Badge variant="count" count={t.count} aria-label={t.countLabel} className={t.countTone === 'late' ? undefined : styles.quietCount} /></CountTap>
-              : <Badge variant="count" count={t.count} aria-label={`${t.count} to do`} className={t.countTone === 'late' ? undefined : styles.quietCount} />}</span> : t.label}
-            {selected ? <span className={styles.ink} aria-hidden /> : null}
+            {inner}
           </Link>
           </Tooltip>
         )

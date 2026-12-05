@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useHeld } from '@/components/om/use-held'   // (Dane's review 2026-12-04)
 import { AssignPopover } from '@/components/leads/assign-popover'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { useSnackbar } from '@/components/om/snackbar'
@@ -59,7 +60,10 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
   /* (the to-do consistency round 2026-11-20) a project's to-do keeps its Milestone row here too, as on its To-dos tab (fix-A, A-17) */
   const milestones = data.milestones ?? []
   const me = team.find((m) => m.isYou) ?? team[0]
-  const task = openId ? tasks.find((t) => t.id === openId) ?? null : null
+  /* (Dane's review 2026-12-04) the panel slides out on the to-do it showed (useHeld); `open` is the live one */
+  const heldId = useHeld(openId)
+  const task = heldId ? tasks.find((t) => t.id === heldId) ?? null : null
+  const open = openId !== null
   /* (Leads on the move, L4 — C-24) a finger's panel opens on the task (name, When with its presets, Who), as the Tasks tab's does */
   const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: a side panel is right at 844 (the Drawer's own rule)
   const compact = useMediaQuery(TOUCH_TABLET) || phone
@@ -67,7 +71,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
 
   const [view, setView] = useState<'task' | 'comments'>('task')
   const [shownId, setShownId] = useState(openId)
-  if (shownId !== openId) { setShownId(openId); setView('task') }   // each task opens on its own panel, never on the last one's comments
+  if (shownId !== openId) { setShownId(openId); if (openId !== null) setView('task') }   // each task opens on its own panel, never on the last one's comments — (Dane's review 2026-12-04) and a close keeps the view it slides out on
   const [assign, setAssign] = useState<{ el: HTMLElement; top: number; left: number } | null>(null)
   const [manageTags, setManageTags] = useState(false)
   const [deletingComment, setDeletingComment] = useState<string | null>(null)
@@ -130,7 +134,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
   return (
     <>
       {task && view === 'task' ? (
-        <TaskPanel
+        <TaskPanel open={open}
           task={task} team={team} tags={tags} now={now} compact={compact}
           onClose={onClose}
           onOpenInTasks={() => onOpenInTasks(task.id)}
@@ -149,7 +153,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
         />
       ) : null}
       {task && view === 'comments' && me ? (
-        <CommentsPanel
+        <CommentsPanel open={open}
           task={task} me={me} now={now}
           onBack={() => setView('task')}
           onClose={onClose}
@@ -165,7 +169,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
         onConfirm={() => { const id = deletingComment; setDeletingComment(null); if (id) void run('delete the comment', () => deleteComment(id), 'Comment deleted') }}
       />
       {/* Raised above the panel (Drawer, z 100) while it is open — the Tasks tab's popover host (T1). */}
-      <div className={styles.popovers} data-raised={task ? '' : undefined}>
+      <div className={styles.popovers} data-raised={open ? '' : undefined}>
         <AssignPopover
           open={!!assign && !!task}
           team={team}

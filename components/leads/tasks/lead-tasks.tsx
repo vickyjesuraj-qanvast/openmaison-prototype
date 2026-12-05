@@ -3,6 +3,7 @@
 import { useRememberShape } from '@/lib/ghost-shape'
 import { leadTabShape } from '@/components/leads/detail/tab-ghost-for'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useHeld } from '@/components/om/use-held'   // (Dane's review 2026-12-04) the panel slides out on its last to-do
 import { useRouter, useSearchParams } from 'next/navigation'
 import { AssignPopover } from '@/components/leads/assign-popover'
 import { DatePicker } from '@/components/om/date-picker'
@@ -134,7 +135,7 @@ const rowText = (t: TaskRow, now: number): (string | null | undefined)[] => [
  * tooltips, coming-soon on inert affordances, picker-only dates, unseen band). Specs: design-source/context/lead-tasks/.
  */
 /** `leadId` null = the rail's Tasks page (REG-466): every lead's tasks and the studio's own, with a Lead column, a scope chip and Lead / Stage filters. */
-export function LeadTasks({ leadId, data, header, base: baseProp, views, notice, approvals, listHref: listHrefProp }: { leadId: string | null; data: LeadTasksData & { leads?: TaskLead[]; projectLeads?: TaskLead[] }; /** (REG-466) The rail page's L1 header, given Add Task and the kebab to carry as the Leads header carries Add Lead. */ header?: (controls: { add: ReactNode; more: ReactNode }) => ReactNode
+export function LeadTasks({ leadId, data, header, base: baseProp, views, notice, listHref: listHrefProp }: { leadId: string | null; data: LeadTasksData & { leads?: TaskLead[]; projectLeads?: TaskLead[] }; /** (REG-466) The rail page's L1 header, given Add Task and the kebab to carry as the Leads header carries Add Lead. */ header?: (controls: { add: ReactNode; more: ReactNode }) => ReactNode
   /** (REG-913) Whose page the tab sits on — `/projects/<id>` when a project carries the lead's tasks on; the lead's own page by default. */
   base?: string
   /** (simplify S-03 · S-06) On a project: the Tasks group's view switch in the toolbar's title place; the lead's own tab passes none. */
@@ -245,7 +246,9 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
      pill, its choices and a member's own choice are every studio's. */
   const choices = groupByChoices(place)
   const storedGroup = useTodoGroup(place)
-  const [chosenGroup, setChosenGroup] = useState<TaskGroupBy | null>(() => { const v = params.get('group'); return isTaskGroupBy(v) && choices.includes(v) ? v : null })
+  /* (Dane's review 2026-12-04, for Vicky) the rail page has no due chips now — a `?due=` landing (the menu's To-dos dot, Maison AI's "Open My to-dos")
+     opens the list grouped by due date for the visit, Overdue and Today first with their counts (REG-5659's reading), never a narrowing nobody can see */
+  const [chosenGroup, setChosenGroup] = useState<TaskGroupBy | null>(() => { const v = params.get('group'); return isTaskGroupBy(v) && choices.includes(v) ? v : studio && (DUE_LANDINGS as readonly string[]).includes(params.get('due') ?? '') && choices.includes('due') ? 'due' : null })
   const group: TaskGroupBy = chosenGroup ?? storedGroup ?? studioTodoGroup()
   const boardBy: TaskGroupBy = group === 'none' ? 'due' : group
   const shownGroup: TaskGroupBy = listView === 'kanban' ? boardBy : group
@@ -390,6 +393,12 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
   const [openAfter, setOpenAfter] = useState<string | null>(null)
   if (openAfter && tasks.some((t) => t.id === openAfter)) { setOpenId(openAfter); setPanelView('task'); setFocusName((n) => n + 1); setOpenAfter(null) }   // render-phase adjust
   const openTask = tasks.find((t) => t.id === openId) ?? null
+  /* (Dane's review 2026-12-04) the panel slides out on the to-do it showed (useHeld), and a to-do opened afresh opens on its own panel, never on
+     the last one's comments (the comments' close used to reset that at once, which cut the slide) */
+  const heldId = useHeld(openId)
+  const heldTask = heldId ? tasks.find((t) => t.id === heldId) ?? null : null
+  const [panelFor, setPanelFor] = useState(openId)
+  if (panelFor !== openId) { if (openId !== null && panelFor === null) setPanelView('task'); setPanelFor(openId) }
   if (openId && !openTask) setOpenId(null)   // deleted under an open panel
   const [assign, setAssign] = useState<(Anchored & { taskId: string }) | null>(null)
   const [tagsFor, setTagsFor] = useState<(Anchored & { taskId: string }) | null>(null)
@@ -655,9 +664,12 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
     {header ? header({ add: tasks.length === 0 && !adding ? null : <AddTaskButton header onAdd={(kind) => (kind === 'new' ? startAdd() : setChooseTemplate(true))} />, more: <TasksMoreButton onMenu={menuAction} templates={mayManageTemplates} group={tasks.length === 0 && !adding ? undefined : groupCtl} /> }) : null}
     <div className={styles.tab} data-open={openId ? '' : undefined} data-studio={studio || undefined}>
       {notice}
-      <TasksToolbar approvals={studio ? approvals : undefined} onColumns={phone || listView === 'kanban' ? undefined : () => setColumnsOpen(true)}   /* (D2) the Kanban has no columns to set */
+      <TasksToolbar onColumns={phone || listView === 'kanban' ? undefined : () => setColumnsOpen(true)}   /* (D2) the Kanban has no columns to set */
         scope={studio ? { value: scope, onChange: (v) => { setScope(v); setTodo(null) }, count: openCount, default: defaultScope, whole: { value: whole, default: wholeDefault, onChange: (w) => { setScope('all'); setWholeChosen(w); setTodo(null) } } } : undefined}
-        todos={studio ? (Object.keys(TODO_TEST) as Todo[]).filter((k) => todoHeld[k] > 0 && chipShown(k, scope) && (!chipsAside || activeTodo === k)).map((k) => ({
+        /* (Dane's review 2026-12-04, for Vicky) the strip's Overdue · Today · Upcoming · Unassigned pills are gone from the rail page: Grouped by
+           Due date heads Overdue and Today, Unassigned is the scope pill's row again; a pill still shows only to let go of a narrowing kept from
+           before (`activeTodo`) */
+        todos={studio ? (Object.keys(TODO_TEST) as Todo[]).filter((k) => activeTodo === k && todoHeld[k] > 0 && chipShown(k, scope) && (!chipsAside || activeTodo === k)).map((k) => ({
           key: k, label: `${TODO_LABEL[k]} · ${todoCounts[k]}`, short: String(todoCounts[k]), icon: TODO_ICON[k], selected: activeTodo === k, onClick: () => setTodo((t) => (t === k ? null : k)),
         })) : undefined}
         searchPlaceholder={studio ? `Search ${T.many}` : undefined}   /* (D6) the Leads listing's short placeholder; the box still matches every word the row shows (REG-274) */
@@ -741,31 +753,31 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice,
         </div>
       </PortalMenu>
 
-      {openTask && panelView === 'task' ? (
-        <TaskPanel
-          lead={studio ? (openTask?.lead ?? null) : undefined}
-          task={openTask} team={team} tags={tags} now={now} focusName={focusName} compact={compact}
+      {heldTask && panelView === 'task' ? (
+        <TaskPanel open={openTask !== null}
+          lead={studio ? (heldTask?.lead ?? null) : undefined}
+          task={heldTask} team={team} tags={tags} now={now} focusName={focusName} compact={compact}
           onClose={() => setOpenId(null)}
           onComments={() => setPanelView('comments')}
-          onAttach={() => setAttachFor(openTask.id)}
-          onMenu={(action) => (action === 'template' ? setSaveTemplateFor([openTask.id]) : setDeleting({ ids: [openTask.id], all: false }))}
-          onChange={(patch) => run(`save the ${T.one}`, () => updateTask(openTask.id, patch), { message: `${T.One} updated`, key: `task-saved-${openTask.id}` })}   /* (REG-326) the blur-saved fields confirm, as Members do; (Dane UAT 5.05) one line for a run of picks — the day, the hour, the minute — not a stack */
-          onAssign={(anchor) => openAssign(openTask, anchor)}
-          onTags={(tagIds) => { void run('update the tags', () => setTaskTags(openTask.id, tagIds), 'Tags updated') }}
-          onCreateTag={(name) => { void createAndTag(openTask, name) }}
+          onAttach={() => setAttachFor(heldTask.id)}
+          onMenu={(action) => (action === 'template' ? setSaveTemplateFor([heldTask.id]) : setDeleting({ ids: [heldTask.id], all: false }))}
+          onChange={(patch) => run(`save the ${T.one}`, () => updateTask(heldTask.id, patch), { message: `${T.One} updated`, key: `task-saved-${heldTask.id}` })}   /* (REG-326) the blur-saved fields confirm, as Members do; (Dane UAT 5.05) one line for a run of picks — the day, the hour, the minute — not a stack */
+          onAssign={(anchor) => openAssign(heldTask, anchor)}
+          onTags={(tagIds) => { void run('update the tags', () => setTaskTags(heldTask.id, tagIds), 'Tags updated') }}
+          onCreateTag={(name) => { void createAndTag(heldTask, name) }}
           onManageTags={() => setManageTags(true)}
-          onToggleDone={() => { void toggleDone(openTask) }}
-          milestones={milestones.length ? { options: milestones, onPick: (id) => { void run(id ? `put the ${T.one} in the milestone` : `take the ${T.one} out of its milestone`, () => setTaskMilestone(openTask.id, id), id ? `Moved into ${milestones.find((m) => m.id === id)?.title ?? 'the milestone'}` : 'Taken out of its milestone', { refresh: true }) } } : undefined}   /* (fix-A, A-17) */
-          outside={{ onAdd: () => setOutsideFor(openTask.id), onEdit: () => setOutsideFor(openTask.id), onSend: () => sendOutside(openTask), onRemove: () => { void saveOutside(openTask, null) } }}   /* (gaps build, package C — M-03) */
-          onDetach={(fileId) => { void run('remove the file', () => detachFile(openTask.id, fileId), 'File removed') }}
+          onToggleDone={() => { void toggleDone(heldTask) }}
+          milestones={milestones.length ? { options: milestones, onPick: (id) => { void run(id ? `put the ${T.one} in the milestone` : `take the ${T.one} out of its milestone`, () => setTaskMilestone(heldTask.id, id), id ? `Moved into ${milestones.find((m) => m.id === id)?.title ?? 'the milestone'}` : 'Taken out of its milestone', { refresh: true }) } } : undefined}   /* (fix-A, A-17) */
+          outside={{ onAdd: () => setOutsideFor(heldTask.id), onEdit: () => setOutsideFor(heldTask.id), onSend: () => sendOutside(heldTask), onRemove: () => { void saveOutside(heldTask, null) } }}   /* (gaps build, package C — M-03) */
+          onDetach={(fileId) => { void run('remove the file', () => detachFile(heldTask.id, fileId), 'File removed') }}
         />
       ) : null}
-      {openTask && panelView === 'comments' ? (
-        <CommentsPanel
-          task={openTask} me={me} now={now}
+      {heldTask && panelView === 'comments' ? (
+        <CommentsPanel open={openTask !== null}
+          task={heldTask} me={me} now={now}
           onBack={() => setPanelView('task')}
-          onClose={() => { setOpenId(null); setPanelView('task') }}
-          onAdd={(body) => { void run('post the comment', () => addComment(openTask.id, body)) }}
+          onClose={() => setOpenId(null)}
+          onAdd={(body) => { void run('post the comment', () => addComment(heldTask.id, body)) }}
           onEdit={(id, body) => { void run('save the comment', () => editComment(id, body)) }}
           onDelete={setDeletingComment}
         />

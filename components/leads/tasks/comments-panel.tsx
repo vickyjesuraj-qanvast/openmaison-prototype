@@ -22,8 +22,10 @@ import styles from './comments-panel.module.css'
  * Every comment carries the kebab (the mock shows it on both); "Edit" is offered only on my own comments, "Delete" on all.
  */
 export function CommentsPanel({
-  task, me, now, onBack, onClose, onAdd, onEdit, onDelete,
+  task, me, now, onBack, onClose, onAdd, onEdit, onDelete, open = true,
 }: {
+  /** (Dane's review 2026-12-04) false while it slides away — the host keeps the last to-do mounted so the Drawer plays its exit (useHeld) */
+  open?: boolean
   task: TaskRow
   me: Member
   now: number
@@ -49,7 +51,7 @@ export function CommentsPanel({
 
   return (
     <Drawer
-      open
+      open={open}
       crumb={`${wordsFor('todo').One} / `}
       title="Comments"
       onBack={onBack}

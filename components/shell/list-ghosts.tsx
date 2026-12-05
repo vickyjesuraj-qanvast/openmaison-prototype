@@ -9,6 +9,8 @@ import { opensPath } from '@/lib/settings/roles'
 import pageStyles from '@/app/leads/leads.module.css'
 import tasksTab from '@/components/leads/tasks/lead-tasks.module.css'
 import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+/** (Dane's review 2026-12-04) the To-dos header's "Approvals · n" button at 1440 (outlined, its 20 icon) — measured on the built page */
+const APPROVALS_W = 145
 
 /**
  * (REG-708) The studio-wide lists' ghosts — the rail's Tasks, Tools › Quotes, Tools › Contracts — each its own page: the L1 header with the
@@ -31,8 +33,9 @@ export function TasksListGhost() {
   /* the rail's Tasks page is the lead tab's own frame (lead-tasks.module.css .tab[data-studio]: p24, p16 on a phone — Dane's Tasks review change 9) */
   const first = useFirstRunShape('tasks')   // (UX audit build) no task yet: the bare bar and the empty card (REG-737)
   const sources = opensPath(useSignedInRole(), '/projects')   // (S43E W6-02) Marketing's page has no Leads · Projects
-  const body = first ? <FirstRunTabGhost tab="tasks" /> : <TasksTabGhost studio strip rows={12} sources={sources} />
-  return <ListGhost title={58} actions={first ? ['icon'] : [{ fold: 119 }, 'icon']} label={`Loading ${wordsFor('todo').many}`} frame={<div className={tasksTab.tab} data-studio="" aria-hidden>{body}</div>}>{body}</ListGhost>
+  /* (Dane's review 2026-12-04) no strip under the header now: "Approvals · n" is the header's first action (the demo's member has some waiting) */
+  const body = first ? <FirstRunTabGhost tab="tasks" /> : <TasksTabGhost studio rows={12} sources={sources} />
+  return <ListGhost title={58} actions={first ? ['icon'] : [{ fold: APPROVALS_W }, { fold: 119 }, 'icon']} label={`Loading ${wordsFor('todo').many}`} frame={<div className={tasksTab.tab} data-studio="" aria-hidden>{body}</div>}>{body}</ListGhost>
 }
 
 export function QuotesListGhost() {

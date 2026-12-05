@@ -58,4 +58,4 @@ export function ApprovalMark({ who, children, className, compact = false }: {
 }
 
 /** The tone's classes for the pieces around a mark (see the note above). */
-export const approvalTone = { disc: styles.disc, bar: styles.bar, ink: styles.ink } as const
+export const approvalTone = { disc: styles.disc, bar: styles.bar, ink: styles.ink, button: styles.button } as const   // (Dane's review 2026-12-04) `button`: an outlined button in the tone

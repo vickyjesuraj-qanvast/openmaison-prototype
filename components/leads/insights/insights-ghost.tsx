@@ -9,7 +9,7 @@ import { useCountPref, useFlagPref } from '@/lib/prefs'
 import { INSIGHTS_SHAPE, LEGS, MEDIANS_NOTE, RANGES } from '@/lib/leads/tat'
 import { GhostShowNumbers } from '@/components/company/reports/report-pill'   // (the calm UI build 2026-10-27) the chart's own small text button
 import {
-  FLOW_EMPTY, FUNNEL_EMPTY, GRANULARITY, LEAD_REPORTS, MEMBERS_EMPTY, PIPELINE_EMPTY, QUIET_EMPTY, SALES_COUNTS, SALES_FOOT, SALES_SHAPE, SECTIONS, SOURCES_EMPTY, readLeadReport,
+  FLOW_EMPTY, FUNNEL_EMPTY, GRANULARITY, MEMBERS_EMPTY, PIPELINE_EMPTY, QUIET_EMPTY, SALES_COUNTS, SALES_FOOT, SALES_SHAPE, SECTIONS, SOURCES_EMPTY, readLeadReport,
 } from '@/lib/leads/sales'
 import tile from '@/components/om/stat-tile.module.css'
 import chart from '@/components/market-insights/chart.module.css'
@@ -30,6 +30,8 @@ export const MEMBER_GHOST_CELL: Cell = { node: <span style={{ display: 'flex', a
  * (REG-1361) Company › Reports › Leads: the body only — the Reports ghost (components/company/reports/reports-ghost.tsx) draws Company's frame round it.
  * (parity P-30 · P-31 · Q-20) the house tile row, the four ranges, the caption and Export at the bar's right.
  */
+/** (Dane's review 2026-12-04) the report switch (Response time · Sales, the DS segmented button) at 1440 — measured on the built page */
+const REPORT_SWITCH_W = 200
 /** (R10-3) Response time's tile captions as the page words them, figures of the demo's shape — for their wrap */
 const RESPONSE_HELP_SHAPE = ['Usually · 50 min on average · 18 leads', 'Usually · 7 hours on average · 15 leads', 'Usually · 11 days on average · 5 leads'] as const
 /** (R10-3) the Sales tiles' captions as the page words them (lib/leads/sales.ts `tiles`), for their wrap — figures of the demo's shape */
@@ -43,9 +45,12 @@ export function InsightsGhost() {
   const custom = sp.get('range') === 'custom'   // (UAT round 2026-11-02, row 597) Custom's two fields under the bar
   return (
       <>
-        {runs ? <div className={styles.reports}><GhostChips labels={LEAD_REPORTS.map((r) => r.label)} /></div> : null}
         <div className={styles.bar}>
+          {/* (Dane's review 2026-12-04) the report switch leads the range's row, the segmented button's one box */}
+          <span className={styles.barStart}>
+          {runs ? <span className={styles.reportSwitch}><Slot kind="btn" w={REPORT_SWITCH_W} /></span> : null}
           <GhostChips labels={[...RANGES.map((r) => r.label), 'Custom']} rail />   {/* (row 597) the fifth chip */}
+          </span>
           {/* the caption in its own words and class, so it wraps on a phone as the page's does and Filters keeps its place beside Export (the Leads
               round's landing 2026-11-02: a 272 bar couldn't wrap and pushed Filters 74 to the right at 390) · (row 608) Filters · Export, 100 wide as the page measures it */}
           <span className={styles.barEnd}><Words className={styles.caption}>Filtering on lead created date · 18 leads in range</Words><span className={styles.filterWrap}><Slot kind="icon" /></span><Slot kind="btn" w={100} /></span>

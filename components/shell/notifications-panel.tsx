@@ -12,13 +12,14 @@ import { withFrom } from '@/lib/nav'
 import { Button } from '@/components/ds'
 import { Drawer } from '@/components/om/drawer'
 import { EmptyState } from '@/components/om/empty-state'
+import { Tabs } from '@/components/om/tabs'
 import { Chips } from '@/components/om/chips'
 import { ChipRail } from '@/components/om/chip-rail'
 import { ApprovalMark, approvalTone } from '@/components/om/approval-mark'
 import { RailPanelHead, railPanel } from '@/components/shell/rail-panel'
 import { placeRailPanel } from '@/components/shell/rail-popover'
 import { approvalsChanged, useApprovalsWaiting } from '@/components/shell/approvals-count'
-import { BELL_CHIPS, EMPTY_CHIP, chipOf, inApprovalOrder, waitsOnYou, type BellChip } from '@/lib/notifications/buckets'
+import { ATTENTION_GROUPS, BELL_TABS, EMPTY_TAB, UPDATE_GROUPS, attentionOf, inApprovalOrder, updateGroupOf, waitsOnYou, type AttentionGroup, type BellTab, type UpdateGroup } from '@/lib/notifications/buckets'
 import { useSheetLayout } from '@/components/om/sheet'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
@@ -120,7 +121,11 @@ export function NotificationsPanel() {
   const [failed, setFailed] = useState(false)
   const [now, setNow] = useState(0)
   const [noting, setNoting] = useState<FeedRow | null>(null)   // (simplify round 2) the approval row whose Send back dialog is open
-  const [chip, setChip] = useState<BellChip>('all')   // (Round 19, ASK-A) the open bucket — All, with what waits on you pinned on top
+  /* (Dane's review 2026-12-04) the open tab — null: Needs attention while anything needs the reader, else Updates (picked afresh at each open) */
+  const [tab, setTab] = useState<BellTab | null>(null)
+  /* (Dane's review 2026-12-04) each tab's filter chips — All, or one of its heads; back to All on a new tab and at each open */
+  const [only, setOnly] = useState<'all' | AttentionGroup | UpdateGroup>('all')
+  const pickTab = (k: BellTab) => { setTab(k); setOnly('all') }
   const approvals = useApprovalsWaiting()   // (ASK-C) the Dashboard's own count of what waits on this member
   /* (sweep S4 #10) a failed first load says so with a retry — never "Loading…" for ever; a failed refresh keeps what was shown and says so */
   const load = useCallback(async () => {
@@ -136,7 +141,7 @@ export function NotificationsPanel() {
     catch { setFailed(true); snackbar({ message: 'Couldn’t load the notifications — please try again' }) }
   }, [snackbar])
   useEffect(() => {
-    const onOpen = () => { if (open) setOpen(false); else { setOpen(true); setChip('all'); void load() } }   // (REG-731) the bell toggles, as the Search tile does
+    const onOpen = () => { if (open) setOpen(false); else { setOpen(true); setTab(null); setOnly('all'); void load() } }   // (REG-731) the bell toggles, as the Search tile does
     window.addEventListener(OPEN_NOTIFICATIONS, onOpen)
     return () => window.removeEventListener(OPEN_NOTIFICATIONS, onOpen)
   }, [load, open])
@@ -161,11 +166,11 @@ export function NotificationsPanel() {
     window.addEventListener('resize', onResize)
     return () => { clearTimeout(t); document.removeEventListener('pointerdown', onDown); window.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize) }
   }, [open, sheet, close, noting])
-  /* (Round 19, SH-09) focus goes to the chips on open (the picked one) — once the feed is in — so ←→ walk them with no Tab */
+  /* (Round 19, SH-09) focus goes to the chips on open (the picked one) — once the feed is in — so ←→ walk them with no Tab — (Dane's review 2026-12-04) the tabs now */
   const loaded = rows !== null
   useEffect(() => {
     if (!open || sheet || !loaded) return
-    const id = requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus())
+    const id = requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus())
     return () => cancelAnimationFrame(id)
   }, [open, sheet, loaded])
   /* (UX audit V8) what counts as unread is a notice nobody has opened — a follow-up that is due is work, listed apart ("Due") and never in the count */
@@ -176,7 +181,6 @@ export function NotificationsPanel() {
      {studio} keeps from {Designers}" — and a tap opens them (nothing lost); a row Who sees leads keeps from them, or a deleted record's, stays in
      the list saying so. An approval answered in its row never folds. */
   const folded = rows?.filter((r) => !r.derived && r.closed === 'menu' && !r.act) ?? []
-  const notices = rows?.filter((r) => !r.derived && !folded.includes(r)) ?? []
   const [foldOpen, setFoldOpen] = useState(false)
   /* (Dane UAT 11.06) Work that is late leads: while any Due row is overdue — its red "overdue" part showing (`late` below) — Due comes first; otherwise
      the Updates the badge counts. The two groups and the badge stay REG-810's. */
@@ -194,14 +198,23 @@ export function NotificationsPanel() {
      what its list shows. Waiting counts what waits (the Dashboard's own count where it knows more — those rows are one press away there); Due what is
      open; the others what is unread. A chip at 0 hides, except All and Waiting on you. */
   const waitRows = inApprovalOrder((rows ?? []).filter(waitsOnYou))
-  const waitIds = new Set(waitRows.map((r) => r.id))
-  const bucketRows = (k: Exclude<BellChip, 'all'>) => (rows ?? []).filter((r) => !folded.includes(r) && chipOf(r) === k)
   const waitCount = Math.max(approvals, waitRows.length)
-  const countOf = (k: BellChip): number => k === 'all' ? unread : k === 'waiting' ? waitCount : k === 'due' ? due.length : bucketRows(k).filter((r) => r.readAt === null).length
-  const chips = BELL_CHIPS.filter((c) => c.key === 'all' || c.key === 'waiting' || countOf(c.key) > 0)
-  const chipNow: BellChip = chips.some((c) => c.key === chip) ? chip : 'all'
+  /* (Dane's review 2026-12-04, for Vicky's approval) **Two tabs, no All**: Needs attention (Approvals · Due · Your move — lib/notifications/buckets.ts
+     `attentionOf`) and Updates, headed by the old chips' areas (`updateGroupOf`). Every row sits in one place; the old chips are the heads. Due's head
+     and the tab's count turn red while anything due is overdue, as the Due chip did. */
+  const placed = (rows ?? []).filter((r) => !folded.includes(r))
+  const attnRows = (g: AttentionGroup): FeedRow[] => g === 'waiting' ? waitRows
+    : g === 'due' ? [...due, ...placed.filter((r) => !r.derived && attentionOf(r) === 'due')]
+    : placed.filter((r) => attentionOf(r) === g)
+  const updateRows = (g: UpdateGroup): FeedRow[] => placed.filter((r) => attentionOf(r) === null && updateGroupOf(r.kind) === g)
+  const attnCount = waitCount + attnRows('due').length + attnRows('move').length
+  const updatesAll = placed.filter((r) => attentionOf(r) === null)
+  const updatesUnread = updatesAll.filter((r) => r.readAt === null).length
+  const tabNow: BellTab = tab ?? (attnCount > 0 ? 'attention' : 'updates')
+  /* picked once the feed is in, then held: answering the last approval never swaps the tab under the pointer */
+  const [pickedFor, setPickedFor] = useState(0)   // the load (its `now`) the tab was picked on — a reopen waits for its own fresh feed, never the last one's
+  if (tab === null && rows !== null && open && now !== pickedFor) { setPickedFor(now); setTab(tabNow) }
   const anyLate = due.some(late)
-  const otherNotices = notices.filter((r) => !waitIds.has(r.id))
   /* ── (simplify round 2 · P2 §6.7) An approval waiting on this member answers in its row: Approve runs the record's own action — the same
      sentence and Undo the record gives, its refusal said — and Send back opens the record's own note dialog. An approval that sends something
      through a dialog the approver must see (a PO to its vendor, an invoice to the client) is "Approve and send", opening that send on Money
@@ -442,8 +455,11 @@ export function NotificationsPanel() {
                         {r.act ? (
                           <div className={styles.acts} data-testid="notification-acts" data-act={r.act.kind}>
                             <ApprovalMark who="you" />
+                            {/* (Dane's review 2026-12-04) the two verbs keep together: where the row is too narrow for the mark and both, they go under the mark as a pair */}
+                            <span className={styles.verbs}>
                             <Button appearance="text" onPress={() => { void approve(r) }} isDisabled={acting === r.id} data-testid="notification-approve">{actWords(r.act).approve}</Button>
                             {actWords(r.act).back ? <Button appearance="text" variant="secondary" onPress={() => sendBackPress(r)} isDisabled={acting === r.id} data-testid="notification-send-back">{actWords(r.act).back}</Button> : null}
+                            </span>
                           </div>
                         ) : null}
                         {/* (pending modules S41b-4) the Free plan's upgrade offer: its one way on, and Not now */}
@@ -472,44 +488,67 @@ export function NotificationsPanel() {
   const moreOnDashboard = approvals > waitRows.length ? (
     <p className={styles.endLine} data-testid="notifications-waiting-more">{`${approvals - waitRows.length} more ${approvals - waitRows.length === 1 ? 'waits' : 'wait'} on the Dashboard`}</p>   /* invented copy */
   ) : null
-  const empty = (k: Exclude<BellChip, 'all'>) => <div className={styles.emptyChip} data-testid="notifications-chip-empty"><EmptyState tone="plain" icon={k === 'waiting' ? 'approval' : k === 'due' ? 'event_available' : 'notifications'} title={EMPTY_CHIP[k]} testId="notifications-empty" /></div>
+  const empty = (k: BellTab) => <div className={styles.emptyChip} data-testid="notifications-chip-empty"><EmptyState tone="plain" icon={k === 'attention' ? 'approval' : 'notifications'} title={EMPTY_TAB[k]} testId="notifications-empty" /></div>
   const alsoLine = alsoBy.length ? <p className={styles.endLine} data-testid="notifications-also">{`Also by ${alsoBy.join(' and ')}, as your settings say`}</p> : null   /* invented copy — SH-06 */
+  /* (Dane's review 2026-12-04) the sections keep their test ids: Approvals is `notifications-waiting`, Due `notifications-due`, Updates `notifications-notices` */
+  const attnGroups = ATTENTION_GROUPS.map((g) => ({ ...g, rs: attnRows(g.key) })).filter((g) => g.rs.length > 0)
+  const updGroups = UPDATE_GROUPS.map((g) => ({ ...g, rs: updateRows(g.key) })).filter((g) => g.rs.length > 0)
+  /* (Dane's review 2026-12-04) `unread`: the head holds a notice nobody has opened — the row's own purple dot, carried to its chip (and to All) */
+  const isUnread = (r: FeedRow) => r.readAt === null && !r.derived
+  const shownGroups: { key: AttentionGroup | UpdateGroup; label: string; n: number; unread: boolean }[] = tabNow === 'attention'
+    ? attnGroups.map((g) => ({ key: g.key, label: g.label, n: g.key === 'waiting' ? waitCount : g.rs.length, unread: g.rs.some(isUnread) }))
+    : updGroups.map((g) => ({ key: g.key, label: g.label, n: g.rs.length, unread: g.rs.some(isUnread) }))
+  const onlyNow = shownGroups.some((g) => g.key === only) ? only : 'all'   // a chip whose rows have all gone (answered, done) falls back to All
+  const ATTN_TEST: Record<AttentionGroup, string> = { waiting: 'notifications-waiting', due: 'notifications-due', move: 'notifications-move' }
   const body = () => {
-    if (chipNow === 'all') return (
-      <>
-        {waitRows.length ? <section className={styles.group} aria-label="Waiting on you" data-testid="notifications-waiting">{head('Waiting on you', waitRows.length, { tone: 'approval' })}{list(waitRows)}{moreOnDashboard}</section> : null}
-        {otherNotices.length || folded.length ? (
-          <section className={styles.group} aria-label="Notifications" data-testid="notifications-notices">
-            {(waitRows.length || due.length) && otherNotices.length ? head('Notifications', otherNotices.length) : null}
-            {list(otherNotices)}{foldLine}
+    /* All: every head with its rows; a chip: that head's rows alone, its head said by the chip */
+    if (tabNow === 'attention') {
+      const groups = attnGroups.filter((g) => onlyNow === 'all' || g.key === onlyNow)
+      if (!groups.length) return <>{empty('attention')}{moreOnDashboard}</>
+      return groups.map((g) => (
+        <section key={g.key} className={styles.group} aria-label={g.label} data-testid={ATTN_TEST[g.key]}>
+          {onlyNow === 'all' ? head(g.label, g.key === 'waiting' ? waitCount : g.rs.length, g.key === 'waiting' ? { tone: 'approval' } : g.key === 'due' && anyLate ? { tone: 'late' } : undefined) : null}
+          {list(g.rs)}{g.key === 'waiting' ? moreOnDashboard : null}
+        </section>
+      ))
+    }
+    const groups = updGroups.filter((g) => onlyNow === 'all' || g.key === onlyNow)
+    if (!groups.length && !folded.length) return empty('updates')
+    return (
+      <div data-testid="notifications-notices">
+        {groups.map((g) => (
+          <section key={g.key} className={styles.group} aria-label={g.label} data-testid={`notifications-updates-${g.key}`}>
+            {onlyNow === 'all' ? head(g.label, g.rs.length) : null}{list(g.rs)}
           </section>
-        ) : null}
-        {due.length ? <section className={styles.group} aria-label="Due" data-testid="notifications-due">{otherNotices.length || waitRows.length ? head('Due', due.length, anyLate ? { tone: 'late' } : undefined) : null}{list(due)}</section> : null}
-      </>
+        ))}
+        {onlyNow === 'all' ? foldLine : null}
+      </div>
     )
-    const rs = chipNow === 'waiting' ? waitRows : bucketRows(chipNow)
-    if (!rs.length) return (
-      <>
-        {empty(chipNow)}
-        {chipNow === 'waiting' ? moreOnDashboard : null}
-      </>
-    )
-    return <section className={styles.group} aria-label={BELL_CHIPS.find((c) => c.key === chipNow)?.label} data-testid={`notifications-${chipNow}`}>{list(rs)}{chipNow === 'waiting' ? moreOnDashboard : null}</section>
   }
-  /* (Round 19, ASK-A) the chips: the Search popover's own — one rail under the head, "Name · n"; Due turns red while anything in it is overdue (what the
-     group reversal used to say) */
-  const chipsEl = rows !== null && rows.length > 0 ? (
-    /* (Dane's review 2026-12-04, bug fix) the band's room is around the rail, never inside it: the rail's arrow and veil sit at the chips' own edge,
-       not on the panel's (the arrow stood on the panel's edge and the veil left the last chip showing under it) */
-    <div className={styles.chips}>
-    <ChipRail label="Show" className={anyLate ? lateAt(chips.findIndex((c) => c.key === 'due')) : undefined}>
-      <Chips label="Show" testId="notifications-chips" value={chipNow} onChange={(v) => setChip(v as BellChip)}
-             options={chips.map((c) => ({ value: c.key, label: c.key === 'all' ? c.label : `${c.label} · ${countOf(c.key)}` }))} />
-    </ChipRail>
+  /* (Dane's review 2026-12-04, for Vicky's approval) the two tabs under the head, in place of the chips (Round 19, ASK-A): the house tab strip, switching in
+     place. Needs attention counts what asks the reader (the Approvals count is the Dashboard's own, as the chip's was), red while anything due is overdue;
+     Updates counts what is unread. */
+  const tabsEl = rows !== null && rows.length > 0 ? (
+    <div className={styles.chips} data-testid="notifications-tabs">
+      <Tabs aria-label="Notifications" className={styles.tabs} activeHref={tabNow} onSelect={(k) => pickTab(k as BellTab)}
+            items={BELL_TABS.map((t) => t.key === 'attention'
+              ? { href: t.key, label: t.label, count: attnCount, countTone: anyLate ? 'late' as const : undefined, countLabel: `${attnCount} ${attnCount === 1 ? 'needs' : 'need'} your attention` }
+              : { href: t.key, label: t.label, count: updatesUnread, countLabel: `${updatesUnread} unread` })} />
+    </div>
+  ) : null
+  /* (Dane's review 2026-12-04, for Vicky's approval) each tab's filter chips under it — All, then its heads that hold rows ("Approvals · 8"); a chip at 0
+     hides (round 19's rule). Due turns red while anything in it is overdue, as round 19's Due chip did. The rail scrolls sideways with its arrows. */
+  const chipsEl = tabsEl && shownGroups.length ? (
+    <div className={`${styles.chips} ${styles.filters}`}>
+      <ChipRail label="Show" className={tabNow === 'attention' && anyLate ? lateAt(1 + shownGroups.findIndex((g) => g.key === 'due')) : undefined}>
+        <Chips label="Show" testId="notifications-chips" value={onlyNow} onChange={(v) => setOnly(v as typeof only)}
+               options={[{ value: 'all', label: 'All', mark: shownGroups.some((g) => g.unread) ? 'unread' : null },
+                         ...shownGroups.map((g) => ({ value: g.key, label: `${g.label} · ${g.n}`, mark: g.unread ? 'unread' : null }))]} />
+      </ChipRail>
     </div>
   ) : null
   const content = (
-    <div className={styles.body} data-testid="notifications-panel" data-chip={chipNow} data-late={anyLate || undefined}>
+    <div className={styles.body} data-testid="notifications-panel" data-tab={tabNow} data-late={anyLate || undefined}>
         {rows === null ? (
           failed ? <p className={styles.empty} role="status">Couldn’t load the notifications — <button type="button" className={styles.retry} onClick={() => { void load() }}>try again</button></p>
             : <p className={styles.empty}>Loading…</p>
@@ -553,7 +592,7 @@ export function NotificationsPanel() {
     return (
       <>
         <Drawer open={open} onClose={close} title="Notifications" label="Notifications" actions={actions}>
-          {chipsEl ? <div className={styles.sheetChips}>{chipsEl}</div> : null}
+          {tabsEl ? <div className={styles.sheetChips}>{tabsEl}{chipsEl}</div> : null}
           {content}
         </Drawer>
         {dialogs}
@@ -566,15 +605,24 @@ export function NotificationsPanel() {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     const t = e.target as HTMLElement
     const rowsBtn = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[data-bell-row]'))
+    const chip = e.currentTarget.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
+    const tabEl = e.currentTarget.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+    /* (Dane's review 2026-12-04) the tabs, then the chips, then the rows: ↓ steps down, ↑ back up */
+    if (t.closest('[role="tablist"]')) {
+      const to = e.key === 'ArrowDown' ? (chip ?? rowsBtn[0]) : null
+      if (to) { e.preventDefault(); e.stopPropagation(); to.focus() }
+      return
+    }
     if (t.closest('[role="radiogroup"]')) {
-      if (e.key === 'ArrowDown' && rowsBtn[0]) { e.preventDefault(); e.stopPropagation(); rowsBtn[0].focus() }
+      const to = e.key === 'ArrowDown' ? rowsBtn[0] : tabEl
+      if (to) { e.preventDefault(); e.stopPropagation(); to.focus() }
       return
     }
     const at = rowsBtn.indexOf(t)
     if (at < 0) return
     e.preventDefault(); e.stopPropagation()
     if (e.key === 'ArrowDown') rowsBtn[at + 1]?.focus()
-    else (at > 0 ? rowsBtn[at - 1] : e.currentTarget.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]'))?.focus()
+    else (at > 0 ? rowsBtn[at - 1] : chip ?? tabEl)?.focus()
   }
   return (
     <>
@@ -582,9 +630,9 @@ export function NotificationsPanel() {
         <AnimatePresence>
           {open ? (
             <motion.div ref={place} className={railPanel.panel} role="dialog" aria-label="Notifications" data-om-menu data-rail-panel="notifications" onKeyDownCapture={onKeys}
-                        variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: noting ? 105 : 130, transformOrigin: 'left center', ['--rail-panel-w' as string]: '400px' }}>
+                        variants={anchoredSurface} initial="initial" animate="animate" exit="exit" style={{ position: 'fixed', zIndex: noting ? 105 : 130, transformOrigin: 'left center', ['--rail-panel-w' as string]: '480px' }}>   {/* (Dane's review 2026-12-04) 480, the drawer scale's next step: a row's mark and both verbs stand on one line */}
               <RailPanelHead title="Notifications" actions={actions} onClose={close} />
-              {chipsEl}
+              {tabsEl}{chipsEl}
               <div className={railPanel.body}>{content}</div>
             </motion.div>
           ) : null}

@@ -16,7 +16,8 @@ export const TASK_SCOPE_LABEL: Record<TaskScope, string> = {
 }
 /** (the calm UI build 2026-10-27, 1-06) The scope pill's rows: Unassigned left the pill — its to-do chip narrows to the same tasks (REG-297: never a
     pill and a chip for one dimension). `?scope=unassigned` still lands; the pill then names it and lists it, checked, so it can be let go. */
-export const TASK_SCOPES_IN_PILL: readonly TaskScope[] = ['all', 'mine', 'studio']
+/* (Dane's review 2026-12-04, for Vicky) …and back: the rail page's Unassigned chip is gone, so the pill lists it again */
+export const TASK_SCOPES_IN_PILL: readonly TaskScope[] = ['all', 'mine', 'unassigned', 'studio']
 /** (the calm UI build 2026-10-27, 1-26) The pill's words once its menu narrows whose tasks too — "All tasks in projects". */
 export const TASK_SOURCE_IN: Record<'all' | 'leads' | 'projects', string> = { all: '', leads: ' in leads', projects: ' in projects' }
 /** (gaps build, package C — 16) The rail's Tasks page: whose work the tasks are — every task, the leads' (in the pipeline), the projects'. */

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useHeld } from '@/components/om/use-held'   // (Dane's review 2026-12-04)
 import { useRouter } from 'next/navigation'
 import { OverviewTaskPanel } from '@/components/leads/detail/task-panel-host'
 import { useSnackbar } from '@/components/om/snackbar'
@@ -44,7 +45,9 @@ export function TaskPanelAnywhere({ taskId, from, onClose }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId, reads])
 
-  const shown = taskId && loaded && loaded.taskId === taskId ? loaded : null
+  /* (Dane's review 2026-12-04) on close the panel slides out on the to-do it showed: the host holds it, `openId` null says close */
+  const heldTaskId = useHeld(taskId)
+  const shown = heldTaskId && loaded && loaded.taskId === heldTaskId ? loaded : null
   if (!shown) return null
   /* the to-do's own tab: a project's, a lead's, or the To-dos place for a studio to-do — (the bug-hunt 2026-11-21, R1-1) as the server read it
      for this role (`home`): the To-dos place whenever the role doesn't open the record's tab */

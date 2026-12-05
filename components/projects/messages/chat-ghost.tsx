@@ -33,7 +33,7 @@ export function ChatInboxGhost() {
           <div className={styles.pane} data-slot="list">
             <div className={own.listHead}>
             <Slot kind="search" />
-            <div className={`${styles.filters} ${own.chips}`}><GhostChips labels={INBOX_FILTERS.map((f) => `${f.label} · 0`)} />   {/* (the consistency round 2026-11-25) the chips carry their counts */}</div>   {/* (S26) All · Unread · Clients · Team */}
+            <div className={`${styles.filters} ${own.chips}`}><GhostChips rail labels={INBOX_FILTERS.map((f) => `${f.label} · 0`)} />   {/* (the consistency round 2026-11-25) the chips carry their counts */}</div>   {/* (S26) All · Unread · Clients · Team */}
             </div>
             <div className={`${styles.list} ${own.listBody}`}>
               {[220, 180, 240, 200, 160].map((w, i) => (

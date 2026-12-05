@@ -15,7 +15,7 @@ import { ChipRail } from '@/components/om/chip-rail'
 import { Chips } from '@/components/om/chips'
 import { StatTile, StatTiles } from '@/components/om/stat-tile'
 import { useSnackbar } from '@/components/om/snackbar'
-import { Button } from '@/components/ds'
+import { Button, SegmentedButton, SegmentedButtonItem } from '@/components/ds'
 import { ExportDialog } from '@/components/leads/export-dialog'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
@@ -213,18 +213,24 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
               {/* (pending modules S45A — H-UHD-1) the tab's reports, picked as Reports › Finance picks its own — an Owner's and an Admin's (Marketing reads
                   Response time alone: no chips). (the restore 2026-10-31 — R-300 · R-298 · R-301) the report chips, then the range chips, and what the
                   range filters on with the count in it beside Export — as they were (the calm UI build had made them two pills, the line their tooltip) */}
-              {sales ? (
-                <div className={styles.reports}>
-                  <Chips label="Report" testId="leads-report-chips" options={LEAD_REPORTS.map((r) => ({ value: r.key, label: r.label }))} value={kind} onChange={(v) => pickReport(v as LeadReportKey)} />
-                </div>
-              ) : null}
               <div className={styles.bar}>
+                {/* (Dane's review 2026-12-04, for Vicky) the report pick is the DS segmented button To-dos' All · Leads · Projects is, first in the range's row
+                    (it was a row of chips above it); `leads-report-chips` stays its handle */}
+                <span className={styles.barStart}>
+                {sales ? (
+                  <span className={styles.reportSwitch} data-testid="leads-report-chips">
+                    <SegmentedButton aria-label="Report" selectedKeys={[kind]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === 'response' || k === 'sales') pickReport(k) }}>
+                      {LEAD_REPORTS.map((r) => <SegmentedButtonItem key={r.key} id={r.key}>{r.label}</SegmentedButtonItem>)}
+                    </SegmentedButton>
+                  </span>
+                ) : null}
                 <ChipRail label="Range">
                   {/* (REG-614) The house chips (components/om/chips) — a radio group, as the Move stage window's ChoiceChips. */}
                   {/* (UAT round 2026-11-02, row 597) Custom, the fifth chip — from one day to another, the two fields under the bar */}
                   <Chips label="Range" testId="insights-range-chips" options={[...RANGES.map((r) => ({ value: r.key === null ? 'all' : String(r.key), label: r.label })), { value: 'custom', label: CUSTOM_LABEL }]}
                          value={custom ? 'custom' : range === null ? 'all' : String(range)} onChange={(v) => (v === 'custom' ? pickCustom() : pickRange(v === 'all' ? null : (Number(v) as Range)))} />
                 </ChipRail>
+                </span>
                 <span className={styles.barEnd}>
                   <span className={styles.caption} data-testid="insights-range">Filtering on lead created date · {plural(report.inRange, 'lead')} in range</span>
                   {/* (UAT round 2026-11-02, row 608) the listing's Filters — Members · Source · Property type — its badge the groups in use */}

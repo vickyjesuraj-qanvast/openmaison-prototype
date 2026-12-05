@@ -1,9 +1,12 @@
 /* (REG-604) The bell's feed inside the Drawer. */
 .body { display: flex; flex-direction: column; padding: 0 var(--om-spacing-4); }   /* (Round 19) inside the rail panel's own scrolling body: its 16 in, 24 of room after the last row (rail-panel.module.css) */   /* (F109) the Drawer's body scrolls the list; nothing here shrinks it */
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.row { border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
+.row { position: relative; isolation: isolate; border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
 .rowBtn { display: grid; grid-template-columns: 36px minmax(0, 1fr) 12px; align-items: flex-start; gap: var(--om-spacing-3); width: 100%; padding: var(--om-spacing-3) var(--om-spacing-2); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--om-radius-1); }
-.rowBtn:hover { background: var(--om-color-hover-04p, var(--om-color-surface-variant)); }
+/* (Dane's review 2026-12-04 — a bug fix) the hover paints the whole row: its words and, on an approval, the mark and verbs under them (before, only
+   the words' button lit and the verbs' line sat outside it). Painted behind the row, above its divider, with the button's own radius. */
+.row::before { content: ''; position: absolute; inset: 0 0 var(--om-border-1) 0; z-index: -1; border-radius: var(--om-radius-1); pointer-events: none; }
+@media (hover: hover) { .row:hover::before { background: var(--om-color-hover-04p, var(--om-color-surface-variant)); } }
 .row[data-unread] .title { font-weight: 600; }
 .glyph { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--om-radius-full); background: var(--om-color-surface-bg); color: var(--om-color-on-surface-secondary); }
 .glyph[data-kind='new_lead'], .glyph[data-kind='assigned'] { background: var(--om-color-primary-variant); color: var(--om-color-primary-default); }
@@ -28,6 +31,20 @@
 /* (REG-731 → Round 19, REG-8195) the panel is the shared rail panel (rail-panel.module.css): full height, the 68 head, the chips under it, the list in its body */
 .chips { display: flex; flex: 0 0 auto; padding: var(--om-spacing-3) var(--om-spacing-4); box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
 .chips [role='radiogroup'] { flex-wrap: nowrap; gap: var(--om-spacing-2); }
+/* (Dane's review 2026-12-04) the two tabs in the band under the head: the house strip, flush with the band (its own padding, white and level-1 belong to a
+   page's strip; the band draws the rule), its tabs from the panel's 16 */
+.chips:has(> .tabs) { padding: 0; }
+.tabs.tabs { flex: 1 1 auto; height: 48px; padding: 0 var(--om-spacing-6); --tabs-pad: var(--om-spacing-6); box-shadow: none; background: none; z-index: auto; }
+/* (Dane's review 2026-12-04) the tabs and the filter chips start where the head's title does: 24 in at a desk, and on the phone's sheet (whose band runs
+   8 past its 16 each side) under its title too */
+.filters.filters { padding-inline: var(--om-spacing-6); }
+/* …under a finger the rail panel's head pads 16 (rail-panel.module.css), and so do they; the phone's sheet keeps 24, its title's line */
+@media (hover: none) {
+  .tabs.tabs { padding-inline: var(--om-spacing-4); --tabs-pad: var(--om-spacing-4); }
+  .filters.filters { padding-inline: var(--om-spacing-4); }
+  .sheetChips .tabs.tabs { padding-inline: var(--om-spacing-6); --tabs-pad: var(--om-spacing-6); }
+  .sheetChips .filters.filters { padding-inline: var(--om-spacing-6); }
+}
 /* the phone sheet: the same chips, one row under its head, held while the list scrolls */
 .sheetChips { position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * var(--om-spacing-6)); background: var(--om-color-surface-default); }
 .glyphWait.glyphWait { width: 36px; height: 36px; }   /* the approval tone's disc (approval-mark.module.css), at the row's glyph size */
@@ -47,16 +64,15 @@
 /* (simplify round 2 · P2 §6.7) An approval answered in its row: Approve · Send back under its words. The labels line up with the text column — the
    glyph's 36 and the row's gap in, less the text button's own inline padding (spacing-2) — and the row's foot keeps its 8. */
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-2); margin-top: calc(-1 * var(--om-spacing-2)); padding: 0 var(--om-spacing-2) var(--om-spacing-2) calc(36px + var(--om-spacing-3)); }
+/* (Dane's review 2026-12-04) the verbs as one pair — never Approve beside the mark and Send back alone on the line under it */
+.verbs { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: var(--om-spacing-2); }
 /* (the consistency round 2026-11-25 — REG-6386) the notices about places the studio's menu keeps from this member: one quiet line at the notices'
    foot (secondary ink, the row's own padding), a tap opens them under it */
 .foldLine { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-2); width: 100%; min-height: 44px; padding: var(--om-spacing-2); border: 0; border-radius: var(--om-radius-1); background: none; color: var(--om-color-on-surface-secondary); font: var(--om-type-body-s); text-align: left; cursor: pointer; }
 .foldLine:hover { background: var(--om-color-hover-04p, var(--om-color-surface-variant)); }
 .foldLine:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
 
-/* (Round 19 — ASK-A, REG-8190) Due, red while anything in it is overdue — the studio's own overdue work, the one red the bell earns; by the chip's place in the rail */
+/* (Round 19 — ASK-A, REG-8190; Dane's review 2026-12-04, under Needs attention) Due, red while anything in it is overdue — by the chip's place in the rail */
 .late2.late2 [role='radio']:nth-child(2) { color: var(--om-color-tertiary-red-default); }
 .late3.late3 [role='radio']:nth-child(3) { color: var(--om-color-tertiary-red-default); }
 .late4.late4 [role='radio']:nth-child(4) { color: var(--om-color-tertiary-red-default); }
-.late5.late5 [role='radio']:nth-child(5) { color: var(--om-color-tertiary-red-default); }
-.late6.late6 [role='radio']:nth-child(6) { color: var(--om-color-tertiary-red-default); }
-.late7.late7 [role='radio']:nth-child(7) { color: var(--om-color-tertiary-red-default); }

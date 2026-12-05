@@ -11,6 +11,7 @@ import { GhostShape, useRememberShape } from '@/lib/ghost-shape'
 import { REFUSED_KEY, Tooltip } from '@/components/om/tooltip'
 import { STAGE_MOVE_KEY } from '@/components/leads/move-stage/screen-context'   // (Leads on the move, B-15)
 import { PageHeader } from '@/components/shell/page-header'
+import { approvalTone } from '@/components/om/approval-mark'   // (Dane's review 2026-12-04) To review's tone, as To-dos' Approvals
 import { useOpens } from '@/components/shell/access-gate'   // (One Settings 2026-11-27, REG-7150) the ⋮'s Lead settings only where it opens (REG-6382)
 import { QUIET, useSnackbar, useSnackbarDismiss } from '@/components/om/snackbar'
 import { IconButton } from '@/components/om/icon-button'
@@ -379,10 +380,20 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   const pickAttention = (k: AttentionScope) => { setNowTick(Date.now()); setHangoutScope(null); setSinceScope(null); if (attention === k) setAttention(null); else { setAttention(k); setStageScope(null) } }
   const needs: NeedPill[] = [
     ...(mobile ? [{ key: 'today', label: `${ATTENTION_LABEL.today} · ${attentionCounts.today}`, on: attention === 'today', n: attentionCounts.today, go: () => pickAttention('today'), id: 'call-today' }] : []),
-    { key: 'review', label: `To review · ${review.length}`, on: false, n: review.length, go: () => { setNowTick(Date.now()); setReviewOpen(true) }, id: 'leads-review-bar' },
-    { key: 'overdue', label: `${ATTENTION_LABEL.overdue} · ${attentionCounts.overdue}`, on: attention === 'overdue', n: attentionCounts.overdue, go: () => pickAttention('overdue'), id: 'needs-overdue' },
-    { key: 'unseen', label: `${ATTENTION_LABEL.unseen} · ${attentionCounts.unseen}`, on: attention === 'unseen', n: attentionCounts.unseen, go: () => pickAttention('unseen'), id: 'needs-unseen' },
+    /* (Dane's review 2026-12-04, for Vicky) "To review · n" left the strip for the header (`reviewButton`), as To-dos' Approvals did; the
+       Overdue follow-ups pill is gone — the scope pill's "Needs your attention › Overdue follow-ups" row narrows to them, as before. A picked
+       Overdue (an address, a kept scope) still shows its pill, so it can be let go. */
+    ...(attention === 'overdue' ? [{ key: 'overdue', label: `${ATTENTION_LABEL.overdue} · ${attentionCounts.overdue}`, on: true, n: attentionCounts.overdue, go: () => pickAttention('overdue'), id: 'needs-overdue' }] : []),
+    /* (Dane's review 2026-12-04, for Vicky) …and Not opened yet with it: the scope pill's row, the listing's band and the menu's Leads dot say it;
+       a page opened on that scope still shows its pill, to be let go */
+    ...(attention === 'unseen' ? [{ key: 'unseen', label: `${ATTENTION_LABEL.unseen} · ${attentionCounts.unseen}`, on: true, n: attentionCounts.unseen, go: () => pickAttention('unseen'), id: 'needs-unseen' }] : []),
   ].filter((p) => p.n > 0 || p.on).map((p) => ({ key: p.key, label: p.label, selected: p.on, onClick: p.go, testId: p.id }))
+  /* (Dane's review 2026-12-04, for Vicky) "Review imported · n" (was "To review"), with a tick — the imported leads waiting to be reviewed: a button in the header before New lead, in the approval tone
+     To-dos' "Approvals · n" wears; it opens the review sheet it opened as a pill (`leads-review-bar` is its handle still). Only while any wait. */
+  const reviewButton = review.length > 0 ? (
+    <Button variant="secondary" appearance="outlined" className={approvalTone.button} iconStart={<Icon name="check_circle" size={20} />}
+            onPress={() => { setNowTick(Date.now()); setReviewOpen(true) }} aria-haspopup="dialog" aria-expanded={reviewOpen} data-testid="leads-review-bar">{`Review imported · ${review.length}`}</Button>
+  ) : null
   const filtered = useMemo(() => {
     const filteredBase = applyFilters(scoped, filters, nowTick)
     const hung = hangoutIds ? filteredBase.filter((r) => hangoutIds.has(r.id)) : filteredBase   // (the bug-hunt 2026-11-21, R2-2) one Hangout's leads
@@ -656,6 +667,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
               /* (REG-299, 1082:25131) The mobile header: Add Lead as the filled square, Insights and the kebab as
                  outlined squares — the same two menus, the same actions, icon-only. */
               <>
+                {reviewButton}
                 {rows.length === 0 ? null : (   /* (REG-735) no lead yet: the empty card carries Create and Import */
                 <div ref={addRef} style={{ position: 'relative' }}>
                   <Tooltip label="New lead" disabled={addOpen}>
@@ -679,6 +691,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
             ) : (
               /* (REG-305, user 2026-09-02) Add Lead first, then Insights — the order the mobile mock draws (1082:25131). */
               <>
+                {reviewButton}
                 {/* (REG-735) no lead yet: one filled button on the screen — the empty card's Create New Lead (it takes C) */}
                 {rows.length === 0 ? null : (
                 <div ref={addRef} style={{ position: 'relative' }} data-kb="create" data-kb-label="New lead">   {/* (REG-713) C: lit here, answered by the create handler */}

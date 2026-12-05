@@ -10,7 +10,9 @@ import { ATTENTION_LABEL, WHOLE_LABEL, type AttentionScope, type WholeScope } fr
 import styles from './menus.module.css'
 
 /** (UX audit L3) The to-do group, in the morning's order — (parity P-20, Q-07) "To do" on both listings now. */
-const TO_DO: AttentionScope[] = ['overdue', 'unassigned', 'unseen', 'quiet', 'untouched']   // (round 19 · LD-M1) Untouched for 90 days moved here from Filters
+/* (Dane's review 2026-12-04, for Vicky) …and at a desk it leads with "To call today" too, as the phone's group: `?scope=today` already narrowed the
+   desk list and named the pill, with no row to see or pick it by */
+const TO_DO: AttentionScope[] = ['today', 'overdue', 'unassigned', 'unseen', 'quiet', 'untouched']   // (round 19 · LD-M1) Untouched for 90 days moved here from Filters
 /** (Leads on the move, L3 — P-05) A phone's group leads with "To call today" — the chip under the toolbar is the same scope. */
 const TO_DO_PHONE: AttentionScope[] = ['today', 'overdue', 'unassigned', 'unseen', 'quiet', 'untouched']
 
@@ -78,8 +80,9 @@ export function StageFilterDropdown({
           {/* (the calm UI build 2026-10-27 — T-01) what needs the member: "Needs your attention" (it read "To do") */}
           <DropdownLabel>Needs your attention</DropdownLabel>
           {(phone ? TO_DO_PHONE : TO_DO).map(scopeItem)}
+          {/* (Dane's review 2026-12-04) "Review imported", one name with the header's button (was "To review") */}
           {review ? (
-            <DropdownItem key="review" meta={String(review.count)} testId="leads-review-open" onSelect={() => { onClose(); review.onOpen() }}>To review</DropdownItem>
+            <DropdownItem key="review" meta={String(review.count)} testId="leads-review-open" onSelect={() => { onClose(); review.onOpen() }}>Review imported</DropdownItem>
           ) : null}
         </>
       ) : null}

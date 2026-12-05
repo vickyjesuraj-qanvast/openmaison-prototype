@@ -61,6 +61,62 @@ export function chipOf(r: Pick<FeedRow, 'kind' | 'act' | 'readAt' | 'derived' | 
 }
 
 /**
+ * (Dane's review 2026-12-04 — the bell in two tabs, for Vicky's approval) **Needs attention · Updates.** The bell's list is two tabs, no All: what asks
+ * the reader for something, and what only tells them. Needs attention holds, under three heads: what waits on them (`waitsOnYou`, the approvals —
+ * until answered), what is due (a derived reminder until done; a stored due notice while unread), and **your move** — the notices below while unread:
+ * something given to the reader, a client or teammate waiting for an answer, a client's no or ask for a change, work sent back, money to chase, a
+ * send or a sync that broke. Opened, a your-move notice is told, and joins Updates. Updates heads its rows by the old chips' areas: Messages · Leads ·
+ * Projects · Money · Other. Every row sits in exactly one place. *(invented copy: the tabs', heads' and empty lines' words)*
+ */
+export const MOVE_KINDS: ReadonlySet<EventKey> = new Set<EventKey>([
+  'new_lead', 'assigned', 'task_assigned', 'hangout_meeting_assigned', 'ticket_assigned',
+  'ticket_raised', 'ticket_client', 'ticket_escalated', 'chat_message', 'member_message',
+  'quote_changes', 'quote_change_asked', 'stage_changes', 'choice_declined', 'variation_declined',
+  'update_sent_back', 'handover_sent_back', 'invoice_sent_back', 'po_sent_back',
+  'invoice_ready', 'payment_not_received', 'invoice_reminded',
+  'message_failed', 'xero_failed', 'payment_failed', 'credits_out',
+])
+export type BellTab = 'attention' | 'updates'
+export type AttentionGroup = 'waiting' | 'due' | 'move'
+export type UpdateGroup = 'mentions' | 'leads' | 'projects' | 'money' | 'other'
+export const BELL_TABS: readonly { key: BellTab; label: string }[] = [
+  { key: 'attention', label: 'Needs attention' },
+  { key: 'updates', label: 'Updates' },
+]
+export const ATTENTION_GROUPS: readonly { key: AttentionGroup; label: string }[] = [
+  { key: 'waiting', label: 'Approvals' },
+  { key: 'due', label: 'Due' },
+  { key: 'move', label: 'Your move' },
+]
+export const UPDATE_GROUPS: readonly { key: UpdateGroup; label: string }[] = [
+  { key: 'mentions', label: 'Messages' },
+  { key: 'leads', label: 'Leads' },
+  { key: 'projects', label: 'Projects' },
+  { key: 'money', label: 'Money' },
+  { key: 'other', label: 'Other' },
+]
+/** Where a row sits in Needs attention, or null when it is an update. */
+export function attentionOf(r: Pick<FeedRow, 'kind' | 'act' | 'readAt' | 'derived' | 'closed'>): AttentionGroup | null {
+  if (waitsOnYou(r)) return 'waiting'
+  if (r.derived) return 'due'
+  if (r.readAt !== null || r.closed) return null
+  if (DUE_KINDS.has(r.kind)) return 'due'
+  if (MOVE_KINDS.has(r.kind)) return 'move'
+  return null
+}
+/** An update's head: a person's words, else its area's. */
+export const updateGroupOf = (kind: EventKey): UpdateGroup => {
+  if (MENTION_KINDS.has(kind)) return 'mentions'
+  const c = chipOfArea.get(kind)
+  return c === 'leads' || c === 'projects' || c === 'money' ? c : 'other'
+}
+/** An empty tab says one line and what lands there *(invented copy)*. */
+export const EMPTY_TAB: Record<BellTab, string> = {
+  attention: 'Nothing needs you — approvals, what’s due and work for you land here',
+  updates: 'Nothing new — what happens on your leads, projects and money lands here',
+}
+
+/**
  * **One order everywhere** (ASK-C): what holds up a client first (quotes, variation orders, payment asks and a client's payment, countersigns, a site
  * update), then money going out (purchase orders, bills, expenses, a commission ask), then the studio's own house (templates, the Price book, a time
  * ask, a handover, the plan). The bell's Waiting-on-you band and the Dashboard's Approvals read the same bands; inside one, the oldest first.

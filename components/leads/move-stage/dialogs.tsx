@@ -127,11 +127,21 @@ export function SuggestedTasksDialog({
   const T = wordsFor('todo')
   const n = (autoAdded ? 1 : 0) + suggestions.filter((x) => picked.has(x)).length
   const primary = moves ? (n === 0 ? `Add ${T.many} and move` : `Add ${n} ${n === 1 ? T.one : T.many} and move`) : 'Save'
-  const footer = <><Button variant="secondary" appearance="outlined" onPress={onSkip ?? onClose} className={styles.touchBtn}>{skipLabel}</Button>
-                   <Button onPress={onSave} isDisabled={moves && n === 0} className={styles.touchBtn} data-testid={moves ? 'suggested-primary' : undefined}>{primary}</Button></>
+  /* (Dane's review 2026-12-04) A move's foot is ONE button, the one that does what the ticks say: nothing ticked, "Move without to-dos"; something
+     ticked, "Add 1 to-do and move" — the other stood beside it, the add one greyed out while nothing was ticked. A locked auto-added reminder keeps
+     both: it can't be unticked, so "Move without to-dos" is the only way to move without it. */
+  const one = moves && !!onSkip && !autoAdded
+  const footer = one ? (
+    n === 0 ? <Button onPress={onSkip} className={styles.touchBtn} data-testid="suggested-skip">{skipLabel}</Button>
+      : <Button onPress={onSave} className={styles.touchBtn} data-testid="suggested-primary">{primary}</Button>
+  ) : <><Button variant="secondary" appearance="outlined" onPress={onSkip ?? onClose} className={styles.touchBtn}>{skipLabel}</Button>
+        <Button onPress={onSave} isDisabled={moves && n === 0} className={styles.touchBtn} data-testid={moves ? 'suggested-primary' : undefined}>{primary}</Button></>
   const list = <ProposedTodos label={title} autoAdded={autoAdded} autoAddedDue={autoAddedDue} suggestions={suggestions} picked={picked} onToggle={onToggle} />
   if (notes) return <Dialog open={open} onClose={onClose} title={title} width={width} size="modal" footer={footer}>{list}</Dialog>
-  return <Dialog open={open} onClose={onClose} title={title} width={width} footer={footer} nested>{list}</Dialog>
+  /* (Dane's review 2026-12-04) With both buttons (a locked reminder), the 400 window wrapped them onto two rows: it takes the next size of the modal
+     scale, 600 — Notes' own width for this step — so they stand side by side in the house order, Move without to-dos · Add n to-dos and move */
+  const w = moves && !one && width === 400 ? 600 : width
+  return <Dialog open={open} onClose={onClose} title={title} width={w} footer={footer} nested>{list}</Dialog>
 }
 
 /** (REG-608 · REG-319) The reminder's moment, from its own words: `reminderTaskTitle` (lib/leads/enums.ts) ends "… on <when>" with the log's

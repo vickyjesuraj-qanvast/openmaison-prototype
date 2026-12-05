@@ -5,6 +5,13 @@
 .reports { display: flex; min-width: 0; margin-bottom: var(--om-spacing-3); }   /* Finance's report block's 12 (books.module.css `.block`) */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-4); flex-wrap: wrap; margin-bottom: var(--om-spacing-4); }
 /* (parity Q-20) the bar's right: what the range filters, then the house Export (Finance's reports' outlined button) */
+/* (Dane's review 2026-12-04) the bar's start: the report switch (the DS segmented button), then the range chips in their rail — one row; on a
+   phone the rail scrolls beside the switch */
+.barStart { display: flex; align-items: center; gap: var(--om-spacing-3); min-width: 0; }
+.barStart > :last-child { min-width: 0; }
+.reportSwitch { display: inline-flex; flex: none; }
+/* …on a phone the switch keeps its own line and the range's rail takes the width under it (beside it, the rail showed one chip and a half) */
+@media (max-width: 767px) { .barStart { flex-wrap: wrap; } .barStart > :last-child { flex: 1 0 100%; } }
 .barEnd { display: flex; align-items: center; gap: var(--om-spacing-3); margin-left: auto; min-width: 0; }
 .barEnd > :last-child { flex-shrink: 0; }   /* the caption wraps on a phone; the button never squeezes */
 .caption { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }

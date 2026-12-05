@@ -59,8 +59,10 @@
    long figure still steps down its type on a phone (same weight, later wins). ── */
 /* (R10-3) the base tile carries the figure's sizes and the 14 caption now; the card keeps only what is its own — no hairline, its 24 in */
 .tile[data-look='card'] { padding: var(--stat-tile-pad, var(--om-spacing-6)); box-shadow: none; }
-@media (hover: hover) { .tile[data-look='card'][data-press]:hover { background-image: linear-gradient(var(--om-color-hover-04p), var(--om-color-hover-04p)); } }
-.tile[data-look='card'][data-press] { transition: background-color var(--motion-hover); }
+/* (Dane's review 2026-12-04, for Vicky) a card under the pointer lifts — the house pressable card's hover (the template galleries', the featured
+   cards': elevation level 2) — and stays white: the 4% grey it took read as the page's own grey round it, so the card seemed to sink into it */
+@media (hover: hover) { .tile[data-look='card'][data-press]:hover { box-shadow: var(--om-elevation-level-2); } }
+.tile[data-look='card'][data-press] { transition: box-shadow var(--motion-hover); }
 /* the caption and the thin line share the card's last line; a narrow card puts the line under its words */
 .foot { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: var(--om-spacing-1) var(--om-spacing-3); min-width: 0; }
 .foot > .help { flex: 1 1 128px; min-width: 0; }

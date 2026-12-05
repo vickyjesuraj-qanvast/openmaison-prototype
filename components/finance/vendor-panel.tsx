@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useHeld } from '@/components/om/use-held'   // (Dane's review 2026-12-04)
 import Link from 'next/link'
 import { Button } from '@/components/ds'
 import { Dialog, DialogMessage } from '@/components/om/dialog'
@@ -40,7 +41,9 @@ export function useVendorPanel({ vendors, summary, trades, viewer, projectName, 
   const [editing, setEditing] = useState<VendorRecord | null>(null)
   const [merging, setMerging] = useState<VendorRecord | null>(null)
   const [busy, setBusy] = useState(false)
-  const v = vendors.find((x) => x.id === openId) ?? null
+  /* (Dane's review 2026-12-04) the panel slides out on the vendor it showed (useHeld) */
+  const heldId = useHeld(openId)
+  const v = vendors.find((x) => x.id === heldId) ?? null
 
   const toggle = async (x: VendorRecord) => {
     const r = await setVendorActive(x.id, !x.isActive).catch((e: unknown) => ({ error: refusalOf(e) ?? '' }))
@@ -81,7 +84,7 @@ export function useVendorPanel({ vendors, summary, trades, viewer, projectName, 
   const node = (
     <>
       {v ? (
-        <CostPanel open title={v.name} testId="vendor-panel" onClose={() => setOpenId(null)}
+        <CostPanel open={openId !== null} title={v.name} testId="vendor-panel" onClose={() => setOpenId(null)}
                    status={<>{v.mergedInto ? tagOf(`Merged into ${vendors.find((x) => x.id === v.mergedInto)?.name ?? 'another'}`, 'default') : v.isActive ? tagOf('Active', 'green') : tagOf('Inactive', 'default')}{v.trade ? <span className={money.sub}>{v.trade}</span> : null}</>}
                    note={v.notes ? { text: v.notes } : null}
                    facts={[

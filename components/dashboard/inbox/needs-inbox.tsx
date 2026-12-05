@@ -56,7 +56,10 @@ export function revealInboxRow(key: string): boolean {
  * today · Show" beside it when there is any. The Review pane, the keys (J / K walk the rows, ↵ presses the row's verb, R its Review) and
  * every action are as they were.
  */
-export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxData; next?: InboxNext }) {
+export function NeedsInbox({ data = EMPTY_INBOX, next = null, drawerOnly }: { data: InboxData; next?: InboxNext
+  /** (Dane's review 2026-12-04, for Vicky — additive) Another page's door into the same list: no card, only the See-all drawer (with its Review
+      pane, Send back dialogs and Log the call), open while `open` holds. The To-dos header's Approvals button opens it on the approvals. */
+  drawerOnly?: { open: boolean; onClose: () => void } }) {
   const phone = useSheetLayout({ sideways: false })   // (round 19, F-7) not sideways: the card's phone row count is a ≤767 layout
   const narrow = useMediaQuery('(max-width: 1024px)')   // (Round 19 — SH-29, REG-8205) at ≤1024 the chips take their own row under the card's title, as a phone's
   const router = useRouter()
@@ -172,7 +175,7 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
   const openPane = (r: InboxRow) => {
     if (!r.review) return
     const i = reviewable.findIndex((x) => x.key === r.key)
-    if (more) { setMore(false); setPaneFromAll(true) }   // one panel at a time: the whole list steps aside for the record, and comes back with its close
+    if (!drawerOnly && more) { setMore(false); setPaneFromAll(true) }   // one panel at a time: the whole list steps aside for the record, and comes back with its close
     setPane({ key: r.key, at: Math.max(0, i) })
   }
   const closePane = () => { setPane(null); if (paneFromAll) { setPaneFromAll(false); setMore(true) } }
@@ -190,13 +193,17 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
   }
 
   /* the head's right: the tabs — the house Chips drawn as text tabs, in the house chip rail (a phone's narrow head scrolls them) */
-  const tabs = showTabs ? (
+  /* (Dane's review 2026-12-04, for Vicky) the See-all drawer's filters are the house filter chips, as the bell's and every list's — the card's
+     head keeps its text tabs (the calm option) */
+  const filtersOf = (look: 'tabs' | 'chips') => showTabs ? (
     <ChipRail label="Show" className={styles.tabsRail}>
-      <Chips label="Show" className={styles.tabs} testId="needs-chips" value={chipLive ? chip : 'all'}
+      <Chips label="Show" className={look === 'tabs' ? styles.tabs : undefined} testId="needs-chips" value={chipLive ? chip : 'all'}
              options={groups.map((g) => ({ value: g.key, label: g.key === 'all' ? g.label : `${g.label} · ${g.count}` }))}   /* (Vicky's pending calls 2026-11-25, R10-2 "Title · n") as every chip */
              onChange={(v) => setChip(v as InboxChip)} />
     </ChipRail>
   ) : undefined
+  const tabs = filtersOf('tabs')
+  const drawerChips = filtersOf('chips')
   /* the rows as the card and the drawer draw them — the same row, its verb, its ⋮ and its marks */
   const rowsOf = (list: InboxRow[]) => (
     <AnimatePresence initial={false} mode="popLayout">
@@ -209,11 +216,11 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
     </AnimatePresence>
   )
   return (
-    <div data-card="needs" className={styles.host} data-cleared={data.cleared}>
+    <div data-card={drawerOnly ? undefined : "needs"} className={styles.host} data-cleared={data.cleared}>
       {/* the grid's one card head (lane C3's CardFrame): the title, its count, the tabs at its right — on a phone the tabs take the body's
           first line instead, the card's whole width (the first pass's phone: the head is too narrow for four) */}
       {/* (the calm UI build 2026-10-27 — the audit's T-01 · 1-02) "Needs your attention" (was "Needs you") — the one word for what waits on you */}
-      <CardFrame card="needs" title={CARD_LABEL.needs} meta={live.length ? String(live.length) : undefined} legend={narrow ? undefined : tabs} testId="needs">
+      {drawerOnly ? null : <CardFrame card="needs" title={CARD_LABEL.needs} meta={live.length ? String(live.length) : undefined} legend={narrow ? undefined : tabs} testId="needs">
         <div className={`${overview.body} ${styles.body}`}>
           {narrow && tabs ? <div className={styles.tabsLine}>{tabs}</div> : null}
           {!live.length ? (
@@ -267,13 +274,22 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
             </div>
           ) : null}
         </div>
-      </CardFrame>
-      {/* the whole list — the card's tabs, then every row with its own verb and ⋮ (the house Drawer, a bottom sheet on a phone) */}
-      <Drawer open={more && listed.length > 0} title={CARD_LABEL.needs} label={`${CARD_LABEL.needs} — every row`} width="wide" onClose={() => setMore(false)}>
+      </CardFrame>}
+      {/* the whole list — the card's tabs, then every row with its own verb and ⋮ (the house Drawer, a bottom sheet on a phone); (drawerOnly) another
+          page's door holds it open, and it steps aside while a row's Review pane is open, coming back with the pane's close */}
+      <Drawer open={(drawerOnly ? drawerOnly.open && !paneRow : more) && listed.length > 0} title={CARD_LABEL.needs} label={`${CARD_LABEL.needs} — every row`} width="wide" onClose={drawerOnly ? drawerOnly.onClose : () => setMore(false)}>
         <div className={styles.allBody} data-testid="needs-all">
-          {tabs ? <div className={styles.tabsLine}>{tabs}</div> : null}
+          {drawerChips ? <div className={styles.tabsLine}>{drawerChips}</div> : null}
           <div className={`${overview.group} ${styles.list}`} data-kb-list="item" data-testid="needs-all-list">
-            {rowsOf(decisions)}
+            {/* (Dane's review 2026-12-04, for Vicky) the drawer leads with the card's own "Approvals · n" band, its hairline closing it */}
+            {gather && decisions.some((r) => r.ok) ? (
+              <>
+                <p className={styles.bandHead} data-testid="needs-all-approvals-head"><span className={approvalTone.ink}>{`Approvals · ${decisions.filter((r) => r.ok).length}`}</span></p>
+                {rowsOf(decisions.filter((r) => r.ok))}
+                {decisions.some((r) => !r.ok) ? <div className={styles.bandRule} role="separator" /> : null}
+                {rowsOf(decisions.filter((r) => !r.ok))}
+              </>
+            ) : rowsOf(decisions)}
             {standing.length ? (
               <div className={styles.standing} data-testid="needs-standing">
                 <p className={styles.standingHead} data-testid="needs-standing-head">

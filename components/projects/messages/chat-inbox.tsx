@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
 import { Chips } from '@/components/om/chips'
+import { ChipRail } from '@/components/om/chip-rail'
 import { EmptyState } from '@/components/om/empty-state'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
@@ -193,8 +194,12 @@ export function ChatInbox({ rows: initial, now, start, initialOpen = null, initi
                 <ToolbarSearch query={query} onQuery={setQuery} placeholder="Search messages" label="Search conversations" />   {/* (the calm UI build 2026-10-27, W-611) */}
                 <div className={`${styles.filters} ${own.chips}`}>
                   {/* (the consistency round 2026-11-25, A4-11) nothing hidden without a count: each chip says how many it holds ("Unread · 1") */}
+                  {/* (Dane's review 2026-12-04) one row at every width, the house chip rail: it scrolls sideways, with its arrows at a desk — the
+                      chips wrapped onto a second row once the counts grew ("All · 12 · Unread · 3 · Clients · 3" / "Team · 9") */}
+                  <ChipRail label="Show">
                   <Chips label="Show" value={filter} onChange={(v) => setFilter(v as InboxFilter)} testId="chat-filters"
                          options={INBOX_FILTERS.map((f) => ({ ...f, label: `${f.label} · ${rows.filter((r) => keepsRow(f.value, r)).length}` }))} />
+                  </ChipRail>
                 </div>
                 </div>
                 <div className={`${styles.list} ${own.listBody}`} role="list" data-testid="chat-list">

@@ -35,7 +35,7 @@
   color: var(--om-color-on-inverse-surface-default);
   font: var(--om-type-body-m);
   border-radius: var(--om-radius-1);            /* Snackbar/Default 784:110041: 344 × 48, radius 4 */
-  width: 344px; min-width: 344px; max-width: 344px;   /* fixed width (user 2026-08-29); long messages wrap */
+  width: 344px; min-width: 344px; max-width: 344px;   /* fixed width (user 2026-08-29); long messages wrap — (Dane's review 2026-12-04) ≥768 it grows, below */
   min-height: 48px;
   padding: 6px 12px 6px 16px;
   gap: var(--om-spacing-2);
@@ -60,6 +60,18 @@
   transition: background-color var(--motion-hover);
 }
 @media (hover: hover) { .close:hover { background: rgba(255, 255, 255, 0.08); } }   /* same inverse wash, see .action:hover */
+
+/* (Dane's review 2026-12-04 — reverses "fixed width (user 2026-08-29)" at 768 and up) A tablet's and a desk's bar grows with its words: 344 at least, as
+   the mock draws it, then as wide as the message and its action need, up to 600 (never past the screen's right gutter) — "Viewing as James Wong ·
+   Manager · Back to Hui Min Seah" stood on three lines in 344. Words that still need more than two lines beside an action take the bar's width,
+   the action on a row of its own under them at the right (`data-stacked`, written by snackbar.tsx). The phone keeps its full-width bar (below). */
+@media (min-width: 768px) {
+  .bar.bar { width: auto; min-width: 344px; max-width: min(600px, calc(100vw - var(--rail-w, 52px) - 32px - 24px)); }
+  .bar[data-stacked] { flex-wrap: wrap; row-gap: 0; padding-top: 8px; }
+  .bar[data-stacked] > span:first-child { flex: 1 1 calc(100% - 40px); }
+  .bar[data-stacked] .close { align-self: flex-start; }   /* the dismiss stays beside the words, at the top (the action, ordered last, wraps under them) */
+  .bar[data-stacked] .action { order: 2; margin-left: auto; }
+}
 
 /* Responsive (REG-269): ≤767 the host spans the viewport minus 16px gutters — the desktop anchor
    (left: rail + 32) and the locked 344px bar pushed the action/close off a 390px screen. */

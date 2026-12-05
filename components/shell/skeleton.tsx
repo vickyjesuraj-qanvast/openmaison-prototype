@@ -146,6 +146,8 @@ export function NeedsStripGhost({ widths = [124, 172, 132] }: { widths?: readonl
   )
 }
 
+/** (Dane's review 2026-12-04) the Leads header's "Review imported · n" button at 1440 — measured on the built page */
+const LEADS_REVIEW_W = 190
 export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = false, divider = null }: { label?: string; /** (wave E, gallery-5) the listing, Tasks, Tools › Quotes and Contracts are level-1; Insights (level 2) passes false */ l1?: boolean
   /** (UX audit build) the listing's first run — no lead yet */
   first?: boolean
@@ -173,11 +175,13 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
         <Bone w={72} h={28} />
         {/* ≥768 the mock's Add Lead · Insights · kebab; ≤767 the three 36 squares of 1082:25131 (workspace.tsx). */}
         <div className={`${styles.headerActions} ${styles.notMobile}`}>
+          <Bone w={LEADS_REVIEW_W} h={36} r="var(--om-radius-1)" />   {/* (Dane's review 2026-12-04) "To review · n", the header's first action (the demo has some) */}
           <Bone w={116} h={36} r="var(--om-radius-1)" />
           <Bone w={126} h={36} r="var(--om-radius-1)" />
           <Bone w={36} h={36} r="var(--om-radius-1)" />
         </div>
         <div className={`${styles.headerActions} ${styles.mobileOnly}`}>
+          <Bone w={36} h={36} r="var(--om-radius-1)" />   {/* (Dane's review 2026-12-04) To review's square */}
           <Bone w={36} h={36} r="var(--om-radius-1)" />
           <Bone w={36} h={36} r="var(--om-radius-1)" />
           <Bone w={36} h={36} r="var(--om-radius-1)" />
@@ -187,7 +191,7 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
         {/* (parity P-26, B-17) the page's row: the pill · the 280 search · Filters · Column settings (`tune`, it was missing — the search bone
             sat 48 right of the field) · the view toggle */}
         <div className={`${styles.stack} ${styles.notMobile}`}>
-        <NeedsStripGhost />   {/* (round 19, LD-M1) the "needs me" strip: one pill row above the scope row (components/leads/needs-strip.tsx) */}
+        {/* (Dane's review 2026-12-04) no strip at a desk on the demo now: To review went to the header, Overdue follow-ups to the scope pill */}
         <div className={styles.toolbar}>
           <Bone w={pillWidth()} h={36} r="var(--om-radius-1)" />   {/* (round 9 2026-11-24, P17) the pill opens on "All leads · n" — (the standard page 2026-11-25) "Open leads · n" on the standard */}
           <div className={styles.toolbarRight}>

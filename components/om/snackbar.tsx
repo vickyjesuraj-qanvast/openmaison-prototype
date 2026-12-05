@@ -292,12 +292,18 @@ function SnackBar({ s, onDismiss }: { s: Snack; onDismiss: (id: number) => void 
     window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true)
   }
 
+  const bar = useRef<HTMLDivElement>(null)
   /* Each showing starts the clock — 8 s with an action or when the words wrap (measured once it is laid out), else 4 s. */
   useLayoutEffect(() => {
     const c = clock.current
     const el = text.current
+    /* (Dane's review 2026-12-04) a desk's bar grows with its words (snackbar.module.css); words that would still take more than two lines beside an
+       action put the action on a row of its own under them — measured side by side first, then decided once per showing */
+    const box = bar.current
+    box?.removeAttribute('data-stacked')
     const line = el ? Number.parseFloat(getComputedStyle(el).lineHeight) || 20 : 20
     const wraps = !!el && el.offsetHeight > line * 1.5
+    if (box && el && actionLabel && el.offsetHeight > line * 2.5) box.setAttribute('data-stacked', '')
     if (c.timer) { clearTimeout(c.timer); c.timer = null }
     c.left = actionLabel || wraps ? LONG_MS : SHORT_MS
     start()
@@ -313,7 +319,6 @@ function SnackBar({ s, onDismiss }: { s: Snack; onDismiss: (id: number) => void 
      it leaves the way it was going (the Undo stays pressable: a press that doesn't move is a tap). Short of that it returns on `spring.settle`. */
   const touch = useMediaQuery('(hover: none)')
   const x = useMotionValue(0)
-  const bar = useRef<HTMLDivElement>(null)
   return (
     <motion.div
       ref={bar}

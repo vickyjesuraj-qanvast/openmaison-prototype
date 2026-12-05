@@ -18,6 +18,7 @@ import { loadMenu } from '@/lib/menu/queries'   // (the menu, 2026-11-19 — REG
 import { placeShows } from '@/lib/menu/model'
 import { usualOf, usualRefusal, type UsualTodos } from '@/lib/leads/usual-todos'   // (To-dos round 2, 2026-11-20 — D12)
 import { readUsualMap } from '@/lib/leads/usual-todos-server'
+import { EMPTY_INBOX, type InboxData } from '@/lib/dashboard/inbox'   // (Dane's review 2026-12-04) the approvals' rows for the To-dos header's drawer (pure, client-safe)
 import { isPartner, partnerText } from '@/lib/studios/partner-words'
 
 /* Lead Details › Tasks (902-36216) — one loader for the tab; joins resolved in memory (a lead has a handful of tasks). */
@@ -246,15 +247,21 @@ async function countUnseenLeads(): Promise<number> {
  * rule and one number, the count its group label shows, so the Tasks page's line never says another figure than the place it opens. Read once
  * per request; a Dashboard that can't be read shows no line, never a failed page.
  */
-export const countApprovalsWaiting = cache(async (): Promise<number> => {
+export const countApprovalsWaiting = cache(async (): Promise<number> => (await fetchApprovalsWaiting()).rows.length)
+/** (Dane's review 2026-12-04 — the count's own read, kept whole) Needs your attention's approval rows for this member, as the Dashboard draws them —
+    the To-dos header's Approvals button opens them in the Dashboard's own drawer. The count above is their length: one read, one number. */
+export const fetchApprovalsWaiting = cache(async (): Promise<InboxData> => {
   try {
     /* (a cycle otherwise: the Dashboard reads railBadges from here) — (the Dashboard redesigned, 2026-10-26) Needs you alone, not the whole page */
     const [{ dashboardContext }, { fetchInbox }] = await Promise.all([import('@/lib/dashboard/context'), import('@/lib/dashboard/inbox-queries')])
-    return (await fetchInbox(await dashboardContext(), { okOnly: true })).rows.filter((r) => r.ok).length   // Needs you's own Your OK rows, set-aside ones out (lane D2)
+    const inbox = await fetchInbox(await dashboardContext(), { okOnly: true })
+    const rows = inbox.rows.filter((r) => r.ok)   // Needs you's own Your OK rows, set-aside ones out (lane D2)
+    /* every door in them carries the way back (`dash`, `?from=/dashboard`): opened from To-dos, it comes back to To-dos (REG-465) */
+    return { ...inbox, rows: JSON.parse(JSON.stringify(rows).replace(/([?&]from=)%2Fdashboard(?=[&#"]|$)/g, '$1%2Ftasks')) as typeof rows }
   } catch (e) {
     unstable_rethrow(e)
     console.error('[tasks] the approvals waiting could not be read —', e instanceof Error ? e.message : e)
-    return 0
+    return EMPTY_INBOX
   }
 })
 

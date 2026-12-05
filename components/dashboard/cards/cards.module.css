@@ -45,6 +45,15 @@
 .card:hover .tools, .head:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .tools, .tools:has([aria-expanded='true']) { opacity: 1; }
 .tools[data-touch] { opacity: 1; }
 .headRight + .tools { margin-left: 0; }
+/* (Dane's review 2026-12-04, for Vicky) at a desk the ✦ Ask and the ⋮ take no room at rest: the head's right slot ("20 open", the tabs) ends at
+   the card's edge, and under the pointer (or the keyboard, or while the ⋮'s menu is open) the tools open up and slide it left — width and
+   the gap before them, on the house toggle's timing. Touch keeps its ⋮ in place, always shown. */
+@media (hover: hover) {
+  .tools:not([data-touch]) { max-width: 0; overflow: hidden; transition: opacity var(--motion-toggle), max-width var(--motion-toggle), margin-left var(--motion-toggle); }
+  .headRight + .tools:not([data-touch]) { margin-left: calc(-1 * var(--om-spacing-3)); }   /* the head's gap before them, folded away too */
+  .card:hover .tools:not([data-touch]), .head:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .tools:not([data-touch]), .tools:not([data-touch]):has([aria-expanded='true']) { max-width: 80px; overflow: visible; }
+  .card:hover .headRight + .tools:not([data-touch]), .head:has(:focus-visible:not([data-react-aria-pressable]), [data-focus-visible]) .headRight + .tools:not([data-touch]), .headRight + .tools:not([data-touch]):has([aria-expanded='true']) { margin-left: 0; }
+}
 .cardMenu { display: inline-flex; }
 .menuRow { display: contents; }
 .menuGlyph { display: inline-flex; align-items: center; gap: var(--om-spacing-2); }
@@ -321,7 +330,7 @@
     .agendaRow > .act:empty { display: none; }
   }
 }
-@media (prefers-reduced-motion: reduce) { .tools, .rowMore { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tools, .rowMore { transition: none; } .tools.tools:not([data-touch]) { transition: none; } }
 
 /* (Round 19 — the audit's SH-16, REG-8209) Under a finger a card's ⋮ takes a 44 touch box — the house `::before` target, never a bigger drawn size
    (the 24 icon button stays 24; `::after` belongs to the DS) */

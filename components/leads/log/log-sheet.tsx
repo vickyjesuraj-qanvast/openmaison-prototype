@@ -249,6 +249,7 @@ function LogSheetBody({ open, initial, ctx, onClose, onSaved }: {
           "Move without to-dos" moves without them, ✕ / Esc go back to the log */}
       <SuggestedTasksDialog open={suggestOpen} onClose={() => setSuggestOpen(false)}
                             onSkip={() => { void commit([]) }} skipLabel={`Move without ${wordsFor('todo').many}`}
+                            moves   /* (Dane's review 2026-12-04) the window's foot: one button, named by what is ticked */
                             onSave={() => { void commit([...picked]) }}
                             autoAdded={callBack?.title ?? ''} autoAddedDue={callBack?.due ?? null}
                             suggestions={[SUGGESTED_TODO]} picked={picked}

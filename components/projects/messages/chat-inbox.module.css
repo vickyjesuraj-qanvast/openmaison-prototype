@@ -7,6 +7,8 @@
  *     time read 10, the line 12; the name keeps its 14.
  */
 .listHead { display: contents; }
+/* (Dane's review 2026-12-04) the chips keep one line at every width and scroll in their rail (ChipRail; the ghost's bones the same) */
+.chips.chips [role='radiogroup'], .chips.chips > * { flex-wrap: nowrap; }
 /* (Dane's Chat review 2026-12-04) the one-row head (chips, then the search glyph) runs through the tablet band too: ≤1024 the search is a glyph
    (toolbar-search.module.css), and at 768–1024 it stood alone on a row above the list */
 @media (max-width: 1024px) {
@@ -15,7 +17,6 @@
   .listHead:has([data-om-search-open]) > .chips { display: none; }
   .listHead > [data-om-search-open] { flex: 1 1 auto; }
   .listHead > [data-om-search-open] > *, .listHead > [data-om-search-open] [data-size='md'] { flex: 1 1 auto; width: 100%; }   /* the open box takes the whole row */
-  .chips.chips > * { flex-wrap: nowrap; }   /* the chips keep one line beside the glyph and scroll sideways in their rail */
 }
 @media (max-width: 767px) {
   .time.time { font: var(--om-type-body-m); }
@@ -32,7 +33,7 @@
   .listHead.listHead { padding: var(--om-spacing-2) var(--om-spacing-4); min-height: 52px;
     background: var(--om-color-surface-default); border-radius: var(--om-radius-2) var(--om-radius-2) 0 0;
     box-shadow: inset var(--om-border-1) 0 0 var(--om-color-surface-variant), inset calc(-1 * var(--om-border-1)) 0 0 var(--om-color-surface-variant), inset 0 var(--om-border-1) 0 var(--om-color-surface-variant); }
-  .chips.chips > * { gap: var(--om-spacing-2); }
+  .chips.chips [role='radiogroup'], .chips.chips > [aria-hidden] { gap: var(--om-spacing-2); }   /* the chips themselves (inside the rail), and the ghost's */
   .listBody.listBody { margin-top: calc(-1 * var(--om-spacing-3)); border-top-left-radius: 0; border-top-right-radius: 0; }
 }
 @media (min-width: 1025px) {

@@ -20,6 +20,8 @@
 /* Read-only (836:23276's disabled state, as the Move stage window's chips): nothing reacts. */
 .chip:disabled { cursor: default; color: var(--om-color-on-surface-disabled); border-color: var(--om-color-surface-variant); background: var(--om-color-surface-default); }
 .chip:disabled .swatch { opacity: 0.5; }
+/* (Dane's review 2026-12-04) `mark`: something unread inside — the bell row's own 8px primary dot, after the words */
+.mark { flex-shrink: 0; width: 8px; height: 8px; border-radius: var(--om-radius-full); background: var(--om-color-primary-default); }
 .chip[data-selected]:disabled { background: var(--om-color-surface-bg); color: var(--om-color-on-surface-secondary); }
 /* (REG-719) A chip that carries an action of its own (a room's ⋯): the box is the chip — its stroke, fill and picked state — and holds
    the radio (its words) and the action; neither paints a box of its own. */

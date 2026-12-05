@@ -19,5 +19,25 @@
   background: var(--om-color-tertiary-yellow-variant2);
   box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-tertiary-yellow-default);
 }
+/* (Dane's review 2026-12-04, for Vicky — additive) An outlined DS button that opens what waits on the reader (To-dos' "Approvals · n"): the filled
+   mark's ground and rule ("Waiting for you"), its words and glyph in the tone's ink; a pointer deepens the ground as the approvals pill does.
+   Doubled: order-proof over the DS Button's own outlined colours.
+   The DS draws an outlined button's rule as an inset shadow and sets its ink and its hover / press paint through attributes, so this matches
+   that weight (`[data-variant][data-appearance]`, then `[data-hovered]` / `[data-pressed]`). */
+.button.button[data-variant][data-appearance] {
+  background: var(--om-color-tertiary-yellow-variant1);
+  box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-tertiary-yellow-default);
+  color: color-mix(in srgb, var(--om-color-tertiary-yellow-default) 42%, var(--om-color-on-surface-default));
+}
+@media (hover: hover) {
+  .button.button[data-variant][data-appearance][data-hovered] {
+    background: color-mix(in srgb, var(--om-color-tertiary-yellow-variant1), var(--om-color-tertiary-yellow-default) 12%);
+    color: color-mix(in srgb, var(--om-color-tertiary-yellow-default) 42%, var(--om-color-on-surface-default));
+  }
+}
+.button.button[data-variant][data-appearance][data-pressed] {
+  background: color-mix(in srgb, var(--om-color-tertiary-yellow-variant1), var(--om-color-tertiary-yellow-default) 20%);
+  color: color-mix(in srgb, var(--om-color-tertiary-yellow-default) 42%, var(--om-color-on-surface-default));
+}
 /* The tone's text colour — a band head ("Waiting on you · 3"), a count. */
 .ink { color: color-mix(in srgb, var(--om-color-tertiary-yellow-default) 42%, var(--om-color-on-surface-default)); }
