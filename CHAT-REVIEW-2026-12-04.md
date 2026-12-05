@@ -281,3 +281,33 @@ numbers are taken: they are Vicky's to give if he keeps it.
     `26-dash-needs-hover-1440.png`.
     - For Vicky: reverses the calm pass's "invisible but holding their room at rest, so nothing in the head moves" (comment in
       `components/dashboard/cards/card-frame.tsx`); the head now moves on hover, on purpose.
+27. **Reports › Leads: picking a filter no longer crashes the page** (bug fix, found by the full regression on 2026-12-05, probe ul-lc).
+    Choosing a member, source or property type in Filters turned the page into "Something went wrong". The cause was older than this round:
+    the Filters window hands each change to the page as it happens (REG-464), and the report page rebuilt what it gave back as a fresh copy,
+    so the same filters were applied again, render after render. React only warned about it until change 24's segmented button (its toolbar
+    checks its surroundings on every render) made it a crash. Now the page applies nothing when the filters are the same, so neither the
+    warning nor the crash happens. Nothing visible changes. Code: `components/leads/insights/insights-view.tsx` (`applyFilters`). Checked:
+    ul-lc 57/57, ul-la, ul-lb, insights-head, pm2-s45a green.
+
+## Full regression, 2026-12-05 (Vicky's yes, relayed by Dane)
+
+All 324 probes on a fresh base (migrate + restore), this branch at 021926ac, four workers, 10:06 → 13:07: **270 green, 54 red.** Each red
+was read and, where unclear, run again on the build before this round (c16cae50). After fix 27 there is no red left that this round
+broke by accident; the rest are probes written for what this round deliberately changed, or reds that were already red before it.
+
+- **Already red before this round** (same result on c16cae50): bh-fx5, cf2, cr-r4, pm-e, pm2-s20, pm2-s27, r206, ur-pj; dane-p6's
+  other step.
+- **"AI credits" renamed to "AI tokens"** (c16cae50, the last commit): fixes720, cr-r1, cr-r3, cr-r5, os-f, pm2-s04, pm2-s23, pm2-s31,
+  pm2-s42b, pm2-s46a, pm2-s46d, sd-q, ux-p6.
+- **The bell (8–16):** it opens on its first tab, the closed and deleted rows sit under the second, it is 480 wide: c9a, cs, dane-p5b,
+  kb-r2, pd, pm2-s18, r19-e, td-door, ux-p7. Checked in the code: the closed rows still show, with "it was deleted".
+- **The snackbar grows to its words (9):** a message that used to wrap in 344 now fits one line, so it shows for 4 s, not 8 (the house
+  rule for one line): dane-p6, k1, rbh. For Vicky: say whether a failure message should keep 8 s.
+- **Suggested to-dos' one button (10):** uhs.
+- **The Needs-attention drawer's chips (17):** dash-d2.
+- **To-dos (18–19):** bh-fx1, kn-kb, pm2-s46c, rwd-w2, ux-p3.
+- **Leads (20–22):** r18-w, r19-d, r19-h1, rl-l3, rwd-c1, sd-l, ux-p2.
+- **The card heads' ✦ and ⋮ hidden at rest (26):** dash-d1, dash-d3, cdash, bh-fx3, bh-fx4 (they press the ⋮ without hovering first).
+- **Needs the preview flag** (run without it, as the house notes say): pm2-s44o.
+
+Each needs its probe restated "(Dane's review 2026-12-04, a deliberate change)" once Vicky approves the change it checks.

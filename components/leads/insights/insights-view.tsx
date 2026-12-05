@@ -124,6 +124,11 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
   const rangeBad = custom && !!start && !!end && !spanOf(start, end)
   const applyFilters = (f: typeof EMPTY_FILTERS) => {
     const next: ReportFilters = { members: f.assignees, sources: f.sources, propertyTypes: f.propertyTypes }
+    /* (Dane's review 2026-12-05, a bug fix) the modal's live apply (REG-464) hands back what it already applied whenever `value` is a new object —
+       and `value` is built afresh each render — so a filter set the same filters again, render after render (React's "maximum update depth";
+       a warning until the report switch's toolbar made it a crash). The same filters apply nothing. */
+    const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i])
+    if (same(next.members, filters.members) && same(next.sources, filters.sources) && same(next.propertyTypes, filters.propertyTypes)) return
     setFilters(next); remember(kind, viewOf({ filters: next }))
   }
   const filterCount = reportFilterCount(filters)
